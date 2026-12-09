@@ -99,6 +99,14 @@ table.grid td select{min-width:56px}
 .gallery img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#eee}
 .gallery div{padding:6px 8px;font-size:13px}
 .swatch{display:inline-block;width:18px;height:18px;border-radius:4px;border:1px solid var(--line);vertical-align:middle;margin-right:6px}
+.mandala{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mcell{background:#fcfdfd;border:1px solid var(--line);border-radius:var(--radius);padding:8px;display:flex;flex-direction:column;gap:6px}
+.mcell input{font-weight:600;font-size:14px;border-color:transparent;background:transparent;padding:2px 4px}
+.mcell input:hover{border-color:var(--line)}
+.mcell textarea{min-height:110px}
+.mcell.center{background:var(--ink);border-color:var(--ink)}
+.mcell.center .lb{color:#cfd6db;font-size:12px;padding:2px 4px}
+.mcell.center textarea{background:#2b3640;color:#fff;border-color:#3d4a55;font-size:16px;font-weight:600;text-align:center}
 .ref-tbl td:first-child{white-space:nowrap;font-weight:600}
 dialog{border:1px solid var(--line);border-radius:10px;padding:18px;width:min(520px,94vw)}
 dialog::backdrop{background:rgba(0,0,0,.25)}
@@ -119,6 +127,7 @@ pre.sql{background:#f1f4f5;padding:10px;border-radius:6px;overflow:auto;font-siz
   nav.side.open{transform:none}
   main{padding:14px 12px 90px}
   .fields{grid-template-columns:1fr}
+  .mandala{grid-template-columns:1fr}
 }
 @media print{
   header.top,nav.side,.fab,.noprint{display:none!important}
@@ -436,6 +445,28 @@ const MODULES = [
      {k: 'feels', label: '感受 Feels', type: 'textarea', rows: 4},
      {k: 'pains', label: '痛點 Pains', type: 'textarea', rows: 3},
      {k: 'gains', label: '期望 Gains', type: 'textarea', rows: 3}]}]},
+  {key: 'grid', group: '問題定義', title: '九宮格產品分析',
+   desc: '中心寫產品或主題，周圍八格從不同面向展開。格子標題可以自行修改。',
+   sections: [{type: 'custom', label: '九宮格',
+     render(data, el) {
+       const order = [0, 1, 2, 7, null, 3, 6, 5, 4];
+       const box = h('div', {class: 'mandala'});
+       order.forEach(ix => {
+         if (ix === null) {
+           const t = h('textarea', {rows: 4, placeholder: '產品名稱'}); t.value = data.center || '';
+           t.addEventListener('input', () => { data.center = t.value; touch(); });
+           box.append(h('div', {class: 'mcell center'}, h('span', {class: 'lb'}, '核心主題／產品'), t));
+           return;
+         }
+         const lb = h('input', {placeholder: '面向'}); lb.value = gridLabel(data, ix);
+         lb.addEventListener('input', () => { data.labels = GRID_LABELS.map((d, i) => gridLabel(data, i)); data.labels[ix] = lb.value; touch(); });
+         const t = h('textarea', {rows: 4}); t.value = (data.cells || {})[ix] || '';
+         t.addEventListener('input', () => { data.cells = data.cells || {}; data.cells[ix] = t.value; touch(); });
+         box.append(h('div', {class: 'mcell'}, lb, t));
+       });
+       el.append(box);
+     },
+     rows: data => [['九宮格產品分析'], ['核心主題／產品', data.center || ''], ...GRID_LABELS.map((d, i) => [gridLabel(data, i), (data.cells || {})[i] || ''])]}]},
   {key: 'isq', group: '問題定義', title: 'ISQ 創新問題情境分析',
    desc: '用六個問題把模糊的困擾整理成可分析的問題（論文表 3-1-1）。',
    sections: [{type: 'fields', fields: [
@@ -685,12 +716,14 @@ const MODULES = [
         });
       }, rows: () => []}]}
 ];
+const GRID_LABELS = ['功能', '外觀造型', '材質', '使用者', '使用情境', '價格', '通路／銷售', '問題點'];
+function gridLabel(data, i) { return (data.labels && data.labels[i] != null) ? data.labels[i] : GRID_LABELS[i]; }
 const MOD = Object.fromEntries(MODULES.map(m => [m.key, m]));
 const ALL_KEYS = MODULES.map(m => m.key);
 const TEMPLATES = {
   full: {name: '完整 TRIZ 流程（論文架構）', keys: ALL_KEYS},
-  quick: {name: '快速點子', keys: ['opp', 'empathy', 'media', 'solutions']},
-  market: {name: '市場與專利調查', keys: ['opp', 'empathy', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'media']},
+  quick: {name: '快速點子', keys: ['opp', 'empathy', 'grid', 'media', 'solutions']},
+  market: {name: '市場與專利調查', keys: ['opp', 'empathy', 'grid', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'media']},
   triz: {name: 'TRIZ 解題', keys: ['isq', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal']},
   design: {name: '設計產出', keys: ['concept', 'solutions', 'color', 'bom', 'spec', 'appeal', 'ideal', 'media']}
 };
@@ -716,6 +749,15 @@ function buildExample() {
     pains: '害怕二次跌倒而不敢復健，錯過黃金期；復健鞋不舒服、只能在單一情境穿',
     gains: '安心邁步、自己能擺正腳；外觀好看、像一般運動鞋；照顧者好穿脫',
     _note: '依論文文字重建，原圖見論文圖 2-1-1'};
+  m.grid = {center: '穩步復健鞋', cells: {
+    0: '腳跟吸盤穩住步伐\n吸盤開小孔洞易提腳\n3 段式著地止滑紋路\n防跌鞋頭（抬高 2cm）',
+    1: '粉紫系女款\n結合運動鞋與銀髮鞋元素\n加大鞋口、易掀式鞋舌',
+    2: '鞋面、鞋舌：棉織布\n鞋墊：透氣棉\n鞋底與止滑紋路：TPU\n綁帶：透明塑帶',
+    3: '中風復健中、步伐不穩的長者\n照顧者（協助穿脫）',
+    4: '醫院室內、居家室內復健\n不適用柏油路、砂石路',
+    5: '改良成本控制在約 1000 元內',
+    6: '中風病人自備鞋品、醫院\n可與政府合作建立長照鞋款品牌',
+    7: '吸盤鞋底不適合戶外\n略增系統複雜度\n害怕再次跌倒而不敢復健'}};
   m.isq = {q1: '中風病患在復健過程中，因害怕再次跌倒不敢邁步而錯過復健黃金期，造成肢體永久性失能。',
     q2: '超系統：中風病患、醫療人員、復健設備\n改進系統：復健鞋',
     q3: '1. 讓患者安心邁步\n2. 走路不穩易跌倒，希望復健時有輔助設計保持正確穩定踏步\n3. 復健期間不需替換其他鞋\n4. 鞋子輕量化，減少復健負擔',
@@ -880,7 +922,7 @@ function loadDB() {
   if (!db.settings.sbUrl && !db.settings.disabled) db.settings.sbUrl = DEFAULT_SB_URL;
   if (!db.settings.sbKey && !db.settings.disabled && /^(sb_|eyJ)/.test(DEFAULT_SB_KEY)) db.settings.sbKey = DEFAULT_SB_KEY;
   db.inbox = db.inbox || [];
-  if (!db.projects.length && !db.seeded) { db.projects.push(buildExample()); db.seeded = true; saveLocal(); }
+  if (!db.projects.length && !db.seeded && !sbReady()) { db.projects.push(buildExample()); db.seeded = true; saveLocal(); }
 }
 let saveTimer = null, syncTimer = null;
 const dirty = new Set();
@@ -1001,7 +1043,17 @@ function go(view, pid, mod) {
 const main = document.getElementById('main');
 const side = document.getElementById('side');
 
+function migrate() {
+  db.projects.forEach(p => {
+    if (p.template === 'full' && !p.modules.includes('grid')) {
+      p.modules = ALL_KEYS.filter(k => k === 'grid' || p.modules.includes(k));
+      if (p.example && !hasContent(p.m.grid)) p.m.grid = buildExample().m.grid;
+      touch(p.id);
+    }
+  });
+}
 function render() {
+  migrate();
   const p = cur();
   if (['project', 'report', 'manage'].includes(state.view) && (!p || p.deleted)) state.view = 'home';
   renderSide();
@@ -1341,7 +1393,10 @@ const _render = render;
 render = function () { main.className = ''; _render(); };
 loadDB();
 render();
-if (sbReady()) pullRemote(true).then(n => { if (n) render(); });
+if (sbReady()) pullRemote(true).then(n => {
+  if (!db.projects.length && !db.seeded) { db.projects.push(buildExample()); db.seeded = true; touch(db.projects[0].id); }
+  db.seeded = true; saveLocal(); render();
+});
 window.addEventListener('beforeunload', () => { clearTimeout(saveTimer); localStorage.setItem(DB_KEY, JSON.stringify(db)); });
 </script>
 </body>
