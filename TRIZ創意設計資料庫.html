@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRIZ 創意設計資料庫</title>
+<style>
+:root{
+  --bg:#f6f7f8; --panel:#fff; --ink:#1f2933; --sub:#5f6b76; --line:#dde2e6;
+  --accent:#0f766e; --accent-soft:#e6f3f1; --warn:#b45309; --bad:#b91c1c; --good:#15803d;
+  --radius:8px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-size:15px;line-height:1.55}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);
+  border-radius:6px;padding:6px 12px}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{opacity:.9;color:#fff}
+button.danger{color:var(--bad)}
+button.small{padding:2px 8px;font-size:13px}
+button.link{border:none;background:none;color:var(--accent);padding:0 4px}
+input,select,textarea{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:6px;
+  padding:6px 8px;background:#fff;width:100%}
+textarea{resize:vertical;min-height:38px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+input[type=color]{padding:2px;height:34px}
+input[type=checkbox]{width:auto}
+a{color:var(--accent)}
+header.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:10px;padding:8px 16px;flex-wrap:wrap}
+header.top .brand{font-weight:700;font-size:17px;cursor:pointer;margin-right:auto}
+#syncState{font-size:12px;color:var(--sub)}
+.layout{display:flex;min-height:calc(100vh - 52px)}
+nav.side{width:250px;flex:none;background:#fff;border-right:1px solid var(--line);padding:12px 0;
+  position:sticky;top:52px;height:calc(100vh - 52px);overflow:auto}
+nav.side .proj{padding:0 14px 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+nav.side .proj b{display:block;font-size:15px;margin-bottom:6px}
+nav.side .grp{font-size:12px;color:var(--sub);padding:10px 14px 4px;letter-spacing:.05em}
+nav.side .item{display:block;padding:6px 14px 6px 18px;color:var(--ink);text-decoration:none;
+  border-left:3px solid transparent;cursor:pointer;font-size:14px}
+nav.side .item:hover{background:var(--bg)}
+nav.side .item.on{border-left-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+nav.side .item .dot{float:right;color:var(--accent);font-size:12px}
+main{flex:1;min-width:0;padding:20px 24px 80px;max-width:1200px}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:18px;margin:24px 0 8px}
+h3{font-size:15px;margin:0 0 8px}
+.desc{color:var(--sub);margin:0 0 16px;font-size:14px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px}
+.hint{color:var(--sub);font-size:13px;margin:-4px 0 10px}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 14px}
+.fields .wide{grid-column:1/-1}
+label.f{display:block;font-size:13px;color:var(--sub)}
+label.f > span{display:block;margin-bottom:3px}
+.fhint{font-size:12px;color:var(--accent);margin-top:3px}
+.tbl-wrap{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+table.t th,table.t td{border:1px solid var(--line);padding:4px;vertical-align:top}
+table.t th{background:#f1f4f5;font-weight:600;font-size:13px;white-space:nowrap;padding:6px}
+table.t td input,table.t td select,table.t td textarea{border-color:transparent;padding:4px 6px;min-width:80px}
+table.t td input:hover,table.t td textarea:hover,table.t td select:hover{border-color:var(--line)}
+table.t td.auto{background:#fafbfb;color:var(--sub);white-space:nowrap;padding:6px}
+table.t td.ops{width:1%;white-space:nowrap}
+table.grid td,table.grid th{text-align:center;min-width:46px}
+table.grid th.rh{text-align:left}
+table.grid td.cell{cursor:pointer;font-weight:700;user-select:none}
+table.grid td.plus{background:var(--accent-soft);color:var(--accent)}
+table.grid td.diag{background:#eef0f1;color:#9aa5ad}
+table.grid td.blank{background:#fff7e6}
+table.grid td input{text-align:center;min-width:56px}
+table.grid td select{min-width:56px}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:10px;background:#fcfdfd}
+.card-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+.card-h b{font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--sub)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--accent-soft);color:var(--accent);margin:2px 4px 2px 0}
+.tag.warn{background:#fdf0e1;color:var(--warn)}
+.tag.bad{background:#fde8e8;color:var(--bad)}
+.projects{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.pcard{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;cursor:pointer}
+.pcard:hover{border-color:var(--accent)}
+.pcard b{display:block;font-size:16px;margin-bottom:4px}
+.bar{height:6px;background:#eef0f1;border-radius:3px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.tree ul{list-style:none;margin:0;padding-left:22px;border-left:1px dashed var(--line)}
+.tree > ul{padding-left:0;border:none}
+.tree li{margin:6px 0}
+.node{display:inline-block;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:#fff;font-size:14px}
+.node.l0{border-color:var(--bad);color:var(--bad)}
+.node.l1{border-color:var(--warn)}
+.node.l2{background:#fde8e8;border-color:var(--bad)}
+.node.l3{background:var(--accent-soft);border-color:var(--accent)}
+.node small{color:var(--sub);margin-left:6px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.gallery a{display:block;border:1px solid var(--line);border-radius:6px;overflow:hidden;text-decoration:none;color:var(--ink);background:#fff}
+.gallery img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#eee}
+.gallery div{padding:6px 8px;font-size:13px}
+.swatch{display:inline-block;width:18px;height:18px;border-radius:4px;border:1px solid var(--line);vertical-align:middle;margin-right:6px}
+.ref-tbl td:first-child{white-space:nowrap;font-weight:600}
+dialog{border:1px solid var(--line);border-radius:10px;padding:18px;width:min(520px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.25)}
+dialog h3{margin-top:0}
+dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.fab{position:fixed;right:18px;bottom:18px;z-index:30;border-radius:24px;padding:10px 18px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+pre.sql{background:#f1f4f5;padding:10px;border-radius:6px;overflow:auto;font-size:12px}
+.chart svg{width:100%;max-width:620px;height:auto;display:block}
+#menuBtn{display:none}
+.report table.t td{padding:4px 6px}
+.report .sec{break-inside:avoid-page}
+@media (max-width:820px){
+  #menuBtn{display:inline-block}
+  header.top{flex-wrap:nowrap;padding:8px 10px;gap:6px;height:52px}
+  header.top .brand{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #syncState{display:none}
+  nav.side{position:fixed;left:0;top:52px;z-index:25;transform:translateX(-100%);transition:transform .2s;box-shadow:2px 0 12px rgba(0,0,0,.1)}
+  nav.side.open{transform:none}
+  main{padding:14px 12px 90px}
+  .fields{grid-template-columns:1fr}
+}
+@media print{
+  header.top,nav.side,.fab,.noprint{display:none!important}
+  main{padding:0;max-width:none}
+  body{background:#fff}
+  .sec{border:none;padding:0 0 10px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <button id="menuBtn" class="small">目錄</button>
+  <span class="brand" id="brand">TRIZ 創意設計資料庫</span>
+  <span id="syncState">本機</span>
+  <button class="small" id="btnHome">專案</button>
+  <button class="small" id="btnLib">工具庫</button>
+  <button class="small" id="btnSet">設定</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"></nav>
+  <main id="main"></main>
+</div>
+<button class="fab primary" id="fab">記錄靈感</button>
+
+<dialog id="dlg"></dialog>
+
+<script>
+"use strict";
+/* ================= 基本工具 ================= */
+const DB_KEY = 'triz_db_v1';
+/* ===== 內建雲端連線（開啟即自動同步）===== */
+const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
+const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const now = () => Date.now();
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+    else if (k === 'html') e.innerHTML = v;
+    else if (k === 'value') e.value = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return e;
+}
+const fmtTime = t => t ? new Date(t).toLocaleString('zh-TW', {hour12: false}) : '';
+function download(name, content, type) {
+  const blob = new Blob([content], {type});
+  const a = h('a', {href: URL.createObjectURL(blob), download: name});
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ================= TRIZ 參考資料 ================= */
+const PRINCIPLES = [null,
+  ['分割','把物體分成獨立部分、做成可拆組，或提高分割程度'],
+  ['分離','抽出有害的部分或屬性，或只取出需要的部分'],
+  ['局部品質改善','由均質改為異質，讓每個部分都在最適條件下運作'],
+  ['非對稱性','對稱改為不對稱，或加大原有的不對稱程度'],
+  ['組合','合併相同或相關的物件，或在時間上合併操作'],
+  ['一物多用','讓一個物件兼具多種功能，省去其他部件'],
+  ['套疊','物件層層內嵌，或讓一物件穿過另一物件的孔洞'],
+  ['重量補償','利用升力、浮力等環境作用抵銷重量'],
+  ['預先的反作用','事先施加反向作用，抵消之後會出現的有害作用'],
+  ['預先作用','事先完成全部或部分動作，讓物件預先就位'],
+  ['預先防範','針對可靠度低的地方預先準備補救措施'],
+  ['等勢（相對）','改變工作條件，免去把物件抬起或放下'],
+  ['反向運作','反過來做；動靜互換；上下或內外顛倒'],
+  ['曲化','直線改曲線、平面改曲面，使用滾輪、球體、螺旋或離心力'],
+  ['動態','特性可隨條件自動調整；分成可相對運動的部分；剛性改為可動'],
+  ['局部或過量','難以剛好達成時，做多一點或少一點'],
+  ['多維度','一維改為二、三維；多層結構；傾斜、側放或利用另一面'],
+  ['機械振動','使用振動、提高頻率、利用共振、壓電或超音波'],
+  ['週期動作','連續動作改為週期或脈衝，調整頻率，利用間隔做其他事'],
+  ['連續的有效動作','讓各部分持續滿載運作，去除空轉與閒置'],
+  ['快速行動','以高速通過有害或危險的階段'],
+  ['轉害為利','利用有害因素產生正面效果，或以害制害'],
+  ['回饋','引入回饋，或調整既有回饋的大小與作用'],
+  ['中介','使用中間物傳遞或完成作用，可暫時結合後移除'],
+  ['自助','讓物件自我服務、自我補充修護，並利用廢棄資源'],
+  ['複製','以便宜的複製品、影像或模型代替原物'],
+  ['替代（用完即丟）','以多個便宜、短壽命的物品取代昂貴物件'],
+  ['系統替代','以聲、光、熱、電磁場或感官系統取代機械系統'],
+  ['壓力（氣壓／液壓）','以氣體或液體取代固體部件'],
+  ['柔化','以彈性殼體或薄膜取代固態結構，或用來隔離外界'],
+  ['孔隙化','加入孔洞或多孔材料，並可在孔中加入有用物質'],
+  ['顏色改變','改變顏色或透明度，或用顯色劑觀察不易看見的過程'],
+  ['同質化','互相作用的物件使用相同或性質相近的材料'],
+  ['消失與復原','完成功能後自行消失，或已消耗部分自行恢復'],
+  ['性能轉化','改變物理狀態、濃度、彈性、溫度、壓力、體積等參數'],
+  ['形態轉變','利用相變過程中產生的效應'],
+  ['熱膨脹','利用熱脹冷縮，或不同膨脹係數材料的組合'],
+  ['加速氧化','使用富氧、純氧、臭氧或離子化環境'],
+  ['惰性環境','以惰性環境或添加物取代一般環境，或在真空中作業'],
+  ['複合材料','以複合材料取代單一均質材料']
+];
+const PARAMS = ['01 移動件重量','02 固定件重量','03 移動件長度','04 固定件長度','05 移動件面積','06 固定件面積',
+  '07 移動件體積','08 固定件體積','09 速度','10 力量','11 張力、壓力','12 形狀','13 物體穩定性','14 強度',
+  '15 移動件耐久性','16 靜止件耐久性','17 溫度','18 亮度','19 移動件消耗能量','20 固定件消耗能量','21 動力／功率',
+  '22 能源浪費','23 物質浪費','24 資訊喪失','25 時間浪費','26 物料數量','27 可靠度','28 量測精確度','29 製造精確度',
+  '30 物體上有害因素','31 有害的副作用','32 易製造性','33 使用方便性','34 易修理性','35 適合性／適應性',
+  '36 裝置複雜性','37 偵測量測困難度','38 自動化程度','39 生產力'];
+const SEPARATION = {
+  '分離矛盾需求－時間分離': [9,10,11,15,34],
+  '分離矛盾需求－空間分離': [1,2,3,4,7,17],
+  '分離矛盾需求－關聯（條件）分離': [3,17,19,31,32,40],
+  '分離矛盾需求－系統層級分離': [1,5,12,33],
+  '滿足矛盾需求': [13,28,35,37,38,39],
+  '繞過矛盾需求': []
+};
+function principleNames(text) {
+  const nums = [...new Set((String(text || '').match(/\d+/g) || []).map(Number))].filter(n => n >= 1 && n <= 40);
+  return nums.map(n => n + ' ' + PRINCIPLES[n][0]).join('、');
+}
+const pHint = k => c => { const s = principleNames(c[k]); return s ? '對應：' + s : ''; };
+
+/* ================= 模組（模板）定義 ================= */
+const GROUPS = ['問題定義','市場與文獻','專利分析','TRIZ 問題分析','TRIZ 解題','設計產出','素材'];
+
+function gridSection(o) {
+  // o: {title, hint, rowsKey, colsKey, cellsKey, rowLabel, colLabel, mode:'toggle'|'number'|'score', weightKey}
+  return {
+    type: 'custom', label: o.title,
+    render(data, el, ctx) {
+      el.append(h('h3', null, o.title));
+      if (o.hint) el.append(h('p', {class: 'hint'}, o.hint));
+      const box = h('div', {class: 'tbl-wrap'}); el.append(box);
+      const draw = () => {
+        box.innerHTML = '';
+        const rows = data[o.rowsKey] || [], cols = data[o.colsKey] || [];
+        const cells = data[o.cellsKey] || (data[o.cellsKey] = {});
+        if (!rows.length || !cols.length) { box.append(h('p', {class: 'muted'}, '請先在上方表格新增項目。')); return; }
+        const t = h('table', {class: 't grid'});
+        const hr = h('tr', null, h('th', {class: 'rh'}, o.corner || ''),
+          cols.map(c => h('th', null, c[o.colLabel] || '（未命名）', o.mode === 'score' ? h('div', {class: 'muted'}, '權重 ' + (c[o.weightKey] || 0)) : null)));
+        if (o.mode === 'score') hr.append(h('th', null, '加總'), h('th', null, '加權總分'));
+        t.append(hr);
+        rows.forEach(r => {
+          const tr = h('tr', null, h('th', {class: 'rh'}, r[o.rowLabel] || '（未命名）'));
+          let sum = 0, wsum = 0;
+          cols.forEach(c => {
+            const key = r._id + '|' + c._id;
+            if (o.mode === 'toggle') {
+              if (r._id === c._id) { tr.append(h('td', {class: 'diag'}, 'x')); return; }
+              const v = cells[key] || '-';
+              tr.append(h('td', {class: 'cell' + (v === '+' ? ' plus' : ''), title: '點一下切換',
+                onclick: () => { const nv = v === '+' ? '-' : '+'; cells[key] = nv; cells[c._id + '|' + r._id] = nv; touch(); draw(); }}, v));
+            } else if (o.mode === 'number') {
+              const v = cells[key] ?? '';
+              const inp = h('input', {type: 'number', value: v});
+              inp.addEventListener('input', () => { cells[key] = inp.value; touch(); });
+              inp.addEventListener('change', draw);
+              tr.append(h('td', {class: v === '' ? 'blank' : ''}, inp));
+            } else {
+              const v = cells[key] ?? '0';
+              const sel = h('select', null, ['0','3','6','9'].map(x => h('option', {value: x}, x)));
+              sel.value = v;
+              sel.addEventListener('change', () => { cells[key] = sel.value; touch(); draw(); });
+              sum += +v; wsum += (+v) * (+(c[o.weightKey] || 0));
+              tr.append(h('td', null, sel));
+            }
+          });
+          if (o.mode === 'score') tr.append(h('td', {class: 'auto'}, sum), h('td', {class: 'auto'}, wsum));
+          t.append(tr);
+        });
+        box.append(t);
+        if (o.mode === 'number') box.append(h('p', {class: 'hint', style: 'margin-top:6px'}, '淡黃色＝空白格（技術空白點，可作為新的研發方向）。'));
+      };
+      ctx.computed.push(draw);
+    },
+    rows(data) {
+      const rows = data[o.rowsKey] || [], cols = data[o.colsKey] || [], cells = data[o.cellsKey] || {};
+      const out = [[o.title], [o.corner || '', ...cols.map(c => c[o.colLabel] || '')].concat(o.mode === 'score' ? ['加總', '加權總分'] : [])];
+      rows.forEach(r => {
+        let sum = 0, wsum = 0;
+        const line = [r[o.rowLabel] || ''];
+        cols.forEach(c => {
+          const v = cells[r._id + '|' + c._id];
+          if (o.mode === 'toggle') line.push(r._id === c._id ? 'x' : (v || '-'));
+          else if (o.mode === 'number') line.push(v ?? '');
+          else { const n = +(v || 0); sum += n; wsum += n * (+(c[o.weightKey] || 0)); line.push(n); }
+        });
+        if (o.mode === 'score') line.push(sum, wsum);
+        out.push(line);
+      });
+      return out;
+    }
+  };
+}
+
+const LEVEL_BY_KIND = {'目標對象': 'B 基本', '超系統': 'Ad 附加', '系統元件': 'Ax 附屬'};
+const LEVEL_SCORE = {'B 基本': 3, 'Ad 附加': 2, 'Ax 附屬': 1};
+function faLevel(row, data) {
+  const c = (data.comps || []).find(x => x.name === row.obj);
+  return c ? (LEVEL_BY_KIND[c.kind] || '') : '';
+}
+function faValue(data) {
+  const comps = (data.comps || []).filter(c => c.kind === '系統元件');
+  const list = comps.map(c => {
+    let imp = 0;
+    (data.funcs || []).forEach(f => {
+      if (f.subj === c.name && f.degree !== '有害') imp += LEVEL_SCORE[faLevel(f, data)] || 0;
+    });
+    const cost = +(c.cost || 0);
+    return {name: c.name, imp, cost, value: cost ? +(imp / cost).toFixed(2) : 0};
+  });
+  const n = list.length || 1;
+  const ax = +(list.reduce((s, x) => s + x.imp, 0) / n).toFixed(2);
+  const ay = +(list.reduce((s, x) => s + x.cost, 0) / n).toFixed(2);
+  list.forEach(x => {
+    const hiF = x.imp >= ax, loC = x.cost < ay;
+    x.zone = hiF && loC ? '第一區：功能佳、成本低 → 維持'
+      : hiF && !loC ? '第二區：功能佳、成本高 → 降低成本'
+      : !hiF && loC ? '第三區：功能低、成本低 → 提高功能'
+      : '第四區：功能低、成本高 → 考慮刪除或以其他資源替代';
+  });
+  return {list, ax, ay};
+}
+function faChart(v) {
+  const W = 600, H = 360, P = 46;
+  const maxX = Math.max(5, ...v.list.map(x => x.cost)) + 0.5;
+  const maxY = Math.max(5, ...v.list.map(x => x.imp)) + 1;
+  const sx = x => P + x / maxX * (W - P - 16), sy = y => H - P - y / maxY * (H - P - 16);
+  let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-size="12" font-family="sans-serif">`;
+  s += `<rect x="${P}" y="16" width="${W - P - 16}" height="${H - P - 16}" fill="#fff" stroke="#dde2e6"/>`;
+  s += `<line x1="${sx(v.ay)}" y1="16" x2="${sx(v.ay)}" y2="${H - P}" stroke="#94a3b8" stroke-dasharray="4 4"/>`;
+  s += `<line x1="${P}" y1="${sy(v.ax)}" x2="${W - 16}" y2="${sy(v.ax)}" stroke="#94a3b8" stroke-dasharray="4 4"/>`;
+  s += `<text x="${P + 6}" y="30" fill="#15803d">第一區 維持</text><text x="${W - 22}" y="30" text-anchor="end" fill="#b45309">第二區 降成本</text>`;
+  s += `<text x="${P + 6}" y="${H - P - 8}" fill="#0f766e">第三區 提高功能</text><text x="${W - 22}" y="${H - P - 8}" text-anchor="end" fill="#b91c1c">第四區 刪除／替代</text>`;
+  s += `<text x="${(W + P) / 2}" y="${H - 10}" text-anchor="middle" fill="#5f6b76">成本總分 →</text>`;
+  s += `<text x="14" y="${(H - P) / 2}" fill="#5f6b76" transform="rotate(-90 14 ${(H - P) / 2})" text-anchor="middle">功能重要性總分 →</text>`;
+  for (let i = 0; i <= Math.floor(maxX); i++) s += `<text x="${sx(i)}" y="${H - P + 16}" text-anchor="middle" fill="#5f6b76">${i}</text>`;
+  for (let i = 0; i <= Math.floor(maxY); i++) s += `<text x="${P - 8}" y="${sy(i) + 4}" text-anchor="end" fill="#5f6b76">${i}</text>`;
+  v.list.forEach(x => {
+    s += `<circle cx="${sx(x.cost)}" cy="${sy(x.imp)}" r="5" fill="#0f766e"/>`;
+    s += `<text x="${sx(x.cost) + 8}" y="${sy(x.imp) - 6}" fill="#1f2933">${escXml(x.name)} (${x.cost},${x.imp})</text>`;
+  });
+  s += `<text x="${sx(v.ay) + 4}" y="${H - P - 24}" fill="#94a3b8">平均點 (${v.ay}, ${v.ax})</text>`;
+  return s + '</svg>';
+}
+function escXml(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); }
+
+function ccaTree(data) {
+  const nodes = data.nodes || [];
+  const names = new Set(nodes.map(n => n.text));
+  const roots = nodes.filter(n => !n.parent || !names.has(n.parent));
+  const lv = {'初始缺點': 'l0', '中間缺點': 'l1', '根源缺點': 'l2', '關鍵缺點': 'l3'};
+  const build = (n, seen) => {
+    const kids = nodes.filter(k => k.parent === n.text && k !== n && !seen.has(k._id));
+    const s2 = new Set(seen); s2.add(n._id);
+    return h('li', null,
+      h('span', {class: 'node ' + (lv[n.level] || '')}, n.text || '（未命名）', h('small', null, n.level || ''), n.stop ? h('small', null, '停止：' + n.stop) : null),
+      kids.length ? h('ul', null, kids.map(k => build(k, s2))) : null);
+  };
+  return h('div', {class: 'tree'}, h('ul', null, roots.map(r => build(r, new Set()))));
+}
+function ccaRows(data) {
+  const nodes = data.nodes || [], out = [['因果鏈（結果 ← 原因）']];
+  const names = new Set(nodes.map(n => n.text));
+  const walk = (n, d, seen) => {
+    out.push(['　'.repeat(d) + (d ? '← ' : '') + (n.text || ''), n.level || '', n.stop || '']);
+    const s2 = new Set(seen); s2.add(n._id);
+    nodes.filter(k => k.parent === n.text && !s2.has(k._id)).forEach(k => walk(k, d + 1, s2));
+  };
+  nodes.filter(n => !n.parent || !names.has(n.parent)).forEach(r => walk(r, 0, new Set()));
+  return out;
+}
+function platformOf(url) {
+  try {
+    const u = new URL(url); const host = u.hostname.replace(/^www\./, '');
+    if (/youtube\.com|youtu\.be/.test(host)) return 'YouTube';
+    if (/instagram/.test(host)) return 'Instagram';
+    if (/facebook|fb\./.test(host)) return 'Facebook';
+    if (/tiktok/.test(host)) return 'TikTok';
+    if (/pinterest/.test(host)) return 'Pinterest';
+    if (/behance/.test(host)) return 'Behance';
+    if (/dribbble/.test(host)) return 'Dribbble';
+    if (/threads/.test(host)) return 'Threads';
+    if (/patent|tipo|twpat/.test(host)) return '專利';
+    return host;
+  } catch (e) { return ''; }
+}
+function ytId(url) {
+  const m = String(url || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+
+const MODULES = [
+  /* ---------- 問題定義 ---------- */
+  {key: 'opp', group: '問題定義', title: '機會辨識與研究目的',
+   desc: '記錄點子從哪裡來：背景動機、想解決誰的什麼問題、目的與限制（對應論文第一章）。',
+   sections: [
+     {type: 'fields', fields: [
+       {k: 'idea', label: '點子一句話', ph: '例：幫中風長者復健時穩住步伐的鞋'},
+       {k: 'target', label: '目標使用者'},
+       {k: 'background', label: '背景與動機', type: 'textarea', rows: 5, wide: true},
+       {k: 'purpose', label: '目的', type: 'textarea', rows: 3, wide: true},
+       {k: 'scope', label: '範圍與限制', type: 'textarea', rows: 3, wide: true}]},
+     {type: 'table', k: 'terms', label: '名詞解釋', cols: [{k: 'term', label: '名詞'}, {k: 'meaning', label: '說明', type: 'textarea'}]}
+   ]},
+  {key: 'empathy', group: '問題定義', title: '同理心地圖',
+   desc: '站在使用者角度：他說什麼、想什麼、做什麼、感受到什麼，最後整理痛點與期望。',
+   sections: [{type: 'fields', fields: [
+     {k: 'who', label: '對象', wide: true},
+     {k: 'says', label: '說 Says', type: 'textarea', rows: 4},
+     {k: 'thinks', label: '想 Thinks', type: 'textarea', rows: 4},
+     {k: 'does', label: '做 Does', type: 'textarea', rows: 4},
+     {k: 'feels', label: '感受 Feels', type: 'textarea', rows: 4},
+     {k: 'pains', label: '痛點 Pains', type: 'textarea', rows: 3},
+     {k: 'gains', label: '期望 Gains', type: 'textarea', rows: 3}]}]},
+  {key: 'isq', group: '問題定義', title: 'ISQ 創新問題情境分析',
+   desc: '用六個問題把模糊的困擾整理成可分析的問題（論文表 3-1-1）。',
+   sections: [{type: 'fields', fields: [
+     {k: 'q1', label: '1. 某種情況下，使用某設備或物品產生的缺點、困擾或不滿意點', type: 'textarea', wide: true},
+     {k: 'q2', label: '2. 情境中的超系統與可改變的系統', type: 'textarea', wide: true},
+     {k: 'q3', label: '3. 關鍵問題及改進目標（成效）', type: 'textarea', rows: 4, wide: true},
+     {k: 'q4', label: '4. 解決方案需達到的主要需求與條件（5–10 項，參數越具體越好）', type: 'textarea', rows: 5, wide: true},
+     {k: 'q5', label: '5. 已知解決方案，以及每項為何不適用', type: 'textarea', rows: 3, wide: true},
+     {k: 'q6', label: '6. 已想到的點子，若不滿意請說明原因', type: 'textarea', wide: true},
+     {k: 'img', label: '需改進系統／產品示意圖連結', wide: true}]}]},
+
+  /* ---------- 市場與文獻 ---------- */
+  {key: 'swot', group: '市場與文獻', title: 'SWOT 與交叉策略',
+   desc: '盤點產業內外部條件，並交叉推出 SO / WO / ST / WT 策略。',
+   sections: [{type: 'fields', fields: [
+     {k: 's', label: '優勢 S', type: 'textarea', rows: 4}, {k: 'w', label: '劣勢 W', type: 'textarea', rows: 4},
+     {k: 'o', label: '機會 O', type: 'textarea', rows: 4}, {k: 't', label: '威脅 T', type: 'textarea', rows: 4},
+     {k: 'so', label: 'SO 策略（用優勢抓機會）', type: 'textarea', rows: 3}, {k: 'wo', label: 'WO 策略（借機會補劣勢）', type: 'textarea', rows: 3},
+     {k: 'st', label: 'ST 策略（用優勢擋威脅）', type: 'textarea', rows: 3}, {k: 'wt', label: 'WT 策略（減少劣勢避開威脅）', type: 'textarea', rows: 3}]}]},
+  {key: 'cluster', group: '市場與文獻', title: '關鍵字聚類分析',
+   desc: '用論文或資料庫的關鍵字檢索，觀察不同組合下的關注焦點。',
+   sections: [
+     {type: 'fields', fields: [{k: 'source', label: '檢索來源'}, {k: 'date', label: '檢索日期'}, {k: 'expand', label: '字詞擴展', wide: true}]},
+     {type: 'table', k: 'rows', label: '檢索結果', cols: [
+       {k: 'query', label: '檢索式'}, {k: 'count', label: '筆數', type: 'number'},
+       {k: 'top', label: '前五關鍵詞（次數）', type: 'textarea'}, {k: 'cluster', label: '聚類關鍵詞', type: 'textarea'}]},
+     {type: 'fields', fields: [{k: 'insight', label: '觀察與結論', type: 'textarea', rows: 4, wide: true}]}]},
+  {key: 'competitor', group: '市場與文獻', title: '市售競品分析',
+   desc: '每項競品一張卡：解決了什麼、衍生什麼問題、可能的解決方向（論文表 2-2-3～2-2-6）。',
+   sections: [{type: 'cards', k: 'items', label: '競品', titleKey: 'name', fields: [
+     {k: 'name', label: '商品名稱'}, {k: 'price', label: '售價'}, {k: 'url', label: '圖片／來源網址', wide: true},
+     {k: 'spec', label: '商品規格', type: 'textarea'}, {k: 'ipc', label: '技術特徵（IPC）', type: 'textarea'},
+     {k: 'related', label: '與本創作相關之處', type: 'textarea'}, {k: 'solves', label: '解決問題', type: 'textarea'},
+     {k: 'derived', label: '衍生問題', type: 'textarea'}, {k: 'direction', label: '可能解決方向', type: 'textarea'}]}]},
+  {key: 'standard', group: '市場與文獻', title: '法規與標準',
+   desc: '產品須符合的國家標準、輔具分類或法令。',
+   sections: [
+     {type: 'table', k: 'rows', label: '相關標準', cols: [
+       {k: 'code', label: '編號／類號'}, {k: 'name', label: '名稱或分類'}, {k: 'content', label: '內容摘要', type: 'textarea'}, {k: 'apply', label: '對本產品的意義', type: 'textarea'}]},
+     {type: 'fields', fields: [{k: 'note', label: '結論', type: 'textarea', rows: 3, wide: true}]}]},
+
+  /* ---------- 專利分析 ---------- */
+  {key: 'ipc', group: '專利分析', title: 'IPC 技術道路圖',
+   desc: '從部到次目五階找出產品所屬專利分類，再列出所有相關技術特徵，避免檢索遺漏。',
+   sections: [
+     {type: 'fields', fields: [
+       {k: 'section', label: '部 Section'}, {k: 'cls', label: '大類 Class'}, {k: 'sub', label: '次類 Subclass'},
+       {k: 'main', label: '主目 Main Group'}, {k: 'group', label: '次目 Group'}, {k: 'date', label: '檢索日期'}]},
+     {type: 'table', k: 'features', label: '相關技術特徵', cols: [{k: 'code', label: 'IPC 分類號'}, {k: 'desc', label: '說明', type: 'textarea'}]}]},
+  {key: 'tem', group: '專利分析', title: '技術功效矩陣',
+   desc: '技術列 × 功效欄，填入專利件數。空白格是技術空白點，件數多的是技術熱點。',
+   sections: [
+     {type: 'table', k: 'techs', label: '技術（列）', rerender: true, cols: [{k: 'name', label: '技術特徵'}, {k: 'ipc', label: 'IPC'}]},
+     {type: 'table', k: 'effects', label: '功效（欄）', rerender: true, cols: [{k: 'name', label: '功效'}]},
+     gridSection({title: '矩陣（專利件數）', rowsKey: 'techs', colsKey: 'effects', cellsKey: 'cells', rowLabel: 'name', colLabel: 'name', mode: 'number', corner: '技術＼功效'}),
+     {type: 'fields', fields: [{k: 'insight', label: '空白點與研發方向觀察', type: 'textarea', rows: 3, wide: true}]}]},
+  {key: 'patent', group: '專利分析', title: '專利檢索紀錄',
+   desc: '與設計相關的專利逐筆記錄，寫下可參考處與缺點，供迴避與改良。',
+   sections: [{type: 'cards', k: 'items', label: '專利', titleKey: 'title', fields: [
+     {k: 'no', label: '證號'}, {k: 'title', label: '專利名稱'}, {k: 'kind', label: '類型', type: 'select', options: ['發明', '新型', '設計']},
+     {k: 'inventor', label: '發明人'}, {k: 'apply', label: '申請日'}, {k: 'publish', label: '公告日'},
+     {k: 'keyword', label: '檢索關鍵字'}, {k: 'ipc', label: '技術特徵（IPC）'}, {k: 'url', label: '圖片／連結'},
+     {k: 'related', label: '與本研究相關處', type: 'textarea'}, {k: 'benefit', label: '預期效益', type: 'textarea'},
+     {k: 'weak', label: '缺點', type: 'textarea'}]}]},
+
+  /* ---------- TRIZ 問題分析 ---------- */
+  {key: 'fa', group: 'TRIZ 問題分析', title: '功能分析',
+   desc: '情境設定 → 元件模型 → 互動關係 → 功能模型 → 不利因素 → 價值策略（論文 3-2）。',
+   sections: [
+     {type: 'fields', label: 'A. 情境設定與系統', fields: [
+       {k: 'scene', label: '欲解決的情境（X 改變或維持 Z 的 Y 參數）', wide: true},
+       {k: 'sceneImg', label: '情境示意圖連結', wide: true},
+       {k: 'system', label: '分析系統'}, {k: 'mainFunc', label: '主要功能'}, {k: 'benefit', label: '主要效益'}]},
+     {type: 'table', k: 'comps', label: 'B. 元件模型', rerender: true,
+      hint: '類型：系統元件（可改）、超系統（不可改，如人的腳）、目標對象（系統作用的對象）。成本分數 1–5，只需填系統元件。',
+      cols: [{k: 'name', label: '元件名稱'}, {k: 'kind', label: '類型', type: 'select', options: ['系統元件', '超系統', '目標對象']}, {k: 'cost', label: '成本分數', type: 'number'}, {k: 'note', label: '備註'}]},
+     gridSection({title: 'C. 元件互動關係表', hint: '點格子切換「+ 有互動／- 無互動」，會自動對稱。', rowsKey: 'comps', colsKey: 'comps', cellsKey: 'inter', rowLabel: 'name', colLabel: 'name', mode: 'toggle'}),
+     {type: 'table', k: 'funcs', label: 'D. 功能模型', rerender: true,
+      hint: '主詞元件 ＋ 功能（動詞）＋ 受詞元件。等級依受詞自動判定：目標對象＝B 基本、超系統＝Ad 附加、系統元件＝Ax 附屬。',
+      cols: [
+        {k: 'subj', label: '主詞元件', type: 'select', options: d => (d.comps || []).map(c => c.name).filter(Boolean)},
+        {k: 'verb', label: '功能（動詞）'},
+        {k: 'obj', label: '受詞元件', type: 'select', options: d => (d.comps || []).map(c => c.name).filter(Boolean)},
+        {k: 'level', label: '等級', type: 'auto', fn: faLevel},
+        {k: 'degree', label: '程度', type: 'select', options: ['適當', '不足', '過多', '有害']},
+        {k: 'note', label: '備註'}]},
+     {type: 'custom', label: 'E. 功能之不利因素列表',
+      render(data, el, ctx) {
+        el.append(h('h3', null, 'E. 功能之不利因素列表'), h('p', {class: 'hint'}, '自動列出程度為不足、過多、有害的功能，這些就是改良要點，可挑選後帶入因果鏈分析。'));
+        const box = h('div'); el.append(box);
+        ctx.computed.push(() => {
+          box.innerHTML = '';
+          const bad = (data.funcs || []).filter(f => ['不足', '過多', '有害'].includes(f.degree));
+          if (!bad.length) { box.append(h('p', {class: 'muted'}, '目前沒有不利因素。')); return; }
+          box.append(h('ol', null, bad.map(f => h('li', null, `${f.subj || ''}${f.verb || ''}${f.obj || ''} `,
+            h('span', {class: 'tag ' + (f.degree === '有害' ? 'bad' : 'warn')}, f.degree)))));
+        });
+      },
+      rows: data => [['功能之不利因素'], ...(data.funcs || []).filter(f => ['不足', '過多', '有害'].includes(f.degree)).map((f, i) => [i + 1, `${f.subj}${f.verb}${f.obj}`, f.degree])]},
+     {type: 'custom', label: 'F. 功能重要性與價值策略',
+      render(data, el, ctx) {
+        el.append(h('h3', null, 'F. 功能重要性等級與價值策略分析'),
+          h('p', {class: 'hint'}, '重要性＝該元件有用功能的等級分加總（B 3 分、Ad 2 分、Ax 1 分，有害不計）；價值＝重要性 ÷ 成本。以平均點畫十字分成四區。'));
+        const box = h('div'); el.append(box);
+        ctx.computed.push(() => {
+          box.innerHTML = '';
+          const v = faValue(data);
+          if (!v.list.length) { box.append(h('p', {class: 'muted'}, '請先在元件模型中新增「系統元件」並填成本分數。')); return; }
+          const t = h('table', {class: 't'}, h('tr', null, ['元件', '重要性總分', '成本總分', '價值', '策略分區'].map(x => h('th', null, x))));
+          v.list.forEach(x => t.append(h('tr', null, h('td', null, x.name), h('td', {class: 'auto'}, x.imp), h('td', {class: 'auto'}, x.cost), h('td', {class: 'auto'}, x.value), h('td', null, x.zone))));
+          t.append(h('tr', null, h('td', null, '平均點'), h('td', {class: 'auto'}, v.ax), h('td', {class: 'auto'}, v.ay), h('td'), h('td')));
+          box.append(h('div', {class: 'tbl-wrap'}, t), h('div', {class: 'chart', html: faChart(v), style: 'margin-top:10px'}));
+        });
+      },
+      rows: data => { const v = faValue(data); return [['價值策略分析'], ['元件', '重要性總分', '成本總分', '價值', '策略分區'], ...v.list.map(x => [x.name, x.imp, x.cost, x.value, x.zone]), ['平均點', v.ax, v.ay]]; }},
+     {type: 'fields', fields: [{k: 'insight', label: '分析結論', type: 'textarea', rows: 3, wide: true}]}]},
+  {key: 'cca', group: 'TRIZ 問題分析', title: '因果鏈分析',
+   desc: '從不利因素不斷追問「為什麼」，一層層往回找到根源。遇到自然現象、法規、人性或成本過高時停止。',
+   sections: [
+     {type: 'table', k: 'nodes', label: '因素清單', rerender: true,
+      hint: '「造成的結果」選擇此因素導致的上一層問題；留空代表最上層的初始問題。',
+      cols: [
+        {k: 'text', label: '不利因素'},
+        {k: 'level', label: '層級', type: 'select', options: ['初始缺點', '中間缺點', '根源缺點', '關鍵缺點']},
+        {k: 'parent', label: '造成的結果', type: 'select', options: d => (d.nodes || []).map(n => n.text).filter(Boolean)},
+        {k: 'stop', label: '停止原因'}]},
+     {type: 'custom', label: '因果鏈圖',
+      render(data, el, ctx) {
+        el.append(h('h3', null, '因果鏈圖（結果 ← 原因）'));
+        const box = h('div'); el.append(box);
+        ctx.computed.push(() => { box.innerHTML = ''; box.append((data.nodes || []).length ? ccaTree(data) : h('p', {class: 'muted'}, '尚無資料。')); });
+      },
+      rows: ccaRows}]},
+  {key: 'keyprob', group: 'TRIZ 問題分析', title: '關鍵問題表',
+   desc: '把關鍵缺點轉成「如何…？」的關鍵問題，列出可能方案，並檢查方案是否帶出矛盾。',
+   sections: [{type: 'table', k: 'rows', label: '關鍵問題', cols: [
+     {k: 'defect', label: '關鍵缺點'}, {k: 'question', label: '關鍵問題', type: 'textarea'},
+     {k: 'solution', label: '可能解決方案', type: 'textarea'}, {k: 'has', label: '有無矛盾', type: 'select', options: ['有矛盾', '無矛盾']},
+     {k: 'contra', label: '矛盾描述', type: 'textarea'}]}]},
+  {key: 'cem', group: 'TRIZ 問題分析', title: 'CEM 因果矩陣',
+   desc: '上方列需要解決的問題並給客戶重要性；下方列所有原因（過程輸入），以 0/3/6/9 評關聯程度，用加總找出優先處理的原因。',
+   sections: [
+     {type: 'table', k: 'problems', label: '需要解決的問題', rerender: true, cols: [{k: 'name', label: '問題'}, {k: 'weight', label: '對客戶的重要性（0–10）', type: 'number'}]},
+     {type: 'table', k: 'inputs', label: '過程輸入（原因）', rerender: true, cols: [{k: 'name', label: '原因'}]},
+     gridSection({title: '關聯程度評分', rowsKey: 'inputs', colsKey: 'problems', cellsKey: 'cells', rowLabel: 'name', colLabel: 'name', mode: 'score', weightKey: 'weight', corner: '原因＼問題'}),
+     {type: 'fields', fields: [{k: 'insight', label: '判讀結論', type: 'textarea', rows: 3, wide: true}]}]},
+
+  /* ---------- TRIZ 解題 ---------- */
+  {key: 'tc', group: 'TRIZ 解題', title: '技術矛盾',
+   desc: '「如果…那麼…但是…」描述改善一個參數卻讓另一個參數惡化，轉成 39 工程參數後查矛盾矩陣，得到建議的發明原則。',
+   sections: [{type: 'cards', k: 'items', label: '技術矛盾', titleKey: 'problem', fields: [
+     {k: 'problem', label: '問題分析', wide: true}, {k: 'current', label: '目前解法'}, {k: 'conflict', label: '工程矛盾（想要…又怕…）'},
+     {k: 'if', label: 'IF 如果'}, {k: 'then', label: 'THEN 那麼'}, {k: 'but', label: 'BUT 但是'},
+     {k: 'improve', label: '改善參數', type: 'select', options: PARAMS}, {k: 'worsen', label: '惡化參數', type: 'select', options: PARAMS},
+     {k: 'suggest', label: '矛盾矩陣建議原則（填編號，如 17,9,15）', hint: pHint('suggest')},
+     {k: 'applied', label: '應用之原則', hint: pHint('applied')},
+     {k: 'ideas', label: '產生之點子', type: 'textarea', rows: 3, wide: true}]},
+     {type: 'custom', label: '查詢', render(d, el) { el.append(h('p', {class: 'hint', style: 'margin:0'}, '矛盾矩陣可至 ', h('a', {href: 'https://www.triz40.com/TRIZ_GB.php', target: '_blank', rel: 'noopener'}, 'TRIZ40 矛盾矩陣'), ' 以改善／惡化參數查詢後，把建議原則編號填回。')); }, rows: () => []}]},
+  {key: 'pc', group: 'TRIZ 解題', title: '物理矛盾',
+   desc: '同一個參數同時要強又要弱。用「主詞＋動詞＋受詞＋參數＝強或弱」描述，再依分離方式取得建議原則。',
+   sections: [{type: 'cards', k: 'items', label: '物理矛盾', titleKey: 'desc', fields: [
+     {k: 'desc', label: '物理矛盾描述', wide: true},
+     {k: 's', label: '主詞 S'}, {k: 'v', label: '動詞 V'}, {k: 'o', label: '受詞 O'}, {k: 'pa', label: '參數 PA'},
+     {k: 'plus', label: '何時／何處要 PA＋', type: 'textarea'}, {k: 'minus', label: '何時／何處要 PA－', type: 'textarea'},
+     {k: 'sep', label: '解法類型', type: 'select', options: Object.keys(SEPARATION),
+      hint: c => c.sep ? (SEPARATION[c.sep].length ? '建議原則：' + SEPARATION[c.sep].map(n => n + ' ' + PRINCIPLES[n][0]).join('、') : '繞過矛盾：改變運作原理，無對應原則') : ''},
+     {k: 'applied', label: '應用之原則（編號）', hint: pHint('applied')},
+     {k: 'ideas', label: '產生之點子（一行一個，可註明原則）', type: 'textarea', rows: 4, wide: true}]}]},
+  {key: 'solutions', group: 'TRIZ 解題', title: '概念觸發解',
+   desc: '把矛盾分析得到的點子整理成可畫成草圖的設計概念。',
+   sections: [{type: 'cards', k: 'items', label: '觸發解', titleKey: 'name', fields: [
+     {k: 'name', label: '觸發解名稱'}, {k: 'principle', label: '應用原則（編號）', hint: pHint('principle')},
+     {k: 'img', label: '草圖／圖片連結', wide: true}, {k: 'desc', label: '設計說明', type: 'textarea', rows: 3, wide: true}]}]},
+
+  /* ---------- 設計產出 ---------- */
+  {key: 'concept', group: '設計產出', title: '概念設計依據',
+   desc: '把前面所有分析的結論彙整成設計條件，避免設計時遺漏。',
+   sections: [{type: 'table', k: 'rows', label: '設計依據', cols: [
+     {k: 'source', label: '依據來源', type: 'select', options: ['市售競品分析', '銀髮／使用者功能需求', '同理心地圖', '國家標準', '專利檢索', 'ISQ 條件', '價值策略分析', '解決方案解答', '其他']},
+     {k: 'item', label: '項目'}, {k: 'point', label: '設計要點／可能方向', type: 'textarea'}]}]},
+  {key: 'color', group: '設計產出', title: '色彩計畫',
+   desc: '設計使用的色彩、部位與材質。',
+   sections: [
+     {type: 'fields', fields: [{k: 'mood', label: '風格與訴求', type: 'textarea', wide: true}]},
+     {type: 'table', k: 'rows', label: '色彩與材質', cols: [{k: 'part', label: '部位'}, {k: 'hex', label: '顏色', type: 'color'}, {k: 'name', label: '色名／色碼'}, {k: 'material', label: '材質'}, {k: 'note', label: '備註'}]}]},
+  {key: 'bom', group: '設計產出', title: 'BOM 物料清單',
+   desc: '零件名稱、材質、數量與零件圖。',
+   sections: [{type: 'table', k: 'rows', label: 'BOM', cols: [
+     {k: 'code', label: '代號'}, {k: 'name', label: '名稱'}, {k: 'material', label: '材質'}, {k: 'qty', label: '數量', type: 'number'},
+     {k: 'img', label: '零件圖連結'}, {k: 'note', label: '備註'}]}]},
+  {key: 'spec', group: '設計產出', title: '產品規格',
+   desc: '尺寸、重量、材質與使用範圍。',
+   sections: [{type: 'fields', fields: [
+     {k: 'size', label: '尺寸', type: 'textarea'}, {k: 'weight', label: '重量', type: 'textarea'}, {k: 'material', label: '材質', type: 'textarea'},
+     {k: 'user', label: '適用對象', type: 'textarea'}, {k: 'when', label: '使用時機', type: 'textarea'}, {k: 'how', label: '使用方式', type: 'textarea'},
+     {k: 'where', label: '適用地點', type: 'textarea'}]}]},
+  {key: 'appeal', group: '設計產出', title: '產品訴求',
+   desc: '產品的賣點與價值主張。',
+   sections: [{type: 'table', k: 'rows', label: '訴求', cols: [{k: 'title', label: '訴求'}, {k: 'desc', label: '說明', type: 'textarea'}]}]},
+  {key: 'ideal', group: '設計產出', title: '理想性評估',
+   desc: '用 TRIZ 理想性五項檢查每個觸發解：消除有害、保留有用、不導入新害、不複雜化、產生新效益。',
+   sections: [
+     {type: 'table', k: 'rows', label: '評估表', cols: [
+       {k: 'name', label: '觸發解'},
+       {k: 'remove', label: '消除系統有害效果', type: 'select', options: ['是', '部分', '否']},
+       {k: 'keep', label: '保留系統有用效果', type: 'select', options: ['是', '部分', '否']},
+       {k: 'newharm', label: '導入新有害效果', type: 'select', options: ['無', '有']},
+       {k: 'newharmNote', label: '新有害效果說明'},
+       {k: 'complex', label: '使系統複雜化', type: 'select', options: ['無', '些許', '有']},
+       {k: 'newbenefit', label: '產生新的效益'}]},
+     {type: 'custom', label: '評估結果',
+      render(data, el, ctx) {
+        el.append(h('h3', null, '評估結果'));
+        const box = h('div'); el.append(box);
+        ctx.computed.push(() => {
+          box.innerHTML = '';
+          (data.rows || []).forEach(r => {
+            const ok = r.remove === '是' && r.keep === '是' && r.newharm === '無' && r.complex === '無';
+            box.append(h('div', null, h('span', {class: 'tag ' + (ok ? '' : 'warn')}, ok ? '符合理想性' : '需留意'), r.name || '（未命名）'));
+          });
+        });
+      }, rows: () => []},
+     {type: 'fields', fields: [{k: 'note', label: '評估說明', type: 'textarea', rows: 3, wide: true}]}]},
+  {key: 'conclusion', group: '設計產出', title: '結論與後續建議',
+   desc: '整理成果、限制與下一步。',
+   sections: [{type: 'fields', fields: [
+     {k: 'result', label: '結論', type: 'textarea', rows: 6, wide: true},
+     {k: 'next', label: '後續建議', type: 'textarea', rows: 5, wide: true}]}]},
+
+  /* ---------- 素材 ---------- */
+  {key: 'media', group: '素材', title: '靈感素材',
+   desc: '收集 YouTube、IG、Pinterest、網頁、專利等連結，YouTube 會自動顯示縮圖。',
+   sections: [
+     {type: 'table', k: 'rows', label: '素材連結', cols: [{k: 'title', label: '標題'}, {k: 'url', label: '連結', type: 'url'}, {k: 'note', label: '筆記', type: 'textarea'}, {k: 'date', label: '日期'}]},
+     {type: 'custom', label: '素材牆',
+      render(data, el, ctx) {
+        el.append(h('h3', null, '素材牆'));
+        const box = h('div', {class: 'gallery'}); el.append(box);
+        ctx.computed.push(() => {
+          box.innerHTML = '';
+          (data.rows || []).filter(r => r.url).forEach(r => {
+            const id = ytId(r.url);
+            box.append(h('a', {href: r.url, target: '_blank', rel: 'noopener'},
+              id ? h('img', {src: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, alt: '', loading: 'lazy'}) : null,
+              h('div', null, h('span', {class: 'tag'}, platformOf(r.url)), r.title || r.url)));
+          });
+        });
+      }, rows: () => []}]}
+];
+const MOD = Object.fromEntries(MODULES.map(m => [m.key, m]));
+const ALL_KEYS = MODULES.map(m => m.key);
+const TEMPLATES = {
+  full: {name: '完整 TRIZ 流程（論文架構）', keys: ALL_KEYS},
+  quick: {name: '快速點子', keys: ['opp', 'empathy', 'media', 'solutions']},
+  market: {name: '市場與專利調查', keys: ['opp', 'empathy', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'media']},
+  triz: {name: 'TRIZ 解題', keys: ['isq', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal']},
+  design: {name: '設計產出', keys: ['concept', 'solutions', 'color', 'bom', 'spec', 'appeal', 'ideal', 'media']}
+};
+
+/* ================= 範例專案：穩步復健鞋 ================= */
+function R(o) { return Object.assign({_id: rid()}, o); }
+function buildExample() {
+  const m = {};
+  m.opp = {idea: '幫助中風長者在復健黃金期穩住步伐、降低害怕再次跌倒的穩步復健鞋',
+    target: '中風復健中、步伐不穩的銀髮族（以女性款為設計表現）',
+    background: '台灣高齡化速度快，行走能力是長者生活品質的重要指標。全球每年有 30 餘萬人死於跌倒，其中 60 歲以上占一半；跌倒後易失去自理能力，也會出現跌倒後焦慮。中風後 6 個月是復健黃金期，但患者常因害怕再跌倒不敢邁步而錯過。鞋子是處理腳與地面穩步止滑問題最直接的輔助。',
+    purpose: '1. 瞭解目前銀髮復健鞋設計的不足\n2. 提供鞋業運用 TRIZ 於產品創新的參考\n3. 設計具市場性的中風患者穩步輔助復健鞋',
+    scope: '1. 文獻以國內可取得之中英文資料為限\n2. 以現代 TRIZ 理論為主要方法\n3. 從業界產品開發角度，以創新鞋品設計原型為產出',
+    terms: [R({term: '長照 2.0', meaning: '長期照顧十年計畫 2.0，分 A 級社區整合型服務中心、B 級複合型服務中心、C 級巷弄長照站。'}),
+      R({term: '偏癱患者下肢復健鞋', meaning: '針對長期臥床造成足下垂，維持足部正常姿態的輔具。'}),
+      R({term: 'TPU', meaning: '熱塑性聚胺酯，耐磨、抗撕裂、抗水解、耐曲折的環保彈性材料。'}),
+      R({term: 'BOM', meaning: '物料清單，記載零件、材質、數量等製造依據。'})]};
+  m.empathy = {who: '中風後復健中的銀髮長者（與走路、穿鞋相關）',
+    says: '「我怕又跌倒」「走不穩，不要放開我」',
+    thinks: '再跌一次可能就站不起來了；穿復健鞋很醜，不想給人看到',
+    does: '由復健師攙扶行走；不敢自己邁步；只在復健時段穿復健鞋',
+    feels: '恐懼、沒信心；生病了還是想漂漂亮亮',
+    pains: '害怕二次跌倒而不敢復健，錯過黃金期；復健鞋不舒服、只能在單一情境穿',
+    gains: '安心邁步、自己能擺正腳；外觀好看、像一般運動鞋；照顧者好穿脫',
+    _note: '依論文文字重建，原圖見論文圖 2-1-1'};
+  m.isq = {q1: '中風病患在復健過程中，因害怕再次跌倒不敢邁步而錯過復健黃金期，造成肢體永久性失能。',
+    q2: '超系統：中風病患、醫療人員、復健設備\n改進系統：復健鞋',
+    q3: '1. 讓患者安心邁步\n2. 走路不穩易跌倒，希望復健時有輔助設計保持正確穩定踏步\n3. 復健期間不需替換其他鞋\n4. 鞋子輕量化，減少復健負擔',
+    q4: '1. 不需復健師踢腳提醒，患者可自行擺正腳（防跌）\n2. 鞋子重量 300 公克以下（防跌）\n3. 改良設計不宜複雜化（使用方便）\n4. 符合一般銀髮鞋設計要求\n5. 改良成本不宜過高，約 1000 元',
+    q5: '1. 已有鞋底吸盤設計，但吸力不足，也未考量左右偏移\n2. 已有復健鞋穿脫方便，但只限復健時段使用',
+    q6: '無', img: 'https://world.taobao.com/item/36966235862.htm'};
+  m.swot = {s: '每人必備日用品\n製鞋技術優秀\n紡織布料來源優於他國', w: '無自有品牌\n人力不足\n行銷能力不足\n缺設計人才\n創新能力不足',
+    o: '社群網路媒介、台灣人口高齡化、仿生材料、機器人、工業 4.0、智能設計、互聯網、大數據、新消費模式、一帶一路、長照 2.0',
+    t: '他領域工廠取代、仿冒品氾濫、經濟環境差、大陸台商政策、大陸製造成本低、社會責任成本高、低價品牌取代、代言費龐大',
+    so: '針對銀髮族開發可傳送生理數據的智能鞋；開發機器人專屬鞋款；開發生物科技或仿生材料鞋款、尋求技術合作',
+    wo: '善用網路直播製造話題；與大公司合作取得消費數據；導入智能鞋樣設計設備；與學界合作培養人才；透過競賽蒐集創新；協助員工轉型；與政府合作建立長照鞋款品牌',
+    st: '扶助環保技術與創業者；保護製鞋技術；以網紅或 YouTuber 代言或置入行銷',
+    wt: '串聯台灣他領域優秀下游廠，以台灣特色或專屬專利創造獨特性；改良家庭代工，把部分工作分給弱勢族群'};
+  m.cluster = {source: '臺灣博碩士論文知識加值系統', date: '2017/06/16', expand: '銀髮族 = {銀髮族||高齡人口||老齡人口||老年人口||高齡者||老年}',
+    rows: [R({query: '鞋', count: '7426', top: '服務品質(47)、生活型態(42)、購買意願(38)、品牌權益(31)、品牌忠誠度(31)', cluster: '服務品質、生活型態、購買意願、品牌權益、品牌忠誠度、顧客滿意度、足底壓力、滿意度、消費者行為、產業群聚'}),
+      R({query: '銀髮族 and 鞋', count: '471', top: '購買意願(23)、足底壓力(16)、涉入程度(16)、休閒效益(16)、步態(15)', cluster: '購買意願、足底壓力、涉入程度、休閒效益、步態、參與動機、知覺風險、生活型態、服務品質、滿意度'}),
+      R({query: '鞋 and 跌倒', count: '108', top: '跌倒(12)、摩擦係數(12)、滑倒(10)、步態(7)、老年人(6)', cluster: '跌倒、摩擦係數、滑倒、步態、老年人、足底壓力、平衡、靜態平衡、銀髮族、跌倒與滑倒'}),
+      R({query: '銀髮族 and 跌倒 or 中風 or 復健 or 鞋', count: '4916', top: '生活品質(127)、老人(102)、社會支持(87)、老年人(61)、跌倒(59)', cluster: '生活品質、老人、社會支持、老年人、跌倒、長期照護、高齡者、主要照顧者、中風、護理之家'})],
+    insight: '只搜「鞋」時以市場行銷為主；加上銀髮族後擴展到身體與步態；結合跌倒後聚焦鞋子參數改善；再加入中風、復健後出現照護相關新議題（主要照顧者、長期照護）。'};
+  m.competitor = {items: [
+    R({name: '偏癱患者下肢復健鞋', price: '50–100 人民幣', url: 'https://world.taobao.com/item/36966235862.htm', spec: '金屬釘扣、高密度樹脂塑料、天鵝絨面料；S/M/L', ipc: 'A61H-003/00 幫助病人或殘障人士走動之器具', related: '足下垂矯正、防滑鞋底', solves: '可拆卸、弧形支架支撐小腿、鋼條防止足內外翻', derived: '穿著不舒服、限單一情境使用、對腳保護不足', direction: '與一般鞋款結合'}),
+    R({name: '復健鞋', price: '1107 元', url: '樂天國際', spec: '聚酯、橡膠、棉、EVA；中國製', ipc: 'A43B 鞋類的特徵；鞋類的部件', related: '方便穿脫', solves: '方便穿脫、重量輕、鞋帶不易鬆、可拆鞋墊調尺寸、網布透氣', derived: '無復健穩步效果、無足下垂矯正', direction: '加入復健鞋設計元素'}),
+    R({name: '銀髮助行鞋', price: '2490 元', url: 'PChome 商店街', spec: '聚酯纖維、PU、尼龍；約 165g（單隻 23cm）；日本製', ipc: 'A43B 鞋類的特徵；鞋類的部件', related: '防跌鞋頭、鞋舌可開至半鞋面', solves: '超輕量、無鞋帶大開口、防滑紋路、防潑水抗菌；腳尖與腳跟分別提高 20mm、12mm', derived: '無復健穩步效果、無足下垂矯正', direction: '加入復健鞋設計元素'}),
+    R({name: '浴室吸盤拖鞋', price: '約 100–150 元', url: '', spec: '塑膠', ipc: 'A43B 鞋類的特徵；鞋類的部件', related: '防滑', solves: '浴室易滑倒問題', derived: '無鞋子保護功能', direction: '結合於一般鞋款設計'})]};
+  m.standard = {rows: [
+    R({code: 'CNS 8632（S1136）', name: '布鞋', content: '日常用品類鞋類規範', apply: '鞋類一般規範查詢起點'}),
+    R({code: 'CNS 3478、4800–4871、8547–8635、10632', name: '鞋類相關標準', content: '', apply: '復健鞋須符合之鞋類規範'}),
+    R({code: 'CNS 741–743、888、8548、15760–15764、15853', name: '鞋類檢測', content: '', apply: '檢測方法依據'}),
+    R({code: 'CNS 15390（06 06 12）', name: '身心障礙者輔具－分類與術語：06 矯具與義具／06 12 下肢矯具系統', content: '由 ISO 9999 轉譯，分大類、次類、細項三層，共 11 大類', apply: '若定位為醫療級輔具需參照此分類'})],
+    note: '完成的設計須接受國家標準醫療等級規範與檢測，或不把產品定位為醫療級產品。'};
+  m.ipc = {section: 'A：人類生活需要', cls: 'A43：鞋類（7033 件）', sub: 'A43B：鞋類的特徵；鞋類的部件（5003 件）', main: 'A43B-007/00：附有保健或衛生設備之鞋（165 件）', group: 'A43B-007/24：防止腳部歪向一邊之嵌墊或鞋套支撐物', date: '2017/06/14',
+    features: [['A43B-007/02', '附有加熱設備之鞋'], ['A43B-007/04', '附電池、發電機或類似物之鞋'], ['A43B-007/06', '通氣鞋'], ['A43B-007/14', '附支撐腳部位之鞋'],
+      ['A43B-007/18', '關節支撐，如腳背支撐'], ['A43B-007/20', '踝關節之支撐或托架'], ['A43B-007/24', '防止腳部歪向一邊之嵌墊或鞋套支撐物'], ['A43B-007/32', '附減震裝置之鞋'],
+      ['A43B-007/34', '抗熱或防冷之鞋'], ['A43B-013/22', '防滑或耐磨之鞋底'], ['A43C-015/02', '防滑裝置或附件，連於鞋底上'], ['A43C-015/04', '防滑裝置或附件，連於鞋跟上'],
+      ['A61F-005/00', '骨骼或關節非外科處理之整形方法或器具'], ['A61F-005/14', '平底腳、先天畸形腳用鞋之特殊醫療襯墊'], ['A61H-003/00', '幫助病人或殘障人士走動之器具']].map(([code, desc]) => R({code, desc}))};
+  // 技術功效矩陣
+  const effects = ['保暖', '透氣', '支撐矯正', '減震', '防滑', '復健', '穩步助行'].map(n => R({name: n}));
+  const E = Object.fromEntries(effects.map(e => [e.name, e._id]));
+  const techSpec = [['附電池，發電機或類似物之鞋', 'A43B-007/04', '保暖', 29], ['抗熱或防冷之鞋', 'A43B-007/34', '保暖', 25], ['通氣鞋', 'A43B-007/06', '透氣', 120],
+    ['附支撐腳部位之鞋', 'A43B-007/14', '支撐矯正', 55], ['附減震裝置之鞋', 'A43B-007/32', '減震', 81], ['防滑裝置連於鞋底上', 'A43C-015/02', '防滑', 67],
+    ['防滑裝置連於鞋跟上', 'A43C-015/04', '防滑', 5], ['骨骼或關節非外科處理之整形方法或器具', 'A61F-005/00', '復健', 76], ['幫助病人或殘障人士走動之器具', 'A61H-003/00', '穩步助行', 194],
+    ['平底腳、先天畸形腳用鞋之特殊醫療襯墊', 'A61F-005/14', '支撐矯正', 119]];
+  const techs = [], temCells = {};
+  techSpec.forEach(([name, ipc, eff, n]) => { const t = R({name, ipc}); techs.push(t); temCells[t._id + '|' + E[eff]] = String(n); });
+  m.tem = {techs, effects, cells: temCells, insight: '空白格為技術空白點。「附電池、發電機之鞋」雖僅 29 件，卻是科技鞋發展趨勢，可結合透氣、防滑、穩步助行等功能。（件數所在欄位依論文表 2-3-4 重建，請對照原表確認）'};
+  m.patent = {items: [
+    R({no: 'M512318', title: '具有防滑減震功能的鞋', kind: '新型', inventor: '覃業泰', apply: '', publish: '', keyword: '鞋 OR 復健 OR 中風 OR 止滑 OR 防跌', ipc: 'A43B-007/32 附減震裝置之鞋', related: '穩定步伐', benefit: '抓地力、彈力伸縮減壓', weak: '形狀類似玫瑰花，沒有附著吸力，穩定不足'}),
+    R({no: 'D135450', title: '吸盤式止滑鞋底', kind: '設計', inventor: '莊金龍、黃慶銘、蔡櫻鈴', apply: '2009/09/03', publish: '2010/06/21', keyword: '鞋 OR 復健 OR 中風 OR 止滑 OR 防跌', ipc: 'A43B-007/32', related: '穩定步伐', benefit: '排水、止滑、增加踢腳安全性及使用壽命', weak: '只有單一防滑機制，仍有前後左右偏移疑慮'}),
+    R({no: '030670', title: '鞋底', kind: '', inventor: '羅枝芳', apply: '2012/11/05', publish: '2013/05/21', keyword: '鞋 OR 復健 OR 中風 OR 止滑 OR 防跌', ipc: 'A43B-007/32', related: '吸盤抓地力', benefit: '抓地力、彈力伸縮減壓、色澤不脫落', weak: '鞋底凹陷，須全部凹孔接觸地面才有防滑效果'}),
+    R({no: 'M489630', title: '具有緩衝效果之復健鞋結構', kind: '新型', inventor: '羅思綺', apply: '2014/08/12', publish: '2014/11/11', keyword: '復健鞋', ipc: 'A61F-005/14', related: '穩步支撐力', benefit: '支撐、緩衝效果', weak: '只在特定時間可穿、使用時間短'})]};
+  // 功能分析
+  const compSpec = [['襯墊', '系統元件', 2], ['鞋殼', '系統元件', 5], ['鞋底', '系統元件', 3], ['綁帶', '系統元件', 2], ['調節帶', '系統元件', 3], ['黏帶', '系統元件', 1], ['鉚釘', '系統元件', 1], ['腳', '超系統', ''], ['地面', '目標對象', '']];
+  const comps = compSpec.map(([name, kind, cost]) => R({name, kind, cost: String(cost)}));
+  const C = Object.fromEntries(comps.map(c => [c.name, c._id]));
+  const inter = {};
+  [['襯墊','鞋殼'],['襯墊','腳'],['鞋殼','鞋底'],['鞋殼','綁帶'],['鞋殼','調節帶'],['鞋殼','鉚釘'],['鞋殼','腳'],['鞋底','調節帶'],['鞋底','腳'],['鞋底','地面'],
+   ['綁帶','調節帶'],['綁帶','黏帶'],['綁帶','鉚釘'],['綁帶','腳'],['調節帶','黏帶'],['調節帶','鉚釘'],['調節帶','腳'],['黏帶','腳'],['腳','地面']]
+    .forEach(([a, b]) => { inter[C[a] + '|' + C[b]] = '+'; inter[C[b] + '|' + C[a]] = '+'; });
+  const funcSpec = [['襯墊','連接','鞋殼','適當'],['襯墊','保護','腳','不足'],
+    ['鞋殼','穩固','襯墊','適當'],['鞋殼','連接','鞋底','適當'],['鞋殼','連接','綁帶','適當'],['鞋殼','連接','調節帶','適當'],['鞋殼','連接','鉚釘','適當'],['鞋殼','支撐','腳','不足'],
+    ['鞋底','連接','鞋殼','適當'],['鞋底','承壓','腳','適當'],['鞋底','磨擦','地面','有害'],
+    ['綁帶','連接','鞋殼','適當'],['綁帶','連接','調節帶','適當'],['綁帶','連接','黏帶','適當'],['綁帶','連接','鉚釘','適當'],['綁帶','固定','腳','不足'],
+    ['調節帶','連接','鞋殼','適當'],['調節帶','連接','綁帶','適當'],['調節帶','連接','黏帶','適當'],['調節帶','連接','鉚釘','適當'],['調節帶','穩固','腳','不足'],
+    ['黏帶','調整','綁帶','適當'],['黏帶','調整','調節帶','適當'],['黏帶','穩固','腳','適當'],
+    ['鉚釘','連接','鞋殼','適當'],['鉚釘','固定','綁帶','適當'],['鉚釘','固定','調節帶','適當'],
+    ['腳','施壓','襯墊','有害'],['腳','施壓','鞋殼','有害'],['腳','帶動','鞋底','適當'],['腳','連接','綁帶','不足'],['腳','連接','調節帶','適當'],['腳','連接','黏帶','適當'],['腳','施壓','地面','有害'],
+    ['地面','止滑','鞋底','不足'],['地面','支撐','腳','適當']];
+  m.fa = {scene: '中風偏癱影響足下垂度而跌倒', sceneImg: '', system: '偏癱患者下肢復健鞋', mainFunc: '保護腳', benefit: '穩定步伐',
+    comps, inter, funcs: funcSpec.map(([subj, verb, obj, degree]) => R({subj, verb, obj, degree, note: ''})),
+    insight: '與防跌最相關的不利因素：鞋殼支撐腳不足、調節帶穩固腳不足、地面止滑鞋底不足，帶入因果鏈分析。價值策略方面：鞋底重要但成本高，宜降低成本；襯墊、鉚釘、黏帶可考慮一體成型孔狀結構；調節帶最不符成本效益，可改用其他資源（如市售輕便鞋扣、3D 列印）。'};
+  // 因果鏈（依論文表格內容重建）
+  const N = (text, level, parent, stop) => R({text, level, parent: parent || '', stop: stop || ''});
+  m.cca = {nodes: [
+    N('中風患者復健時跌倒', '初始缺點'),
+    N('步伐不穩', '關鍵缺點', '中風患者復健時跌倒'),
+    N('腳無法擺正', '關鍵缺點', '中風患者復健時跌倒'),
+    N('止滑效果不足', '關鍵缺點', '中風患者復健時跌倒'),
+    N('鞋殼支撐力不足', '中間缺點', '步伐不穩'),
+    N('腳無力支撐', '中間缺點', '步伐不穩'),
+    N('腦部指令無法傳達', '中間缺點', '腳無力支撐'),
+    N('神經系統受損', '中間缺點', '腦部指令無法傳達'),
+    N('中風', '根源缺點', '神經系統受損', '自然現象'),
+    N('調節帶穩固不足', '中間缺點', '腳無法擺正'),
+    N('固定處黏合力不足', '根源缺點', '調節帶穩固不足'),
+    N('行走動作撐開', '根源缺點', '調節帶穩固不足'),
+    N('地面不平坦', '根源缺點', '腳無法擺正', '環境因素'),
+    N('鞋底無法止滑', '關鍵缺點', '止滑效果不足'),
+    N('地面止滑效果不足', '中間缺點', '止滑效果不足'),
+    N('地面顆粒物質不足', '根源缺點', '地面止滑效果不足'),
+    N('摩擦力不足', '中間缺點', '鞋底無法止滑'),
+    N('非止滑材質', '根源缺點', '摩擦力不足', '材料特性'),
+    N('顆粒物質不足', '根源缺點', '摩擦力不足'),
+    N('鞋底紋路不深', '關鍵缺點', '鞋底無法止滑'),
+    N('模具設計不良', '根源缺點', '鞋底紋路不深')],
+    _note: '依論文表 3-3-1、3-3-2 內容重建，原圖見論文圖 3-3-1'};
+  m.keyprob = {rows: [
+    R({defect: '步伐不穩', question: '如何增加腳的力量？如何讓腳不出力？', solution: '肌耐力訓練、支架輔助、加入輔助穩固物件', has: '有矛盾', contra: '若在鞋底加入吸力，會有拔起與吸合的問題'}),
+    R({defect: '腳無法擺正', question: '如何輔助腳擺正？', solution: '磁鐵吸力引正、增加平衡感測器提醒', has: '無矛盾', contra: ''}),
+    R({defect: '止滑效果不足', question: '如何提高止滑效果？如何避開過滑處？', solution: '止滑材質開發、限制使用環境、加入類似腳踏車剎車裝置', has: '無矛盾', contra: ''}),
+    R({defect: '鞋底無法止滑', question: '如何不與路面摩擦？如何增加鞋底摩擦力？', solution: '塗抹防滑藥劑、增加防滑層、加入輔助止滑物件、加入智慧材料', has: '無矛盾', contra: ''}),
+    R({defect: '鞋底紋路不深', question: '如何加深鞋底紋路效果？', solution: '加強鞋底紋路設計', has: '無矛盾', contra: ''})]};
+  const probs = [['步伐不穩', 3], ['腳無法擺正', 6], ['止滑效果不足', 6], ['鞋底無法止滑', 6], ['鞋底紋路不深', 6]].map(([name, w]) => R({name, weight: String(w)}));
+  const inSpec = [['調節帶穩固不足', [0,9,0,0,0]], ['鞋殼支撐力不足', [6,3,0,0,0]], ['腳無力支撐', [6,6,3,3,0]], ['神經系統受損', [9,9,0,0,0]], ['中風', [9,9,0,0,0]],
+    ['行走動作撐開', [0,0,0,0,0]], ['地面顆粒物質不足', [0,0,3,3,3]], ['固定處黏合力不足', [0,0,0,0,0]], ['腦部指令無法傳達', [9,9,0,0,0]], ['非止滑材質', [0,0,9,9,0]],
+    ['模具設計不良', [0,0,0,0,3]], ['地面止滑效果不足', [0,0,6,6,3]], ['摩擦力不足', [0,0,6,6,6]], ['顆粒物質不足', [0,0,3,3,3]], ['地面不平坦', [0,3,0,0,0]]];
+  const inputs = [], cemCells = {};
+  inSpec.forEach(([name, sc]) => { const r = R({name}); inputs.push(r); sc.forEach((v, i) => { cemCells[r._id + '|' + probs[i]._id] = String(v); }); });
+  m.cem = {problems: probs, inputs, cells: cemCells,
+    insight: '加總 18 分者：腳無力支撐、神經系統受損、中風、腦部指令無法傳達、非止滑材質、摩擦力不足，與需要解決的問題相關性最高。'};
+  m.tc = {items: [R({problem: '因中風，腳無力、步伐不穩', current: '在鞋底加上吸盤吸力', conflict: '想要讓腳穩住，又怕腳無法拔起', if: '若增加吸力', then: '增加穩定度', but: '無法抬腳',
+    improve: '13 物體穩定性', worsen: '14 強度', suggest: '17, 9, 15', applied: '', ideas: '技術矛盾路徑未得到觸發解，改以物理矛盾求解。'})]};
+  m.pc = {items: [R({desc: '穩步鞋底吸盤吸力要強才不易跌倒，同時吸力要弱才易提腳', s: '鞋底吸盤', v: '吸住', o: '地面', pa: '吸力值',
+    plus: '踩地時要吸力穩住步伐（吸力強）', minus: '離地時要釋放吸力（吸力弱）', sep: '分離矛盾需求－空間分離', applied: '3, 2, 1',
+    ideas: '03 局部品質改善：吸盤只設在鞋跟部位，取得強弱平衡\n02 分離：吸盤開小孔洞釋放吸力\n01 分割：3 段式止滑功能，加強防滑'})]};
+  m.solutions = {items: [
+    R({name: '腳跟鞋底吸盤設計', principle: '3', img: '', desc: '以浴室吸盤為發想，在鞋跟底部加入吸盤，增加穩步功能。'}),
+    R({name: '吸盤開小孔洞釋放吸力', principle: '2', img: '', desc: '在吸盤邊緣開小孔，不影響著地時的吸力，提腳時又能快速釋放吸力。'}),
+    R({name: '3 段式著地止滑紋路', principle: '1', img: '', desc: '依行走著地三階段：腳跟以吸力穩住、中段兩側叉型紋路防偏移、腳尖止滑紋路防前滑；中空彈性空間讓腳易彎曲。'})]};
+  m.concept = {rows: [
+    R({source: '市售競品分析', item: '偏癱患者下肢復健鞋', point: '只限單一情境使用，希望結合一般鞋款'}),
+    R({source: '市售競品分析', item: '復健鞋', point: '方便穿脫，參考其黏帶'}),
+    R({source: '市售競品分析', item: '銀髮助行鞋', point: '參考輕量設計、防跌鞋頭、加大鞋口、鞋舌可大開，照護者好幫忙穿脫'}),
+    R({source: '市售競品分析', item: '浴室吸盤拖鞋', point: '參考鞋底吸盤，用於輔助穩步'}),
+    R({source: '銀髮／使用者功能需求', item: '安全防跌、透氣性', point: '參考競品；採透氣布料，局部鏤空或網狀'}),
+    R({source: '同理心地圖', item: '害怕再次跌倒', point: '著重行走著地階段止滑設計'}),
+    R({source: '同理心地圖', item: '生病也要愛美', point: '融合運動鞋與銀髮鞋元素，提供較多色彩選擇'}),
+    R({source: '國家標準', item: '醫療等級規範', point: '接受醫療等級檢測，或不定位為醫療級產品'}),
+    R({source: '專利檢索', item: '鞋底與復健鞋專利', point: '注意專利迴避'}),
+    R({source: 'ISQ 條件', item: '重量 300g 以下／不需換鞋／自行擺正腳', point: '選用輕材質；直接結合一般鞋款；加強穩步設計'}),
+    R({source: '價值策略分析', item: '調節帶以其他資源替代', point: '參考市售輕便鞋扣'}),
+    R({source: '解決方案解答', item: '步伐不穩', point: '腳跟吸盤、吸盤開孔釋放吸力、3 段式著地止滑紋路'}),
+    R({source: '解決方案解答', item: '鞋底紋路不深', point: '加深鞋底紋路'})]};
+  m.color = {mood: '粉紫系女款，結合運動鞋與銀髮鞋元素，讓復健中的女性長者保持好心情',
+    rows: [R({part: '鞋面', hex: '#c9a7d8', name: '粉紫（示意）', material: '棉織布', note: '實際色票見論文圖 4-4-1'}), R({part: '綁帶', hex: '#e8eef2', name: '半透明', material: '透明塑帶', note: ''}), R({part: '鞋底', hex: '#f3e9f5', name: '淺粉（示意）', material: 'TPU', note: ''})]};
+  m.bom = {rows: [['1', '鞋舌', '棉織布'], ['2', '綁帶', '透明塑帶'], ['3', '鞋面', '棉織布'], ['4', '鞋墊', '透氣棉'], ['5', '鞋底', 'TPU'], ['6', '止滑紋路', 'TPU']]
+    .map(([code, name, material]) => R({code, name, material, qty: '1', img: '', note: '數量以單腳計'}))};
+  m.spec = {size: '與一般市售鞋相同，多種尺寸。吸盤高 0.5cm、45 度腰身錐度，具彈性與按摩效果。', weight: '較市售運動鞋輕（目標 300g 以下）', material: '鞋底 TPU 環保材質：耐磨、抗撕裂、抗水解、抗菌、耐寒、耐曲折、阻燃耐油',
+    user: '中風復健中、步伐不穩的長者', when: '中風病人自備鞋、醫院、居家', how: '與一般鞋子相同', where: '醫院室內、居家室內；不適用柏油路、砂石路'};
+  m.appeal = {rows: [['銀髮關懷', '讓長者穩健行走無畏懼，同時照顧心理與身體健康'], ['安全性', '3 段式穩健設計：踏地穩、離地易、左右不移位；材質耐磨有彈性，具浴室防滑效果'],
+    ['價值感', '幫助中風病人加速恢復自主行動力，減輕家屬壓力'], ['創新性', '透氣孔吸盤設計尚未用於復健鞋'], ['市場性', '市售老人鞋變化少、多為平底鞋，可套用本設計'], ['環保性', 'TPU 為環保材質，強韌不易斷裂']]
+    .map(([title, desc]) => R({title, desc}))};
+  m.ideal = {rows: [
+    R({name: '吸盤式鞋底設計', remove: '是', keep: '是', newharm: '有', newharmNote: '不適合室外穿', complex: '些許', newbenefit: '按摩效果'}),
+    R({name: '吸盤開小孔洞釋放吸力', remove: '是', keep: '是', newharm: '無', newharmNote: '', complex: '無', newbenefit: ''}),
+    R({name: '3 段式著地防滑設計', remove: '是', keep: '是', newharm: '無', newharmNote: '', complex: '無', newbenefit: ''})],
+    note: '吸盤式鞋底不適合室外且略增複雜度，但帶來按摩效益，市場上也已有浴室吸盤拖鞋前例，故保留並把鞋款定位為室內穿著。'};
+  m.conclusion = {result: '以「偏癱患者下肢復健鞋」為分析對象，功能分析找出鞋殼、調節帶、地面三項與防跌相關的不足；經因果鏈得到五個關鍵缺點，其中只有「步伐不穩」的方案（鞋底吸盤）帶出矛盾：吸力要強才不易跌倒、要弱才易提腳。經矛盾解題得到「吸盤式鞋底」「吸盤開小孔洞釋放吸力」「3 段式著地防滑設計」三個觸發解，並以粉系女款銀髮鞋加運動元素完成原型。',
+    next: '1. 銀髮智慧鞋、照顧服務員工作鞋、幼兒學步鞋等延伸方向\n2. 深入研究鞋底紋路與模具設計；運用石墨烯等新材料\n3. 消除吸盤無法戶外使用的有害效應\n4. 研發免黏帶的仿生開合材質、可自動適應腳尺寸的鞋面\n5. 與產業合作反覆實作驗證'};
+  m.media = {rows: [
+    R({title: '論文：運用 TRIZ 於穩步復健鞋之創新設計（胡靜如，逢甲大學 106）', url: '', note: '本範例專案的來源', date: '2017/06'}),
+    R({title: 'TRIZ40 矛盾矩陣', url: 'https://www.triz40.com/TRIZ_GB.php', note: '技術矛盾查表', date: ''}),
+    R({title: '中華民國專利資料檢索', url: 'https://twpat.tipo.gov.tw/', note: '專利檢索', date: ''})]};
+  return {id: rid(), name: '範例：穩步復健鞋（論文案例）', template: 'full', modules: ALL_KEYS.slice(), m, createdAt: now(), updatedAt: now(), example: true};
+}
+
+/* ================= 資料儲存 ================= */
+let db;
+function loadDB() {
+  try { db = JSON.parse(localStorage.getItem(DB_KEY)); } catch (e) { db = null; }
+  if (!db || !Array.isArray(db.projects)) db = {projects: [], inbox: [], inboxUpdatedAt: 0, settings: {sbUrl: '', sbKey: '', autoSync: true}};
+  db.settings = Object.assign({sbUrl: '', sbKey: '', autoSync: true}, db.settings || {});
+  if (!db.settings.sbUrl && !db.settings.disabled) db.settings.sbUrl = DEFAULT_SB_URL;
+  if (!db.settings.sbKey && !db.settings.disabled && /^(sb_|eyJ)/.test(DEFAULT_SB_KEY)) db.settings.sbKey = DEFAULT_SB_KEY;
+  db.inbox = db.inbox || [];
+  if (!db.projects.length && !db.seeded) { db.projects.push(buildExample()); db.seeded = true; saveLocal(); }
+}
+let saveTimer = null, syncTimer = null;
+const dirty = new Set();
+function saveLocal() {
+  try { localStorage.setItem(DB_KEY, JSON.stringify(db)); setSync('本機已儲存 ' + new Date().toLocaleTimeString('zh-TW', {hour12: false})); }
+  catch (e) { setSync('本機儲存失敗：' + e.message, true); }
+}
+function touch(projId) {
+  const p = projId ? getProj(projId) : cur();
+  if (p) { p.updatedAt = now(); dirty.add(p.id); }
+  clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 400);
+  if (sbReady() && db.settings.autoSync) { clearTimeout(syncTimer); syncTimer = setTimeout(pushDirty, 2000); }
+}
+function touchInbox() { db.inboxUpdatedAt = now(); dirty.add('__inbox__'); touch('__none__'); }
+function setSync(msg, bad) { const el = document.getElementById('syncState'); el.textContent = msg; el.style.color = bad ? 'var(--bad)' : ''; }
+const getProj = id => db.projects.find(p => p.id === id);
+const liveProjects = () => db.projects.filter(p => !p.deleted);
+
+/* ---------- Supabase ---------- */
+const sbReady = () => !!(db.settings.sbUrl && db.settings.sbKey);
+async function sbFetch(path, opts = {}) {
+  const s = db.settings;
+  const r = await fetch(s.sbUrl.replace(/\/+$/, '') + '/rest/v1/' + path, Object.assign({}, opts, {
+    headers: Object.assign({apikey: s.sbKey, 'Content-Type': 'application/json'}, /^eyJ/.test(s.sbKey) ? {Authorization: 'Bearer ' + s.sbKey} : {}, opts.headers || {})}));
+  if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 200));
+  const txt = await r.text();
+  return txt ? JSON.parse(txt) : null;
+}
+function rowFor(id) {
+  if (id === '__inbox__') return {id, name: '收件匣', data: {inbox: db.inbox, updatedAt: db.inboxUpdatedAt || 0}, updated_at: new Date(db.inboxUpdatedAt || now()).toISOString(), deleted: false};
+  const p = getProj(id); if (!p) return null;
+  return {id: p.id, name: p.name, data: p, updated_at: new Date(p.updatedAt).toISOString(), deleted: !!p.deleted};
+}
+async function pushRows(ids) {
+  const rows = ids.map(rowFor).filter(Boolean);
+  if (!rows.length) return;
+  await sbFetch('triz_projects?on_conflict=id', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify(rows)});
+}
+async function pushDirty() {
+  if (!sbReady() || !dirty.size) return;
+  const ids = [...dirty]; dirty.clear();
+  setSync('雲端同步中…');
+  try { await pushRows(ids); setSync('已同步雲端 ' + new Date().toLocaleTimeString('zh-TW', {hour12: false})); }
+  catch (e) { ids.forEach(i => dirty.add(i)); setSync('雲端同步失敗（已存本機）', true); console.warn(e); }
+}
+async function pullRemote(silent) {
+  if (!sbReady()) return;
+  setSync('下載雲端資料…');
+  try {
+    const rows = await sbFetch('triz_projects?select=id,data,updated_at');
+    let changed = 0;
+    (rows || []).forEach(r => {
+      if (r.id === '__inbox__') {
+        if ((r.data.updatedAt || 0) > (db.inboxUpdatedAt || 0)) { db.inbox = r.data.inbox || []; db.inboxUpdatedAt = r.data.updatedAt; changed++; }
+        return;
+      }
+      const local = getProj(r.id), remote = r.data;
+      if (!remote) return;
+      if (!local) { db.projects.push(remote); changed++; }
+      else if ((remote.updatedAt || 0) > (local.updatedAt || 0)) { Object.assign(local, remote); changed++; }
+    });
+    const remoteIds = new Set((rows || []).map(r => r.id));
+    db.projects.forEach(p => { const rr = (rows || []).find(x => x.id === p.id); if (!remoteIds.has(p.id) || (rr && (rr.data.updatedAt || 0) < p.updatedAt)) dirty.add(p.id); });
+    if (!remoteIds.has('__inbox__') && db.inbox.length) dirty.add('__inbox__');
+    saveLocal();
+    await pushDirty();
+    setSync('已同步雲端 ' + new Date().toLocaleTimeString('zh-TW', {hour12: false}));
+    if (changed && !silent) render();
+    return changed;
+  } catch (e) { setSync('雲端連線失敗（使用本機資料）', true); console.warn(e); if (!silent) alert('雲端同步失敗：' + e.message); }
+}
+
+/* ================= 匯出：Excel（SpreadsheetML） ================= */
+function moduleRows(mod, data) {
+  const out = [];
+  mod.sections.forEach(sec => {
+    if (sec.type === 'fields') sec.fields.forEach(f => out.push([f.label, data[f.k] ?? '']));
+    else if (sec.type === 'table') {
+      out.push([sec.label]);
+      out.push(sec.cols.map(c => c.label));
+      (data[sec.k] || []).forEach(r => out.push(sec.cols.map(c => c.type === 'auto' ? c.fn(r, data) : (r[c.k] ?? ''))));
+    } else if (sec.type === 'cards') {
+      (data[sec.k] || []).forEach((c, i) => {
+        out.push([`${sec.label} ${i + 1}`]);
+        sec.fields.forEach(f => out.push([f.label, c[f.k] ?? '']));
+      });
+    } else if (sec.type === 'custom' && sec.rows) out.push(...sec.rows(data));
+    out.push([]);
+  });
+  return out;
+}
+function exportXls(p) {
+  const sheet = (name, rows) => {
+    const safe = name.replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31);
+    const cell = v => {
+      const s = String(v ?? '');
+      const num = s !== '' && /^-?\d+(\.\d+)?$/.test(s);
+      return `<Cell><Data ss:Type="${num ? 'Number' : 'String'}">${escXml(s)}</Data></Cell>`;
+    };
+    return `<Worksheet ss:Name="${escXml(safe)}"><Table>` + rows.map(r => '<Row>' + r.map(cell).join('') + '</Row>').join('') + '</Table></Worksheet>';
+  };
+  const sheets = [sheet('專案總覽', [['專案名稱', p.name], ['模板', (TEMPLATES[p.template] || {}).name || ''], ['建立', fmtTime(p.createdAt)], ['更新', fmtTime(p.updatedAt)], [], ['模組'], ...p.modules.map(k => [MOD[k] ? MOD[k].title : k])])];
+  p.modules.forEach((k, i) => { const mod = MOD[k]; if (mod) sheets.push(sheet(`${i + 1}.${mod.title}`, moduleRows(mod, p.m[k] || {}))); });
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' + sheets.join('') + '</Workbook>';
+  download(p.name.replace(/[\\\/:*?"<>|]/g, '_') + '.xls', xml, 'application/vnd.ms-excel');
+}
+
+/* ================= 介面狀態 ================= */
+const state = {view: 'home', pid: null, mod: null};
+try { Object.assign(state, JSON.parse(localStorage.getItem('triz_ui') || '{}')); } catch (e) {}
+const cur = () => state.pid ? getProj(state.pid) : null;
+function go(view, pid, mod) {
+  state.view = view; if (pid !== undefined) state.pid = pid; if (mod !== undefined) state.mod = mod;
+  localStorage.setItem('triz_ui', JSON.stringify(state));
+  document.getElementById('side').classList.remove('open');
+  render(); window.scrollTo(0, 0);
+}
+const main = document.getElementById('main');
+const side = document.getElementById('side');
+
+function render() {
+  const p = cur();
+  if (['project', 'report', 'manage'].includes(state.view) && (!p || p.deleted)) state.view = 'home';
+  renderSide();
+  main.innerHTML = '';
+  ({home: renderHome, project: renderProject, report: renderReport, manage: renderManage, lib: renderLib, settings: renderSettings}[state.view] || renderHome)();
+}
+function hasContent(data) {
+  return Object.entries(data || {}).some(([k, v]) => !k.startsWith('_') && (Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : String(v || '').trim())));
+}
+function renderSide() {
+  side.innerHTML = '';
+  const p = cur();
+  if (!p || p.deleted || !['project', 'report', 'manage'].includes(state.view)) {
+    side.append(h('div', {class: 'grp'}, '專案'));
+    liveProjects().forEach(x => side.append(h('a', {class: 'item', onclick: () => openProject(x.id)}, x.name)));
+    side.append(h('div', {class: 'grp'}, '其他'),
+      h('a', {class: 'item' + (state.view === 'lib' ? ' on' : ''), onclick: () => go('lib')}, 'TRIZ 工具庫'),
+      h('a', {class: 'item' + (state.view === 'settings' ? ' on' : ''), onclick: () => go('settings')}, '設定與備份'));
+    return;
+  }
+  side.append(h('div', {class: 'proj'}, h('b', null, p.name),
+    h('div', {class: 'row'},
+      h('button', {class: 'small', onclick: () => go('report')}, '報告／列印'),
+      h('button', {class: 'small', onclick: () => exportXls(p)}, '匯出 Excel'),
+      h('button', {class: 'small', onclick: () => go('manage')}, '模組設定'))));
+  GROUPS.forEach(g => {
+    const items = p.modules.filter(k => MOD[k] && MOD[k].group === g);
+    if (!items.length) return;
+    side.append(h('div', {class: 'grp'}, g));
+    items.forEach(k => side.append(h('a', {class: 'item' + (state.view === 'project' && state.mod === k ? ' on' : ''), onclick: () => go('project', p.id, k)},
+      MOD[k].title, hasContent(p.m[k]) ? h('span', {class: 'dot'}, '已填') : null)));
+  });
+}
+function openProject(id) { const p = getProj(id); go('project', id, p.modules[0]); }
+
+/* ---------- 首頁 ---------- */
+function renderHome() {
+  main.append(h('h1', null, '我的設計專案'), h('p', {class: 'desc'}, '每個產品點子是一個專案。依論文的 TRIZ 創新設計流程，從機會辨識、市場與專利調查、TRIZ 分析解題到設計產出，都有對應的模板。'));
+  main.append(h('div', {class: 'row', style: 'margin-bottom:14px'},
+    h('button', {class: 'primary', onclick: newProjectDlg}, '新增專案'),
+    h('button', {onclick: () => { db.projects.push(buildExample()); touch(); render(); }}, '再載入一份論文範例')));
+  const grid = h('div', {class: 'projects'});
+  liveProjects().sort((a, b) => b.updatedAt - a.updatedAt).forEach(p => {
+    const done = p.modules.filter(k => hasContent(p.m[k])).length;
+    grid.append(h('div', {class: 'pcard', onclick: () => openProject(p.id)},
+      h('b', null, p.name),
+      h('div', {class: 'muted', style: 'font-size:13px'}, (TEMPLATES[p.template] || {}).name || '自訂', '・更新 ', fmtTime(p.updatedAt)),
+      h('div', {class: 'muted', style: 'font-size:13px'}, `已填 ${done} / ${p.modules.length} 個模組`),
+      h('div', {class: 'bar'}, h('i', {style: `width:${p.modules.length ? done / p.modules.length * 100 : 0}%`}))));
+  });
+  if (!liveProjects().length) grid.append(h('p', {class: 'muted'}, '還沒有專案。'));
+  main.append(grid);
+
+  // 靈感收件匣
+  main.append(h('h2', null, '靈感收件匣'), h('p', {class: 'desc'}, '隨手記下的想法與連結先放這裡，之後再移入專案的「靈感素材」。右下角「記錄靈感」隨時可用。'));
+  const box = h('div', {class: 'sec'});
+  if (!db.inbox.length) box.append(h('p', {class: 'muted', style: 'margin:0'}, '收件匣是空的。'));
+  db.inbox.slice().reverse().forEach(it => {
+    const sel = h('select', {style: 'width:auto'}, h('option', {value: ''}, '移入專案…'), liveProjects().map(p => h('option', {value: p.id}, p.name)));
+    sel.addEventListener('change', () => {
+      const p = getProj(sel.value); if (!p) return;
+      if (!p.modules.includes('media')) p.modules.push('media');
+      p.m.media = p.m.media || {}; p.m.media.rows = p.m.media.rows || [];
+      p.m.media.rows.push(R({title: it.text, url: it.url, note: it.note || '', date: new Date(it.at).toLocaleDateString('zh-TW')}));
+      db.inbox = db.inbox.filter(x => x !== it);
+      touch(p.id); touchInbox(); render();
+    });
+    box.append(h('div', {class: 'card'},
+      h('div', {class: 'card-h'}, h('b', null, it.text || '（無標題）'), h('span', {class: 'muted', style: 'font-size:12px'}, fmtTime(it.at))),
+      it.url ? h('div', null, h('span', {class: 'tag'}, platformOf(it.url)), h('a', {href: it.url, target: '_blank', rel: 'noopener'}, it.url)) : null,
+      it.note ? h('div', {class: 'muted'}, it.note) : null,
+      h('div', {class: 'row', style: 'margin-top:6px'}, sel, h('button', {class: 'small danger', onclick: () => { if (confirm('刪除這則靈感？')) { db.inbox = db.inbox.filter(x => x !== it); touchInbox(); render(); } }}, '刪除'))));
+  });
+  main.append(box);
+}
+
+/* ---------- 對話框 ---------- */
+const dlg = document.getElementById('dlg');
+function openDlg(title, body, onOk, okText) {
+  dlg.innerHTML = '';
+  dlg.append(h('h3', null, title), body, h('div', {class: 'actions'},
+    h('button', {onclick: () => dlg.close()}, '取消'),
+    h('button', {class: 'primary', onclick: () => { if (onOk() !== false) dlg.close(); }}, okText || '確定')));
+  dlg.showModal();
+}
+function newProjectDlg() {
+  const name = h('input', {placeholder: '例：防滑浴室拖鞋'});
+  const tplBox = h('div');
+  Object.entries(TEMPLATES).forEach(([k, t], i) => tplBox.append(h('label', {style: 'display:block;margin:6px 0'},
+    h('input', {type: 'radio', name: 'tpl', value: k, checked: i === 0 ? true : null}), ' ', t.name,
+    h('span', {class: 'muted', style: 'font-size:12px'}, `（${t.keys.length} 個模組）`))));
+  openDlg('新增專案', h('div', null, h('label', {class: 'f'}, h('span', null, '專案名稱'), name), h('p', {class: 'muted', style: 'margin:12px 0 4px'}, '選擇模板（之後可在「模組設定」增減）'), tplBox), () => {
+    if (!name.value.trim()) { name.focus(); return false; }
+    const tpl = tplBox.querySelector('input:checked').value;
+    const p = {id: rid(), name: name.value.trim(), template: tpl, modules: TEMPLATES[tpl].keys.slice(), m: {}, createdAt: now(), updatedAt: now()};
+    db.projects.push(p); touch(p.id); openProject(p.id);
+  }, '建立');
+  setTimeout(() => name.focus(), 50);
+}
+function quickCaptureDlg() {
+  const text = h('input', {placeholder: '想到什麼？'}), url = h('input', {placeholder: 'YouTube、IG、網頁連結（選填）'}), note = h('textarea', {rows: 3, placeholder: '補充筆記（選填）'});
+  const target = h('select', null, h('option', {value: ''}, '先放收件匣'), liveProjects().map(p => h('option', {value: p.id}, '直接存到：' + p.name)));
+  if (state.pid && cur() && !cur().deleted) target.value = state.pid;
+  openDlg('記錄靈感', h('div', {style: 'display:grid;gap:8px'}, text, url, note, target), () => {
+    if (!text.value.trim() && !url.value.trim()) { text.focus(); return false; }
+    const it = {text: text.value.trim(), url: url.value.trim(), note: note.value.trim(), at: now()};
+    const p = getProj(target.value);
+    if (p) {
+      if (!p.modules.includes('media')) p.modules.push('media');
+      p.m.media = p.m.media || {}; p.m.media.rows = p.m.media.rows || [];
+      p.m.media.rows.push(R({title: it.text, url: it.url, note: it.note, date: new Date().toLocaleDateString('zh-TW')}));
+      touch(p.id);
+    } else { db.inbox.push(it); touchInbox(); }
+    render();
+  }, '儲存');
+  setTimeout(() => text.focus(), 50);
+}
+
+/* ---------- 模組編輯 ---------- */
+function fieldCtl(f, obj, data, onEvt) {
+  let el;
+  let v = obj[f.k] ?? '';
+  if (f.type === 'textarea') el = h('textarea', {rows: f.rows || 2, placeholder: f.ph || ''});
+  else if (f.type === 'select') {
+    let opts = typeof f.options === 'function' ? f.options(data) : f.options;
+    if (v && !opts.includes(v)) opts = opts.concat([v]);
+    el = h('select', null, h('option', {value: ''}, '—'), opts.map(o => h('option', {value: o}, o)));
+  } else if (f.type === 'color') { el = h('input', {type: 'color'}); if (!v) v = '#ffffff'; }
+  else el = h('input', {type: f.type === 'number' ? 'number' : 'text', placeholder: f.ph || ''});
+  el.value = v;
+  el.addEventListener('input', () => { obj[f.k] = el.value; touch(); onEvt && onEvt('input'); });
+  el.addEventListener('change', () => { onEvt && onEvt('change'); });
+  return el;
+}
+function renderProject() {
+  const p = cur();
+  const key = p.modules.includes(state.mod) ? state.mod : p.modules[0];
+  if (!key) { main.append(h('p', null, '此專案沒有啟用任何模組，請到「模組設定」勾選。'), h('button', {onclick: () => go('manage')}, '模組設定')); return; }
+  state.mod = key;
+  const mod = MOD[key];
+  const data = p.m[key] || (p.m[key] = {});
+  const idx = p.modules.indexOf(key);
+  const ctx = {computed: [], refresh: () => ctx.computed.forEach(fn => fn()), rerender: () => { const y = window.scrollY; render(); window.scrollTo(0, y); }};
+  main.append(h('div', {class: 'muted', style: 'font-size:13px'}, p.name, '　／　', mod.group),
+    h('h1', null, mod.title), h('p', {class: 'desc'}, mod.desc));
+  if (data._note) main.append(h('p', {class: 'hint'}, '註：' + data._note));
+  mod.sections.forEach(sec => {
+    const el = h('div', {class: 'sec'});
+    if (sec.type === 'fields') {
+      if (sec.label) el.append(h('h3', null, sec.label));
+      const g = h('div', {class: 'fields'});
+      sec.fields.forEach(f => g.append(h('label', {class: 'f' + (f.wide ? ' wide' : '')}, h('span', null, f.label), fieldCtl(f, data, data, ev => ev === 'change' && ctx.refresh()))));
+      el.append(g);
+    } else if (sec.type === 'table') {
+      const rows = data[sec.k] || (data[sec.k] = []);
+      el.append(h('h3', null, sec.label));
+      if (sec.hint) el.append(h('p', {class: 'hint'}, sec.hint));
+      const t = h('table', {class: 't'}, h('tr', null, h('th', null, '#'), sec.cols.map(c => h('th', null, c.label)), h('th')));
+      rows.forEach((r, i) => {
+        const tr = h('tr', null, h('td', {class: 'auto'}, i + 1));
+        sec.cols.forEach(c => {
+          if (c.type === 'auto') { tr.append(h('td', {class: 'auto'}, c.fn(r, data))); return; }
+          const ctl = fieldCtl(c.type === 'url' ? Object.assign({}, c, {type: 'text'}) : c, r, data, ev => { if (ev === 'change') sec.rerender ? ctx.rerender() : ctx.refresh(); });
+          if (c.type === 'url') tr.append(h('td', null, h('div', {class: 'row', style: 'flex-wrap:nowrap'}, ctl, h('button', {class: 'small', onclick: () => r.url && window.open(r.url, '_blank', 'noopener')}, '開啟'))));
+          else tr.append(h('td', null, ctl));
+        });
+        tr.append(h('td', {class: 'ops'},
+          h('button', {class: 'small', title: '上移', onclick: () => { if (i > 0) { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; touch(); ctx.rerender(); } }}, '上移'), ' ',
+          h('button', {class: 'small danger', onclick: () => { if (confirm('刪除這一列？')) { rows.splice(i, 1); touch(); ctx.rerender(); } }}, '刪除')));
+        t.append(tr);
+      });
+      el.append(h('div', {class: 'tbl-wrap'}, t), h('button', {class: 'small', style: 'margin-top:8px', onclick: () => { rows.push(R({})); touch(); ctx.rerender(); }}, '新增一列'));
+    } else if (sec.type === 'cards') {
+      const items = data[sec.k] || (data[sec.k] = []);
+      items.forEach((c, i) => {
+        const card = h('div', {class: 'card'});
+        const title = h('b', null, c[sec.titleKey] || `${sec.label} ${i + 1}`);
+        card.append(h('div', {class: 'card-h'}, title, h('div', {class: 'row'},
+          h('button', {class: 'small', onclick: () => { const cp = JSON.parse(JSON.stringify(c)); cp._id = rid(); items.splice(i + 1, 0, cp); touch(); ctx.rerender(); }}, '複製'),
+          h('button', {class: 'small danger', onclick: () => { if (confirm('刪除這張卡片？')) { items.splice(i, 1); touch(); ctx.rerender(); } }}, '刪除'))));
+        const g = h('div', {class: 'fields'});
+        sec.fields.forEach(f => {
+          const hint = f.hint ? h('div', {class: 'fhint'}, f.hint(c)) : null;
+          const ctl = fieldCtl(f, c, data, () => { if (hint) hint.textContent = f.hint(c); if (f.k === sec.titleKey) title.textContent = c[f.k] || `${sec.label} ${i + 1}`; });
+          g.append(h('label', {class: 'f' + (f.wide ? ' wide' : '')}, h('span', null, f.label), ctl, hint));
+        });
+        card.append(g); el.append(card);
+      });
+      el.append(h('button', {class: 'small', onclick: () => { items.push(R({})); touch(); ctx.rerender(); }}, '新增' + sec.label));
+    } else if (sec.type === 'custom') sec.render(data, el, ctx);
+    main.append(el);
+  });
+  ctx.refresh();
+  main.append(h('div', {class: 'row noprint', style: 'justify-content:space-between;margin-top:10px'},
+    idx > 0 ? h('button', {onclick: () => go('project', p.id, p.modules[idx - 1])}, '上一步：' + MOD[p.modules[idx - 1]].title) : h('span'),
+    idx < p.modules.length - 1 ? h('button', {class: 'primary', onclick: () => go('project', p.id, p.modules[idx + 1])}, '下一步：' + MOD[p.modules[idx + 1]].title) : h('span')));
+}
+
+/* ---------- 模組設定 ---------- */
+function renderManage() {
+  const p = cur();
+  main.append(h('h1', null, '模組設定'), h('p', {class: 'desc'}, '勾選這個專案要使用的模板。取消勾選不會刪除已填資料，之後重新勾選即可看到。'));
+  const nameIn = h('input', {value: p.name});
+  nameIn.addEventListener('input', () => { p.name = nameIn.value; touch(); });
+  nameIn.addEventListener('change', renderSide);
+  main.append(h('div', {class: 'sec'}, h('label', {class: 'f'}, h('span', null, '專案名稱'), nameIn)));
+  const box = h('div', {class: 'sec'});
+  GROUPS.forEach(g => {
+    box.append(h('h3', {style: 'margin-top:8px'}, g));
+    MODULES.filter(m => m.group === g).forEach(m => {
+      const cb = h('input', {type: 'checkbox', checked: p.modules.includes(m.key) ? true : null});
+      cb.addEventListener('change', () => {
+        if (cb.checked) p.modules = ALL_KEYS.filter(k => k === m.key || p.modules.includes(k));
+        else p.modules = p.modules.filter(k => k !== m.key);
+        touch(); renderSide();
+      });
+      box.append(h('label', {style: 'display:block;margin:4px 0'}, cb, ' ', m.title, h('span', {class: 'muted', style: 'font-size:12px'}, '　' + m.desc)));
+    });
+  });
+  main.append(box);
+  main.append(h('div', {class: 'row'},
+    h('button', {onclick: () => { const cp = JSON.parse(JSON.stringify(p)); cp.id = rid(); cp.name = p.name + '（複本）'; cp.createdAt = cp.updatedAt = now(); delete cp.example; db.projects.push(cp); touch(cp.id); openProject(cp.id); }}, '複製此專案'),
+    h('button', {onclick: () => download(p.name + '.json', JSON.stringify(p, null, 2), 'application/json')}, '匯出此專案 JSON'),
+    h('button', {class: 'danger', onclick: () => { if (confirm(`確定刪除「${p.name}」？`)) { p.deleted = true; touch(p.id); go('home', null); } }}, '刪除專案')));
+}
+
+/* ---------- 報告 ---------- */
+function renderReport() {
+  const p = cur();
+  main.className = 'report';
+  main.append(h('div', {class: 'row noprint', style: 'margin-bottom:12px'},
+    h('button', {class: 'primary', onclick: () => window.print()}, '列印／存成 PDF'),
+    h('button', {onclick: () => exportXls(p)}, '匯出 Excel'),
+    h('button', {onclick: () => openProject(p.id)}, '回到編輯')));
+  main.append(h('h1', null, p.name), h('p', {class: 'desc'}, '更新：' + fmtTime(p.updatedAt)));
+  p.modules.forEach((k, i) => {
+    const mod = MOD[k], data = p.m[k] || {};
+    if (!hasContent(data)) return;
+    const sec = h('div', {class: 'sec'}, h('h2', {style: 'margin-top:0'}, `${i + 1}. ${mod.title}`));
+    const rows = moduleRows(mod, data);
+    const t = h('table', {class: 't'});
+    rows.forEach(r => {
+      if (!r.length) return;
+      if (r.length === 1) { t.append(h('tr', null, h('th', {colspan: 20, style: 'text-align:left'}, r[0]))); return; }
+      t.append(h('tr', null, r.map(c => h('td', {style: 'white-space:pre-wrap'}, String(c ?? '')))));
+    });
+    sec.append(h('div', {class: 'tbl-wrap'}, t));
+    if (k === 'fa' && faValue(data).list.length) sec.append(h('div', {class: 'chart', html: faChart(faValue(data)), style: 'margin-top:10px'}));
+    if (k === 'cca' && (data.nodes || []).length) sec.append(h('div', {style: 'margin-top:10px'}, ccaTree(data)));
+    main.append(sec);
+  });
+}
+
+/* ---------- TRIZ 工具庫 ---------- */
+function refTable(head, rows) {
+  return h('div', {class: 'tbl-wrap'}, h('table', {class: 't ref-tbl'}, h('tr', null, head.map(x => h('th', null, x))), rows.map(r => h('tr', null, r.map(c => h('td', null, c))))));
+}
+function renderLib() {
+  main.append(h('h1', null, 'TRIZ 工具庫'), h('p', {class: 'desc'}, '解題時隨手查的參考表，整理自論文第二章。'));
+  main.append(h('div', {class: 'sec'}, h('h3', null, 'TRIZ 創新設計流程（論文架構）'),
+    h('ol', null, ['ISQ 創新問題情境分析：把困擾整理成問題', '功能分析：元件、互動、功能模型，找出不利因素與價值策略', '因果鏈分析：一路追問為什麼，找到根源與關鍵問題', '矛盾分析：技術矛盾查矩陣、物理矛盾用分離原則', '四十發明原則：產生觸發解', '概念設計與理想性評估'].map(x => h('li', null, x)))));
+  main.append(h('div', {class: 'sec'}, h('h3', null, '問題模型與對應工具'),
+    refTable(['問題模型', '對應工具', '解方案模型'], [['技術矛盾', '矛盾矩陣', '40 發明原則'], ['物理矛盾', '分離原理', '40 發明原則'], ['物場模型', '76 標準解', '76 標準解'], ['功能', '功能模型', '科學效應資料庫／功能導向搜尋'], ['演化趨勢', '演化趨勢階段變化', '下一個演化階段']])));
+  main.append(h('div', {class: 'sec'}, h('h3', null, '物理矛盾對應之發明原則'),
+    refTable(['解法類型', '建議原則'], Object.entries(SEPARATION).map(([k, v]) => [k, v.length ? v.map(n => n + ' ' + PRINCIPLES[n][0]).join('、') : '無（改變運作原理繞開）']))));
+  const q = h('input', {placeholder: '搜尋原則名稱或說明'});
+  const list = h('div');
+  const drawP = () => { list.innerHTML = ''; const s = q.value.trim(); list.append(refTable(['編號', '原則', '說明'], PRINCIPLES.slice(1).map((p, i) => [i + 1, p[0], p[1]]).filter(r => !s || String(r[1]).includes(s) || String(r[2]).includes(s) || String(r[0]) === s))); };
+  q.addEventListener('input', drawP); drawP();
+  main.append(h('div', {class: 'sec'}, h('h3', null, '四十發明原則'), q, h('div', {style: 'margin-top:8px'}, list)));
+  main.append(h('div', {class: 'sec'}, h('h3', null, '39 項工程參數'), h('div', {class: 'row'}, PARAMS.map(p => h('span', {class: 'tag'}, p)))));
+  main.append(h('div', {class: 'sec'}, h('h3', null, 'TRIZ 創新等級'),
+    refTable(['等級', 'TRIZ 工具', '內涵', '約占'], [['第一級', '不需要', '顯而易見的改良、外觀修改', '32%'], ['第二級', '40 發明原則（技術矛盾）', '已存系統的少許改善', '45%'], ['第三級', '76 標準解、分離原則（物理矛盾）、效應', '本質內的主要改進', '18%'], ['第四級', 'ARIZ', '本質外的新觀念，從科學找答案', '4%'], ['第五級', '用不上', '新發現', '1%']])));
+  main.append(h('div', {class: 'sec'}, h('h3', null, '專利類型比較（台灣）'),
+    refTable(['類型', '保護年限', '核准要件', '特性'], [['發明', '申請日起 20 年', '新穎性、進步性、產業利用性', '可保護方法、流程、材料、結構；實質審查，約 2–4 年'], ['新型', '申請日起 10 年', '新穎性、進步性、產業利用性', '只保護形狀、構造或裝置；形式審查約 4–6 個月，可申請技術報告'], ['設計', '申請日起 12 年', '新穎性、創作性、產業利用性', '保護形狀、花紋、色彩的視覺創作；實質審查']])));
+  main.append(h('div', {class: 'sec'}, h('h3', null, '理想性法則五項檢查'),
+    h('ol', null, ['消除原系統有害的效果', '保留原系統有用的效果', '不導入新的有害效果', '不使系統複雜化', '產生新的效益'].map(x => h('li', null, x)))));
+}
+
+/* ---------- 設定 ---------- */
+function renderSettings() {
+  const s = db.settings;
+  main.append(h('h1', null, '設定與備份'));
+  const url = h('input', {value: s.sbUrl, placeholder: 'https://xxxx.supabase.co'});
+  const key = h('input', {value: s.sbKey, placeholder: 'anon key 或 sb_publishable_ 開頭的金鑰'});
+  const auto = h('input', {type: 'checkbox', checked: s.autoSync ? true : null});
+  main.append(h('div', {class: 'sec'}, h('h3', null, 'Supabase 雲端同步'),
+    h('p', {class: 'hint'}, '填好後每次修改約 2 秒內自動備份到雲端，手機與電腦開同一個檔案即可共用資料。開啟頁面時會先下載雲端較新的資料。'),
+    h('div', {class: 'fields'}, h('label', {class: 'f'}, h('span', null, 'Project URL'), url), h('label', {class: 'f'}, h('span', null, 'anon key／Publishable key'), key)),
+    h('label', {style: 'display:block;margin:10px 0'}, auto, ' 修改後自動同步'),
+    h('div', {class: 'row'},
+      h('button', {class: 'primary', onclick: async () => { s.sbUrl = url.value.trim(); s.sbKey = key.value.trim(); s.autoSync = auto.checked; s.disabled = false; saveLocal(); db.projects.forEach(p => dirty.add(p.id)); dirty.add('__inbox__'); const n = await pullRemote(true); if (n !== undefined) alert('同步完成' + (n ? `，從雲端更新 ${n} 筆` : '')); render(); }}, '儲存並立即同步'),
+      h('button', {onclick: () => { s.sbUrl = ''; s.sbKey = ''; s.disabled = true; saveLocal(); render(); }}, '停用雲端'),
+      h('button', {onclick: () => { s.sbUrl = DEFAULT_SB_URL; s.sbKey = /^(sb_|eyJ)/.test(DEFAULT_SB_KEY) ? DEFAULT_SB_KEY : s.sbKey; s.disabled = false; saveLocal(); render(); pullRemote(); }}, '還原內建連線')),
+    h('p', {class: 'hint', style: 'margin-top:12px'}, '第一次使用請在 Supabase 的 SQL Editor 執行：'),
+    h('pre', {class: 'sql'}, `create table if not exists triz_projects (
+  id text primary key,
+  name text,
+  data jsonb,
+  updated_at timestamptz default now(),
+  deleted boolean default false
+);
+alter table triz_projects enable row level security;
+create policy "triz_all" on triz_projects
+  for all using (true) with check (true);`),
+    h('p', {class: 'hint'}, '這個政策讓持有 anon key 的人都能讀寫，請勿把含金鑰的檔案公開分享。')));
+  const file = h('input', {type: 'file', accept: '.json', style: 'display:none'});
+  file.addEventListener('change', async () => {
+    const f = file.files[0]; if (!f) return;
+    try {
+      const obj = JSON.parse(await f.text());
+      const list = obj.projects ? obj.projects : [obj];
+      let n = 0;
+      list.forEach(p => { if (!p.id || !p.m) return; const ex = getProj(p.id); if (ex) Object.assign(ex, p); else db.projects.push(p); dirty.add(p.id); n++; });
+      if (obj.inbox) { db.inbox = obj.inbox; touchInbox(); }
+      touch('__none__'); alert(`已匯入 ${n} 個專案`); render();
+    } catch (e) { alert('匯入失敗：' + e.message); }
+  });
+  main.append(h('div', {class: 'sec'}, h('h3', null, '備份與還原'),
+    h('div', {class: 'row'},
+      h('button', {onclick: () => download('TRIZ創意設計資料庫備份_' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({projects: db.projects, inbox: db.inbox}, null, 2), 'application/json')}, '下載全部備份（JSON）'),
+      h('button', {onclick: () => file.click()}, '匯入 JSON'), file),
+    h('p', {class: 'hint', style: 'margin-top:10px'}, '單一專案的 Excel 匯出在專案左側選單「匯出 Excel」。')));
+  const trash = db.projects.filter(p => p.deleted);
+  if (trash.length) main.append(h('div', {class: 'sec'}, h('h3', null, '已刪除的專案'),
+    trash.map(p => h('div', {class: 'row', style: 'margin:4px 0'}, p.name, h('button', {class: 'small', onclick: () => { p.deleted = false; touch(p.id); render(); }}, '還原')))));
+}
+
+/* ================= 啟動 ================= */
+document.getElementById('brand').onclick = () => go('home');
+document.getElementById('btnHome').onclick = () => go('home');
+document.getElementById('btnLib').onclick = () => go('lib');
+document.getElementById('btnSet').onclick = () => go('settings');
+document.getElementById('menuBtn').onclick = () => side.classList.toggle('open');
+document.getElementById('fab').onclick = quickCaptureDlg;
+const _render = render;
+render = function () { main.className = ''; _render(); };
+loadDB();
+render();
+if (sbReady()) pullRemote(true).then(n => { if (n) render(); });
+window.addEventListener('beforeunload', () => { clearTimeout(saveTimer); localStorage.setItem(DB_KEY, JSON.stringify(db)); });
+</script>
+</body>
+</html>
