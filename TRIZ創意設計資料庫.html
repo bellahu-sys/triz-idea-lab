@@ -109,6 +109,12 @@ table.grid td select{min-width:56px}
 .mcell.center textarea{background:#2b3640;color:#fff;border-color:#3d4a55;font-size:16px;font-weight:600;text-align:center}
 .ref-tbl td:first-child{white-space:nowrap;font-weight:600}
 .fex{font-size:12px;color:var(--sub);margin-top:3px;white-space:pre-wrap}
+.fen{font-weight:400;font-size:12px;color:var(--sub);margin-left:8px}
+.fen2{font-style:italic}
+.lockbar{background:#fff7e6;border-color:#f3d9a8}
+.lockbar p{margin:0 0 8px}
+main.locked table.grid td.cell{pointer-events:none}
+main.locked textarea[readonly],main.locked input[readonly]{background:#fafbfb}
 table.nine th,table.nine td{min-width:170px}
 table.nine th.rh{min-width:130px;text-align:left;background:#f7f9f9;white-space:normal}
 table.nine th .sub{font-weight:400;color:var(--sub);font-size:12px}
@@ -630,6 +636,88 @@ const MODULES = [
      {k: 'q6', label: '6. 已想到的點子，若不滿意請說明原因', type: 'textarea', wide: true},
      {k: 'img', label: '需改進系統／產品示意圖連結', wide: true}]}]},
 
+  {key: 'isq2', group: '問題定義', title: 'ISQ 創新情境問卷（完整版）',
+   desc: '依 Ideation International 的創新情境問卷（Innovation Situation Questionnaire）九大題，以課程「空白列印版」為骨架：盡可能描述。每題附老師的填寫說明與英文原題，方便推敲出題用意。',
+   sections: [
+     {type: 'fields', label: '系統名稱', fields: [
+       {k: 'sysName', label: '研究標的（系統名稱）', wide: true}]},
+     {type: 'fields', label: '1. 簡短描述問題', en: '1. Brief description of the problem',
+      hint: '填寫說明：簡單地描述有關工程系統（Engineering System）設計的目的，系統的構成，系統所產生的問題。',
+      fields: [
+       {k: 'brief', label: '問題簡述（整段寫法）', type: 'textarea', rows: 3, wide: true, note: '跑步機範例用一整段文字回答第 1 題；其他範例分成下面三欄'},
+       {k: 'purpose', label: '系統設計目的', type: 'textarea', rows: 3, wide: true, ex: 'S+V+O+C+M（利用…原理，達到何種目的）'},
+       {k: 'comp', label: '系統構成', type: 'textarea', rows: 3, wide: true},
+       {k: 'prob', label: '產生問題', type: 'textarea', rows: 2, wide: true}]},
+     {type: 'fields', label: '2. 系統相關資訊', en: '2. Information about the system',
+      fields: [
+       {k: 'sysInfo', label: '選定系統（本題標題列）', wide: true},
+       {k: 'allSys', label: '2.1 全系統名稱', type: 'textarea', rows: 3, en: '2.1 System name', note: '描述研究標的的各個系統名稱，從可能產生的問題中，選定其中的一個系統'},
+       {k: 'chosen', label: '2.1 選定系統', type: 'textarea', rows: 3},
+       {k: 'possible', label: '2.1 可能問題', type: 'textarea', rows: 4, wide: true, note: '銀髮鞋版加註：（人事物）'},
+       {k: 'arch', label: '2.2 系統架構', type: 'textarea', rows: 4, wide: true, en: '2.2 System structure', note: '描述所選定的系統其組成的系統、組件'},
+       {k: 'func', label: '2.3 系統主要功能', type: 'textarea', rows: 3, wide: true, en: '2.3 Functioning of the system', note: '描述選定的系統產生的功能'},
+       {k: 'supComp', label: '2.4 超系統組成', type: 'textarea', rows: 3, en: '2.4 System environment', note: '描述超系統，子系統的組成；銀髮鞋版加註：人、事、物'},
+       {k: 'subComp', label: '2.4 子系統組成', type: 'textarea', rows: 3},
+       {k: 'rival', label: '2.4 競品', type: 'textarea', rows: 2, wide: true, note: '銀髮鞋版新增的欄位'},
+       {k: 'diagram', label: '現有系統示意圖連結', wide: true, en: 'Diagram of Current System'}]},
+     {type: 'fields', label: '3. 問題的相關資訊', en: '3. Information about the problem situation',
+      fields: [
+       {k: 'probInfo', label: '造成問題（本題標題列）', wide: true},
+       {k: 'useful', label: '3.1 欲解決的問題－有用', type: 'textarea', rows: 2, en: '3.1 Problem that should be resolved', note: '描述所欲解決的有害功能，或是有用功能不足的效應'},
+       {k: 'harmful', label: '3.1 欲解決的問題－有害', type: 'textarea', rows: 3},
+       {k: 'lacking', label: '3.1 欲解決的問題－功能不足', type: 'textarea', rows: 2},
+       {k: 'mech', label: '3.2 造成問題的機制－問題機制', type: 'textarea', rows: 3, en: '3.2 Mechanism causing the problem', note: '描述造成問題的因果鏈關係，物理因素。物理性質：顏色、熔點、沸點、密度、溶解度、導電、導熱性'},
+       {k: 'causal', label: '3.2 因果關係', type: 'textarea', rows: 3},
+       {k: 'physical', label: '3.2 物理因素', type: 'textarea', rows: 2},
+       {k: 'chain', label: '3.3 問題所造成的連鎖效應', type: 'textarea', rows: 3, wide: true, en: '3.3 Undesired consequences of unresolved problem', note: '描述問題若未能解決所造成的各種損失'},
+       {k: 'history', label: '3.4 問題發生的歷史背景', type: 'textarea', rows: 3, wide: true, en: '3.4 History of the problem', note: '描述過去各種從不同觀點來解決問題的方法'},
+       {k: 'similar', label: '3.5 其他有類似問題的地方', type: 'textarea', rows: 3, wide: true, en: '3.5 Other systems in which a similar problem exists', note: '是否有其他系統也有類似的問題，可加以借鏡來解決'},
+       {k: 'other', label: '3.6 其他欲解決的問題', type: 'textarea', rows: 3, wide: true, en: '3.6 Other problem(s) to be solved if this problem is insolvable', note: '描述其他解決的問題'}]},
+     {type: 'fields', label: '4. 解答的最理想版本', en: '4. Ideal vision of solution',
+      hint: '填寫說明：描述系統的最理想狀態，在此不考慮限制或技術的可能性。',
+      fields: [
+       {k: 'ideal', label: 'IDEA（最理想解答）', type: 'textarea', rows: 2, wide: true},
+       {k: 'idealIdeas', label: '天馬行空的發想（一行一個）', type: 'textarea', rows: 5, wide: true}]},
+     {type: 'fields', label: '5. 可獲得的資源', en: '5. Available resources',
+      hint: '銀髮鞋版加註：（想要、不想要）。能場資源依序考慮 MATChEM。',
+      fields: [
+       {k: 'rMat', label: '物質資源', type: 'textarea', rows: 2, wide: true, en: 'Substance resources', note: '描述可能的物質資源'},
+       {k: 'eM', label: '能場 M（Mechanical）機械能', type: 'textarea', rows: 2, en: 'Field resources', ex: '地心引力、離心力'},
+       {k: 'eA', label: '能場 A（Audible）聲能', type: 'textarea', rows: 2, ex: '超音波'},
+       {k: 'eT', label: '能場 T（Thermal）熱能', type: 'textarea', rows: 2, ex: '溫差發電、跑步時散發出的熱量、跑步摩擦生熱'},
+       {k: 'eCh', label: '能場 Ch（Chemical）化學能', type: 'textarea', rows: 2, ex: '人體發電'},
+       {k: 'eE', label: '能場 E（Electrical）電能', type: 'textarea', rows: 2},
+       {k: 'eMg', label: '能場 M（Magnetic）磁能', type: 'textarea', rows: 2, ex: '磁力'},
+       {k: 'eO', label: '能場 其它', type: 'textarea', rows: 2, ex: '紅外線，紫外線'},
+       {k: 'rSpace', label: '空間資源', type: 'textarea', rows: 3, en: 'Space resources', note: '描述可能的空間資源'},
+       {k: 'rTime', label: '時間資源', type: 'textarea', rows: 3, en: 'Time resources', note: '描述可能的時間資源'},
+       {k: 'rInfo', label: '資訊資源', type: 'textarea', rows: 3, en: 'Informational resources', note: '描述可能的資訊資源'},
+       {k: 'rFunc', label: '功能資源', type: 'textarea', rows: 3, en: 'Functional resources', note: '描述可能的功能資源'}]},
+     {type: 'fields', label: '6. 系統可能的改變方向', en: '6. Allowable changes to the system',
+      hint: '填寫說明：描述系統的創新，是否有所限制？例如法規上，政策上？若 A 與 B 有互動（有利，有害，不足），可以改 A、改 B，或導入 C。',
+      fields: [
+       {k: 'limit', label: '限制（法規、政策等）', type: 'textarea', rows: 4, wide: true},
+       {k: 'chA', label: '改 A', type: 'textarea', rows: 2},
+       {k: 'chB', label: '改 B', type: 'textarea', rows: 2},
+       {k: 'chC', label: '導入 C', type: 'textarea', rows: 2}]},
+     {type: 'fields', label: '7. 選取可行方案的準則', en: '7. Criteria for selecting solution concepts',
+      fields: [
+       {k: 'c71', label: '7.1 技術特性為何？', type: 'textarea', rows: 3, en: '7.1 Define Technological Characteristics', note: '描述在選擇可行方案，所考量的技術量化指標'},
+       {k: 'c72', label: '7.2 成本考量？', type: 'textarea', rows: 3, en: '7.2 Define Economical Characteristics (Price Ceiling?)', note: '描述在選擇可行方案，所考量的成本量化指標'},
+       {k: 'c73', label: '7.3 時間上的限制？', type: 'textarea', rows: 3, en: '7.3 Define Timetable (Long/Short Term?)', note: '描述在選擇可行方案，所考量的時間量化指標'},
+       {k: 'lv1', label: '7.4 創新層級－第一級（未解決任何衝突）', type: 'textarea', en: '7.4 Level of Innovation Desired?', note: '描述在選擇可行方案，所考量的創新發明層級量化指標，請參考發明層級'},
+       {k: 'lv2', label: '7.4 第二級（系統改變）', type: 'textarea'},
+       {k: 'lv3', label: '7.4 第三級（跨工業）', type: 'textarea'},
+       {k: 'lv4', label: '7.4 第四級（跨科學）', type: 'textarea'},
+       {k: 'lv5', label: '7.4 第五級（新的發現）', type: 'textarea'}]},
+     {type: 'fields', label: '8. 商業環境的描述', en: '8. Description of the company business environment',
+      fields: [{k: 'biz', label: '描述公司在整體的商業環境', type: 'textarea', rows: 3, wide: true}]},
+     {type: 'fields', label: '9. 專案計畫', en: '9. Project data',
+      fields: [
+       {k: 'pName', label: '9.1 專案名稱', type: 'textarea', en: '9.1 Project name', note: '描述執行可行方案的專案名稱'},
+       {k: 'pGoal', label: '9.2 專案目的', type: 'textarea', rows: 3, en: '9.2 Project objectives', note: '描述執行可行方案的專案目的'},
+       {k: 'pTime', label: '9.3 專案時程', type: 'textarea', en: '9.3 Project timeline', note: '描述執行可行方案的專案時程'}]}]},
+
   /* ---------- 九宮格發想 ---------- */
   {key: 'nine', group: '九宮格發想', title: '九宮格系統分析（九窗法）',
    desc: '以宇宙大局觀找情境、物件的問題缺點：超系統、介面、系統、子系統 × 過去、現在、未來。先擴散列情境與問題，再收斂成核心問題與設計概念。',
@@ -958,9 +1046,10 @@ const ALL_KEYS = MODULES.map(m => m.key);
 const TEMPLATES = {
   full: {name: '完整 TRIZ 流程（論文架構）', keys: ALL_KEYS},
   quick: {name: '快速點子', keys: ['opp', 'empathy', 'grid', 'media', 'solutions']},
+  isqT: {name: 'ISQ 創新情境問卷', keys: ['isq2', 'nine', 'media']},
   concept9: {name: '九宮格概念發想', keys: ['opp', 'empathy', 'nine', 'screen25', 'cdp', 'media']},
   market: {name: '市場與專利調查', keys: ['opp', 'empathy', 'grid', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'media']},
-  triz: {name: 'TRIZ 解題', keys: ['isq', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal']},
+  triz: {name: 'TRIZ 解題', keys: ['isq', 'isq2', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal']},
   design: {name: '設計產出', keys: ['concept', 'solutions', 'color', 'bom', 'spec', 'appeal', 'ideal', 'media']}
 };
 
@@ -1150,9 +1239,10 @@ function buildExample() {
 }
 
 /* ================= 範例專案：九宮格與概念設計（原文照錄，不合併） ================= */
-const NINE_EX_ID = 'example-nine-moto', NINE_EX2_ID = 'example-nine-collab', CDP_EX_ID = 'example-cdp-handout';
+const NINE_EX_ID = 'ref-nine-moto', NINE_EX2_ID = 'ref-nine-collab', CDP_EX_ID = 'ref-cdp-handout';
+const OLD_EX_IDS = ['example-nine-moto', 'example-nine-collab', 'example-cdp-handout'];
 const EX_T0 = Date.UTC(2026, 11, 10);
-function exProj(id, name, modules, m) { return {id, name, template: 'concept9', modules, m, createdAt: EX_T0, updatedAt: EX_T0, example: true}; }
+function exProj(id, name, modules, m) { return {id, name, template: 'concept9', modules, m, createdAt: EX_T0, updatedAt: EX_T0, example: true, locked: true}; }
 // 來源：九宮格-機車.docx
 function buildNineExample() {
   const c = {
@@ -1183,7 +1273,7 @@ function buildNineExample() {
     M: ['車速(低), 置物籃(小)', '車速(高), 置物箱(大)', '車速(高), 置物箱(大)'],
     E2: ['', '排氣管', '']
   };
-  return exProj(NINE_EX_ID, '範例：九宮格－機車', ['nine'], {nine: {cells: c, extra: [],
+  return exProj(NINE_EX_ID, '參考：九宮格－機車', ['nine'], {nine: {cells: c, extra: [],
     _note: '原文照錄自「九宮格-機車.docx」，未修改用字；附註：A活動, E環境, I互動, O物件, Users使用者；S 替換, C 結合(新+原), A 調整(外觀), M 修改, P其它應用, E 消除, R 重整(順序)'}});
 }
 // 來源：九宮格-作業-協作平台.docx
@@ -1250,7 +1340,7 @@ function buildNineCollabExample() {
     essence: '(馬桶是否要掀蓋)',
     _note: '原文照錄自「九宮格-作業-協作平台.docx」後半「九宮格(目前)25個的功能-思考輔助」，以椅子為主例；原講義分作業面(15)、管理面(3)、策略面(5)。同份文件的椅子九宮格示範表（時間：春／夏／秋冬）放在工具庫'
   };
-  return exProj(NINE_EX2_ID, '範例：九宮格－作業－協作平台', ['nine', 'screen25'], {nine, screen25: s25});
+  return exProj(NINE_EX2_ID, '參考：九宮格－作業－協作平台', ['nine', 'screen25'], {nine, screen25: s25});
 }
 // 來源：概念設計階段.pdf
 function buildCdpExample() {
@@ -1273,16 +1363,167 @@ function buildCdpExample() {
     effects: [R({a: '移動', o: '固體', attr: '', effect: ''}), R({a: '移動', o: '液體', attr: '水', effect: ''})],
     _note: '原文照錄自「概念設計階段.pdf」課堂講義，主題各自獨立（小孩整理、蚊子與檯燈、看書與睡覺、自拍器、鐵鎚）。五線譜原表只有效應名稱；衝突解決表在講義中另附「國際單位制光度單位」連結與三張閱讀燈照片；趨勢線原表為空白格'
   };
-  return exProj(CDP_EX_ID, '範例：概念設計階段（課堂講義）', ['cdp'], {cdp});
+  return exProj(CDP_EX_ID, '參考：概念設計階段（課堂講義）', ['cdp'], {cdp});
 }
-function seedNineExample() {
-  const old = getProj(NINE_EX_ID);
-  if (old && old.name === '範例：機車九宮格（空氣污染）' && old.updatedAt === EX_T0) db.projects = db.projects.filter(p => p !== old);
-  [buildNineExample, buildNineCollabExample, buildCdpExample].forEach(fn => {
+function buildPaperRef() {
+  const p = buildExample();
+  return Object.assign(p, {id: 'ref-paper-shoe', name: '參考：穩步復健鞋（論文案例）', createdAt: EX_T0, updatedAt: EX_T0, locked: true});
+}
+const REF_BUILDERS = [buildPaperRef, buildNineExample, buildNineCollabExample, buildCdpExample, buildIsqMotoV1, buildIsqMotoV2, buildIsqMotoFinal, buildIsqShoe, buildIsqTreadmill];
+function seedRefs() {
+  // 上一版自動加入、未被修改過的九宮格範例，改由鎖定的參考原版取代
+  OLD_EX_IDS.forEach(id => { const o = getProj(id); if (o && !o.deleted && o.updatedAt === EX_T0) { o.deleted = true; dirty.add(id); } });
+  REF_BUILDERS.forEach(fn => {
     const p = fn(); if (getProj(p.id)) return;
     db.projects.push(p); dirty.add(p.id);
   });
   saveLocal();
+}
+
+/* ================= 參考範例：ISQ 創新情境問卷（原文照錄） ================= */
+const ISQ_LEVELS_NOTE = '原表 7.4 只寫「請參考 發明層級」，沒有分五級欄位';
+function buildIsqMotoV1() {
+  return exProj('ref-isq-moto-v1', '參考：ISQ－機車（作業版）', ['isq2'], {isq2: {
+    sysName: '機車',
+    comp: '這輛Rapom摩托車車經過複雜的改裝後，車身重454公斤，已不算輕。但Rapom搭載的是一款8.2升的V8超級引擎，配合2擋反向變速箱，最大動力輸出達到了驚人的1200匹馬力，開起來真可謂是貼地飛行了',
+    possible: '緊急刹車人會往外飛\n刹車系統失靈\n刹車距離長\n全國人民的交通工具, 每天頻繁使用\n人口過載\n關心全球暖化, 空氣污染等環保護問題\n喜歡具設計感的物品, 對品牌有忠誠度\n道路不平整, 危險\n公務人員有怠惰惡習, 或是公共設施發展進度慢\n氣候多變，颱風大雨積水、排氣管進水\n\n主功能：代步\n目前科技能做到\n被政府監控民眾可能不接受\n無法接受失去對車子的掌控權\n未來失業率會愈高, 購買率降低\n自動駕駛適合老人化的到來\n公共設施跟上科技的腳步常態性緩慢\n廠商利用機會同時接受使用者資訊\n風火輪+回到未來滑板車（鞋）\n下雨天易打滑, 日曬座椅燙\n易超速, 行人危險, 反應不及, 常發生車事件\n定期排氣檢測, 繳交機車保險\n定期保養, 更換零件\n造成環境污染\n需要找停車位\n費用高\n空氣污染, 報廢車, 輪胎等零件無法有效再利用\n排氣管燙傷人\n機車使用年限長\n太輕又會重量不穩\n電動車, 自動駕駛車\n可自動駕或手動操作\n不需要擁有車, 可同Ubike般用晶片租用.\n透過物聯網將車子性能狀況即時通知給車廠\n無空氣污染問題, 但過渡期長\n充電配套設施\n費用高\n物聯網與公共設備結合, ex.紅綠燈\n研發內建NFC感應晶片的空氣污染檢測貼片, 貼於機車車牌, 將數據傳送政府雲端\n機車使用年限長\n北科大-電路板回收產生含微量黃金-奈米金觸媒濾膜-口罩-一氧化碳\n愈貴重的機車零件需要原廠提供\n必須定期檢查輪胎胎紋,更換機油, 潤滑油\n必須定時充電',
+    useful: '37條演進線, 七十七發明原則',
+    _note: '原文照錄自「ISQ創新情境問卷-作業版.docx」（第一版）。2.1 可能問題整段貼自九宮格作業（協作平台版）；能場資源尚未分 MATChEM 各列；' + ISQ_LEVELS_NOTE}});
+}
+function buildIsqMotoV2() {
+  return exProj('ref-isq-moto-v2', '參考：ISQ－機車（作業版 V2）', ['isq2'], {isq2: {
+    sysName: '機車', purpose: '代步', sysInfo: '排氣系統',
+    allSys: '手把系統:\n加速系統:\n排氣系統',
+    chosen: '選擇排氣系統作為改進的標的\n防撞通知做為改進的標的',
+    func: '排氣管主要功能為….. 所產出的氣體',
+    probInfo: '廢氣造成空氣污染',
+    history: '用動詞來看? 競品?',
+    similar: '其它交通運輸工具, 燃燒稻草',
+    other: '政府對於……檢測的數據的取得',
+    _note: '原文照錄自「ISQ創新情境問卷-作業版V2.docx」。這版開始把能場資源拆成 M、A、T、Ch、E、M 六列，7.4 拆成五級（都還沒填）'}});
+}
+function buildIsqMotoFinal() {
+  const links = [
+    ['小引擎的工作原理 - YouTube', 'https://www.youtube.com/watch?v=WhRP3Rsr6CI'],
+    ['引擎運作 - YouTube', 'https://www.youtube.com/watch?v=ALJjLK4V2ps'],
+    ['柴油引擎(Diesel)工作原理 - YouTube', 'https://www.youtube.com/watch?v=dxu6UpbSKxg'],
+    ['第一講：摩托車的基本常識、發動機的工作原理.WMV - YouTube', 'https://www.youtube.com/watch?v=vsSQSdKuwOg'],
+    ['科學人電子報龍騰版', 'http://www.lungteng.com.tw/LungTengNet/HtmlEpaper/Scientific/index_007.html'],
+    ['車輛廢氣　熱島「碳」息', 'http://savearth.nctu.edu.tw/index.php/environment/138-article6.html'],
+    ['關於機車污染 - 機車污染原因 - 高雄市政府環境保護局 - 機車排氣檢驗資訊網', 'http://www.khepa.tw/mode02.asp?m=201205301605372&t=sub'],
+    ['排氣管的原理,改裝實驗室', 'http://forum.jorsindo.com/thread-2174815-1-1.html'],
+    ['引擎運作的原理[新手必看][含圖片與影片],改裝實驗室', 'http://forum.jorsindo.com/thread-2148673-1-1.html'],
+    ['碗公的功用---10-11新增問題,新手疑難雜症發問區', 'http://forum.jorsindo.com/thread-2148501-1-1.html'],
+    ['排氣系統 - 學生分期機車網站 - 全富【BUYBIKE】', 'http://www.buybike.com.tw/web/SG?pageID=25794'],
+    ['RCG入門(8)-活塞引擎與轉子引擎 - 末端 - 新浪部落', 'http://blog.sina.com.tw/31677/article.php?entryid=576304'],
+    ['排氣管改造學堂-從排氣系統概論談起 - 車訊網CarNews', 'http://www.carnews.com/article-37292.html'],
+    ['[野人獻曝]淺談機車工作原理.... - 看板 biker - 批踢踢實業坊', 'https://www.ptt.cc/bbs/biker/M.1091733946.A.DB3.html'],
+    ['機車改裝大彈簧功用與傳動原理 @ 休閒小站-搜奇網 -- 隨意窩 Xuite日誌', 'http://blog.xuite.net/fun123124/blog/61368866-%E6%A9%9F%E8%BB%8A%E6%94%B9%E8%A3%9D%E5%A4%A7%E5%BD%88%E7%B0%A7%E5%8A%9F%E7%94%A8%E8%88%87%E5%82%B3%E5%8B%95%E5%8E%9F%E7%90%86'],
+    ['引擎的最佳保護 ☞『 機油 』 @ 星速汽車修護廠 -- 痞客邦 PIXNET', 'http://lmr16889988.pixnet.net/blog/post/242097356-%E5%BC%95%E6%93%8E%E7%9A%84%E6%9C%80%E4%BD%B3%E4%BF%9D%E8%AD%B7-%E2%98%9E%E3%80%8E-%E6%A9%9F%E6%B2%B9-%E3%80%8F'],
+    ['關於傳動的改裝 @ POWER-MOTOR 重輪車業 -- 痞客邦 PIXNET', 'http://jakey172.pixnet.net/blog/post/274502219'],
+    ['機車離合器的功用 @ 鴻興 高雄區光陽總經銷KYMCO-新吉興 -- 隨意窩 Xuite日誌', 'http://blog.xuite.net/kym69.ch/KYMCO107/41759873-%E6%A9%9F%E8%BB%8A%E9%9B%A2%E5%90%88%E5%99%A8%E7%9A%84%E5%8A%9F%E7%94%A8+'],
+    ['【討論】對於機車的-ABS-還不夠了解嗎-進來認識一下!! @汽機車討論 哈啦板 - 巴哈姆特', 'http://forum.gamer.com.tw/Co.php?bsn=60545&sn=36484'],
+    ['【攻略】排氣管、傳動系統、供油系統、進氣系統已完結-農夫分享 @汽機車討論 哈啦板 - 巴哈姆特', 'http://forum.gamer.com.tw/Co.php?bsn=60545&sn=6377'],
+    ['Funcionamento mecânico da Titan. - CaboEnrolado.com.br', 'https://www.facebook.com/CaboEnrolado/videos/876213172444536/'],
+    ['機車改裝原理-排氣管的回壓是甚麼- @ 今川機車精品動力改裝 -- 痞客邦 PIXNET', 'http://cold92312.pixnet.net/blog/post/21225247-%E6%A9%9F%E8%BB%8A%E6%94%B9%E8%A3%9D%E5%8E%9F%E7%90%86%3A%E6%8E%92%E6%B0%A3%E7%AE%A1%E7%9A%84%E5%9B%9E%E5%A3%93%E6%98%AF%E7%94%9A%E9%BA%BC%3F']];
+  const isq2 = {
+    sysName: '機車',
+    purpose: '以自助方式將騎士或後座乘客運送到目的地',
+    comp: '利用燃料燃燒產生的熱能，造成澎脹力量，去推動傳動機械，以產生動力，帶動輪胎向前進。（熱能轉機械能）\n參考影片:\n 一分鐘了解機車結構\n小引擎的工作原理',
+    prob: '空氣污染、能源問題、回收再利用、車禍問題',
+    sysInfo: '引擎系統',
+    allSys: '引擎系統（燃料系統，點火系統，傳動系統）、啟動系統、剎車系統、加速系統、排氣系統、手把系統、供油系統、進氣系統，變速系統',
+    chosen: '選擇引擎系統作為改進的標的',
+    possible: '汽油燃料燃燒造成空氣污染',
+    arch: '（一）燃料系統：油箱，化油器（將汽油化為霧狀）\n（二）點火系統：\n１．        磁電機點火系統：\n（１）磁電機（發電）：飛輪（包含永久磁鐵）線圈組（一次線圈，二次線圈，鐵芯，火星塞）\n（２）白金接點組（斷路與通路原理，串聯與並聯，電流磁效應與電磁感應，變壓器原理）\n２．        電子式點火系統：\n（三）傳動系統：（熱能推動活塞，產生的直線往復運動轉化為圓周運動，而成為帶動其它機構的動力來源）\n活塞，連桿，曲軸',
+    func: '使機車產生前進的動力，引擎分為二行程循環引擎，四行程循環引擎，　行程指的是活塞由最低點至最高點的距離。引擎運作四步驟（汽油循環）：進氣，壓縮，爆發，排氣\n\n\n參考網址',
+    supComp: '空氣污染防制法',
+    subComp: '前普立盤-->皮帶-->後開閉盤-->離合器蹄片-->碗公-->傳動軸\n排氣管',
+    probInfo: '廢氣造成空氣污染',
+    useful: '前進的動力與速度',
+    harmful: '機車排放３種有害氣體：\n一氧化碳(CO)、碳氫化合物(HC)和氮氧化物(NOx)\n氮氧化物在低濃度的時候主要會刺激人體的呼吸道，讓人比較容易過敏、咳嗽，刺激人體的眼睛、鼻和口腔的黏膜都會受到傷害，也會使心臟跳得比較快，也增加心臟病的機率。',
+    lacking: '燃料燃燒不完全',
+    mech: '對於汽油的依賴',
+    causal: '對於機車的依賴度高，不論是上班或是接送小孩\n人們對於速度的追求和迷戀\n油價下降',
+    physical: '機車使用人口密度',
+    chain: '對環境的破壞、危害人們的身體健康',
+    history: '徒步→到練輕功→轎子→馬車→人力車→腳踏車→機車\n因為沒有更好的替代品，而人們又已經習慣對速度的要求，所以就共同承擔系統問題所帶來的傷害。',
+    similar: '其它交通運輸工具\n燃燒稻草',
+    other: '政府對於空氣污染問題監督不足',
+    ideal: '機車廢氣排放即時數據檢測貼',
+    idealIdeas: '哈利波特光輪2000\n閃電俠的腳或是超人的飛行能力\n同縣市內全都改騎腳踏車\n將排出的廢氣變成氧氣\n利用變色感測空氣ＰＭ值\n用水當能源（已知）\n政府利用貼片監控每輛機車的空污數據',
+    rMat: '政府經費，機車行檢測裝備，機車行車記錄器',
+    eM: '防撞、防震、防滑', eA: '防撞警告', eT: '防熱、防曬、防火、排氣管熱度顯示', eCh: '防鏽',
+    eE: '雲端連線記錄、電子元件損壞更新、電池', eMg: '防磁', eO: '防水、空污超標顯示、紫外線超標顯示',
+    rSpace: '車牌',
+    rTime: '再忍十幾年，充電式機車應該就會全面取代舊有污染型機車',
+    rInfo: '空氣品質數據記錄',
+    rFunc: '牌照稅繳交狀況、交通事故時即時數據傳送至警局與醫院、自動產生警示燈，使後面車量迴避',
+    limit: '機車排氣定期檢驗資訊管理系統\n根據2011年4月8日三讀通過空汙法修正案，增訂停車怠速熄火條文，呼籲各位司機如果停車超過3分鐘的時候要停車熄火，以免汽、機車在停車等待的時候會排放更多廢氣，從而更影響大眾的環境。\n汽機車大廠的主導，干涉',
+    chA: '改變燃料', chB: '改變傳動系統', chC: '加入過濾氣體物件 ex. 電路板廢水中的金屬離子',
+    c71: '在空氣品質數據與雲端技術都是現行可達成的技術',
+    c72: '無成本考量，政府應有辦好事情的決心',
+    c73: '以老師繳交作業時間點為量化指標',
+    lv1: '加強政府對於空氣品質的監控功能', lv2: '燃料系統改變', lv3: '雲端資訊數據記錄',
+    biz: '國際重視碳排放問題',
+    pName: '政府，你嘛幫幫忙！',
+    pGoal: '人民習慣對於問題視而不見，但政府不能不管',
+    pTime: '到期未結束',
+    _note: '原文照錄自「ISQ創新情境問卷-作業最終版.docx」。同資料夾「機車排氣系統」的網頁與影片連結放在「靈感素材」；資料夾裡的 txt 筆記、PDF 練習題與圖片沒有放進來（本工具只存連結）'};
+  const media = {rows: links.map(([title, url]) => R({title, url, note: '機車排氣系統參考資料夾', date: ''}))
+    .concat([R({title: '引擎傳動路線（資料夾內 txt 筆記）', url: '', note: '前普立盤-->皮帶-->後開閉盤-->離合器蹄片-->碗公-->傳動軸', date: ''})])};
+  return exProj('ref-isq-moto-final', '參考：ISQ－機車（作業最終版）', ['isq2', 'media'], {isq2, media});
+}
+function buildIsqShoe() {
+  return exProj('ref-isq-shoe', '參考：ISQ－銀髮鞋', ['isq2'], {isq2: {
+    sysName: '鞋履',
+    purpose: '利用物質包覆腳部, 在行進的過程中, 保護腳部不受傷, 並吸收部份關節承受的壓力',
+    sysInfo: '休閒鞋',
+    allSys: '功夫鞋, 運動鞋, 智慧科技鞋',
+    chosen: '選擇休閒鞋系統作為改進的標的',
+    func: '用於戶外跑跳, 保護腳和替膝蓋吸震, 代步',
+    supComp: '褲子、護膝、長統靴、',
+    rival: '交通工具、飛天掃帚',
+    probInfo: '銀髮族彎腰不便',
+    lacking: '防水, 止滑, 清潔, 便攜',
+    mech: '銀髮族因為身體機能老化, 彎腰穿鞋不方便, 吃力, 用力腦溢血, 方便穿脫',
+    other: '除菌, 清洗, 防跌倒',
+    ideal: '鞋履與鞋拔和枴杖結合',
+    idealIdeas: '可調節冷暖恆溫鞋\n以超能力為主\n風火輪+回到未來滑板車鞋\n長出來，記憶金層布料\n閃電俠的鞋\n取代交通工具',
+    eE: '雲端連線',
+    _note: '原文照錄自「ISQ創新情境問卷-銀髮鞋.docx」。這版比機車版多了 2.4「競品」欄、2.1「可能問題（人事物）」、2.4「人、事、物」與 5「（想要、不想要）」的加註'}});
+}
+function buildIsqTreadmill() {
+  return exProj('ref-isq-treadmill', '參考：ISQ－跑步機', ['isq2', 'media'], {isq2: {
+    sysName: '跑步機',
+    brief: '評量跑步機時的一些重要考量因素如馬力大小、跑步帶面積大小、避震效果、噪音影響、收藏便利性等。跑步機由馬達帶動跑步帶來進行循環迴圈。 馬達經由皮帶輪減速再驅動跑步機，體積龐大且噪音大，本問題所欲解決的主要是噪音太大的問題。',
+    allSys: '手把系統：同時具有前扶手及側扶手設計兩段握持區域其中心軸距離需介375~675 mm之間\n加速系統：電動跑步機啟動最小速度不可超過2.4 km/h\n跑步面要求',
+    arch: '選擇馬達系統作為改進的標的\n：\n：\n：',
+    func: '馬達：主要的功能乃提供動力來源；AC Motor：5.0 HP ；DC Motor：3.0 HP\n：\n：',
+    supComp: '附屬零件：\n鄰近馬達：\n與馬達互動：',
+    harmful: '噪音問題：跑步機主馬達\n標準混合型步進馬達： 每一「步」都相當大，約一轉的1/200 或1.8 度。這麼大的步級馬達軸可能在低速共振點產生振動\n：',
+    mech: '馬達：電動跑步機以馬達帶動驅動皮帶，再透過滾筒來運轉跑步帶；這一系列的機電及機械運作過程，產生一定的聲響。\n腳步：\n家電用品：通常跑步時會邊跑步邊看電視，也會造成噪音',
+    chain: '環境噪音：電動跑步機使用時會吵到樓下\n：各個運轉機制也會因持續使用的磨損而產生機械誤差，逐漸的聲音也會越來越大。\n：',
+    history: '馬達因素：由於跑步機對馬達馬力的動力要求越來越高，導致越大的馬達造成的噪音也越嚴重：\n環境因素：因為都市化的關係，居住在高樓大廈的機會很高，若樓層隔音不良，易導致運動時早成噪音干壤他人\n：',
+    similar: '常用的家電用品：吹風機(85分貝)、吸塵器(85分貝)、抽油煙機(85分貝)、洗衣機(80分貝)\n：\n：',
+    other: '生理上：無空氣阻力訓練效益降低、跑步動作上的差異(有無經驗者步幅有增大或縮小現象象)\n心理上：無視覺上的變化(因為沒有移動)、以及結束跑步機跑步的空間感覺變化\n社交上：個人跑步機沒有同伴同行、長時間重複可能出現心理上的厭倦',
+    ideal: '想停就停，安全又有運動效果，想要有音樂就有音樂，可隨著運動節奏自動調整',
+    rMat: '地面：發泡地磚墊板、橡膠墊片(巧拼)、\n機台：避震球、下方有四個橡膠輪\n：',
+    eM: '地心引力、離心力', eA: '超音波', eT: '溫差發電、跑步時散發出的熱量、跑步摩擦生熱', eCh: '人體發電', eE: '交流電源、電池', eMg: '磁力',
+    rSpace: '地面：\n跑步機之上：\n跑步機之下：',
+    rTime: '啟用時：\n跑步時：\n收藏時：',
+    rInfo: '生理資訊：\n心理資訊：科技感、方便、新鮮、時髦\n社群資訊：社群(FB,Twiter)',
+    rFunc: '跑步面揚升功能：\n：\n：',
+    c71: '噪音值：空台運轉(每小時5公里)，距離電動跑步機1公尺內所測得的聲音不高於70分貝\n噪音值：跑步時必須低於80db之下',
+    c72: '設計費用：(含造型設計)必須限制在廿萬元以內\n樣品成本：必須限制在十萬元以內\n小量試產：單價必須在一萬元以內',
+    c73: '設計時間：必須在三個月內完成\n製造時間：樣品必須在設計圖完成後，一個月內完成\n小量試產：必須在六個月內完成',
+    lv3: '創新層級第三層級：主要功能上的改進，在運動健康產業內的發明',
+    lv4: '創新層級第四層級：新觀念或技術的應用，在運動健康產業外的發明',
+    pName: '起跑計畫：台北市運動中心1小時才50元',
+    pGoal: '目的：\n中國人口達13億，銷量僅在20萬臺左右(每年)，因此市場潛力無窮；但常年參與跑步的人口，比例不足5％。因此如何讓廣大人口樂於跑步將會是重要的商機所在。',
+    pTime: '時程：一年內完成',
+    _note: '原文照錄自「ISQ 創新情境問卷_跑步機.docx」，原檔是逐題段落而非表格：第 1 題整段放在「問題簡述」；2.2 原文寫的是「選擇馬達系統作為改進的標的」；2.4、3.1、3.2 原文沒有分有用／有害等小欄，分別放在超系統組成、有害、問題機制。課程空白模版的能場舉例（溫差發電、跑步時散發出的熱量）就是取自這份'},
+    media: {rows: [R({title: 'ISQ 創新情境分析_跑步機（原始網頁）', url: 'http://myweb.fcu.edu.tw/~mhsung/NPDP/Projects/Treadmill/TM_C19.htm', note: '資料夾內的網址捷徑', date: ''})]}});
 }
 
 /* ================= 資料儲存 ================= */
@@ -1295,7 +1536,7 @@ function loadDB() {
   if (!db.settings.sbKey && !db.settings.disabled && /^(sb_|eyJ)/.test(DEFAULT_SB_KEY)) db.settings.sbKey = DEFAULT_SB_KEY;
   db.inbox = db.inbox || [];
   if (!db.projects.length && !db.seeded && !sbReady()) { db.projects.push(buildExample()); db.seeded = true; saveLocal(); }
-  if (!sbReady()) seedNineExample();
+  if (!sbReady()) seedRefs();
 }
 let saveTimer = null, syncTimer = null;
 const dirty = new Set();
@@ -1305,6 +1546,7 @@ function saveLocal() {
 }
 function touch(projId) {
   const p = projId ? getProj(projId) : cur();
+  if (p && p.locked) return;
   if (p) { p.updatedAt = now(); dirty.add(p.id); }
   clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 400);
   if (sbReady() && db.settings.autoSync) { clearTimeout(syncTimer); syncTimer = setTimeout(pushDirty, 2000); }
@@ -1423,6 +1665,11 @@ function migrate() {
       if (p.example && !hasContent(p.m.grid)) p.m.grid = buildExample().m.grid;
       touch(p.id);
     }
+    if (p.template === 'full' && !p._v10 && !p.locked) {
+      p._v10 = true;
+      p.modules = ALL_KEYS.filter(k => k === 'isq2' || p.modules.includes(k));
+      touch(p.id);
+    }
     if (p.template === 'full' && !p._v9) {
       p._v9 = true;
       p.modules = ALL_KEYS.filter(k => ['nine', 'screen25', 'cdp'].includes(k) || p.modules.includes(k));
@@ -1446,7 +1693,9 @@ function renderSide() {
   const p = cur();
   if (!p || p.deleted || !['project', 'report', 'manage'].includes(state.view)) {
     side.append(h('div', {class: 'grp'}, '專案'));
-    liveProjects().forEach(x => side.append(h('a', {class: 'item', onclick: () => openProject(x.id)}, x.name)));
+    liveProjects().filter(x => !x.locked).forEach(x => side.append(h('a', {class: 'item', onclick: () => openProject(x.id)}, x.name)));
+    const refs = liveProjects().filter(x => x.locked);
+    if (refs.length) { side.append(h('div', {class: 'grp'}, '參考原版')); refs.forEach(x => side.append(h('a', {class: 'item', onclick: () => openProject(x.id)}, x.name))); }
     side.append(h('div', {class: 'grp'}, '其他'),
       h('a', {class: 'item' + (state.view === 'lib' ? ' on' : ''), onclick: () => go('lib')}, 'TRIZ 工具庫'),
       h('a', {class: 'item' + (state.view === 'settings' ? ' on' : ''), onclick: () => go('settings')}, '設定與備份'));
@@ -1465,6 +1714,28 @@ function renderSide() {
       MOD[k].title, hasContent(p.m[k]) ? h('span', {class: 'dot'}, '已填') : null)));
   });
 }
+function practiceCopy(p) {
+  const cp = JSON.parse(JSON.stringify(p));
+  cp.id = rid(); cp.name = p.name.replace(/^(參考|範例)：/, '') + '（練習）';
+  delete cp.example; delete cp.locked; cp.createdAt = cp.updatedAt = now();
+  db.projects.push(cp); touch(cp.id); openProject(cp.id);
+}
+function lockBar(p) {
+  return h('div', {class: 'sec lockbar noprint'},
+    h('p', null, '這是保留參考的原版，內容鎖定、不會被改動。想練習或修改，請複製一份；原版會一直留著，方便對照老師當初的寫法。'),
+    h('div', {class: 'row'},
+      h('button', {class: 'primary keep', onclick: () => practiceCopy(p)}, '複製一份來練習'),
+      h('button', {class: 'small keep', onclick: () => { if (confirm('解除鎖定後就可以直接修改原版，確定？')) { p.locked = false; touch(p.id); render(); } }}, '解除鎖定')));
+}
+function applyLock() {
+  main.classList.add('locked');
+  main.querySelectorAll('input, textarea, select, button').forEach(el => {
+    if (el.classList.contains('keep') || el.closest('.noprint.row')) return;
+    if (el.tagName === 'TEXTAREA') { el.readOnly = true; requestAnimationFrame(() => { if (el.value) { el.style.height = 'auto'; el.style.height = (el.scrollHeight + 4) + 'px'; } }); }
+    else if (el.tagName === 'INPUT' && !['color', 'checkbox', 'radio'].includes(el.type)) el.readOnly = true;
+    else el.disabled = true;
+  });
+}
 function openProject(id) { const p = getProj(id); go('project', id, p.modules[0]); }
 
 /* ---------- 首頁 ---------- */
@@ -1472,26 +1743,35 @@ function renderHome() {
   main.append(h('h1', null, '我的設計專案'), h('p', {class: 'desc'}, '每個產品點子是一個專案。依論文的 TRIZ 創新設計流程，從機會辨識、市場與專利調查、TRIZ 分析解題到設計產出，都有對應的模板。'));
   main.append(h('div', {class: 'row', style: 'margin-bottom:14px'},
     h('button', {class: 'primary', onclick: newProjectDlg}, '新增專案'),
-    h('button', {onclick: () => { db.projects.push(buildExample()); touch(); render(); }}, '再載入一份論文範例'),
-    h('button', {onclick: () => { [buildNineExample, buildNineCollabExample, buildCdpExample].forEach(fn => { const p = fn(); p.id = rid(); p.createdAt = p.updatedAt = now(); db.projects.push(p); touch(p.id); }); render(); }}, '再載入九宮格範例（3 份）')));
+    h('button', {onclick: () => { db.projects.push(buildExample()); touch(); render(); }}, '再載入一份論文範例')));
   const grid = h('div', {class: 'projects'});
-  liveProjects().sort((a, b) => b.updatedAt - a.updatedAt).forEach(p => {
+  const pcard = p => {
     const done = p.modules.filter(k => hasContent(p.m[k])).length;
     grid.append(h('div', {class: 'pcard', onclick: () => openProject(p.id)},
       h('b', null, p.name),
       h('div', {class: 'muted', style: 'font-size:13px'}, (TEMPLATES[p.template] || {}).name || '自訂', '・更新 ', fmtTime(p.updatedAt)),
       h('div', {class: 'muted', style: 'font-size:13px'}, `已填 ${done} / ${p.modules.length} 個模組`),
       h('div', {class: 'bar'}, h('i', {style: `width:${p.modules.length ? done / p.modules.length * 100 : 0}%`}))));
-  });
-  if (!liveProjects().length) grid.append(h('p', {class: 'muted'}, '還沒有專案。'));
+  };
+  const mine = liveProjects().filter(p => !p.locked).sort((a, b) => b.updatedAt - a.updatedAt);
+  mine.forEach(pcard);
+  if (!mine.length) grid.append(h('p', {class: 'muted'}, '還沒有專案。'));
   main.append(grid);
+  const refs = liveProjects().filter(p => p.locked);
+  if (refs.length) {
+    main.append(h('h2', null, '參考原版'), h('p', {class: 'desc'}, '老師的講義、作業與論文範例，原文照錄並鎖定。打開後可按「複製一份來練習」。'));
+    const g2 = h('div', {class: 'projects'});
+    const gridSave = grid; // pcard 寫入 grid，暫時指向參考區
+    refs.forEach(p => { const before = gridSave.childElementCount; pcard(p); g2.append(gridSave.lastChild); });
+    main.append(g2);
+  }
 
   // 靈感收件匣
   main.append(h('h2', null, '靈感收件匣'), h('p', {class: 'desc'}, '隨手記下的想法與連結先放這裡，之後再移入專案的「靈感素材」。右下角「記錄靈感」隨時可用。'));
   const box = h('div', {class: 'sec'});
   if (!db.inbox.length) box.append(h('p', {class: 'muted', style: 'margin:0'}, '收件匣是空的。'));
   db.inbox.slice().reverse().forEach(it => {
-    const sel = h('select', {style: 'width:auto'}, h('option', {value: ''}, '移入專案…'), liveProjects().map(p => h('option', {value: p.id}, p.name)));
+    const sel = h('select', {style: 'width:auto'}, h('option', {value: ''}, '移入專案…'), liveProjects().filter(p => !p.locked).map(p => h('option', {value: p.id}, p.name)));
     sel.addEventListener('change', () => {
       const p = getProj(sel.value); if (!p) return;
       if (!p.modules.includes('media')) p.modules.push('media');
@@ -1534,8 +1814,8 @@ function newProjectDlg() {
 }
 function quickCaptureDlg() {
   const text = h('input', {placeholder: '想到什麼？'}), url = h('input', {placeholder: 'YouTube、IG、網頁連結（選填）'}), note = h('textarea', {rows: 3, placeholder: '補充筆記（選填）'});
-  const target = h('select', null, h('option', {value: ''}, '先放收件匣'), liveProjects().map(p => h('option', {value: p.id}, '直接存到：' + p.name)));
-  if (state.pid && cur() && !cur().deleted) target.value = state.pid;
+  const target = h('select', null, h('option', {value: ''}, '先放收件匣'), liveProjects().filter(p => !p.locked).map(p => h('option', {value: p.id}, '直接存到：' + p.name)));
+  if (state.pid && cur() && !cur().deleted && !cur().locked) target.value = state.pid;
   openDlg('記錄靈感', h('div', {style: 'display:grid;gap:8px'}, text, url, note, target), () => {
     if (!text.value.trim() && !url.value.trim()) { text.focus(); return false; }
     const it = {text: text.value.trim(), url: url.value.trim(), note: note.value.trim(), at: now()};
@@ -1563,6 +1843,7 @@ function fieldCtl(f, obj, data, onEvt) {
   } else if (f.type === 'color') { el = h('input', {type: 'color'}); if (!v) v = '#ffffff'; }
   else el = h('input', {type: f.type === 'number' ? 'number' : 'text', placeholder: f.ph || ''});
   el.value = v;
+  if (el.tagName === 'TEXTAREA') el.rows = Math.max(el.rows, Math.min(12, String(v).split('\n').length + 1));
   el.addEventListener('input', () => { obj[f.k] = el.value; touch(); onEvt && onEvt('input'); });
   el.addEventListener('change', () => { onEvt && onEvt('change'); });
   return el;
@@ -1579,15 +1860,17 @@ function renderProject() {
   main.append(h('div', {class: 'muted', style: 'font-size:13px'}, p.name, '　／　', mod.group),
     h('h1', null, mod.title), h('p', {class: 'desc'}, mod.desc));
   if (data._note) main.append(h('p', {class: 'hint'}, '註：' + data._note));
+  if (p.locked) main.append(lockBar(p));
   mod.sections.forEach(sec => {
     const el = h('div', {class: 'sec'});
     if (sec.type === 'fields') {
-      if (sec.label) el.append(h('h3', null, sec.label));
+      if (sec.label) el.append(h('h3', null, sec.label, sec.en ? h('span', {class: 'fen'}, sec.en) : null));
+      if (sec.hint) el.append(h('p', {class: 'hint'}, sec.hint));
       const g = h('div', {class: 'fields'});
       sec.fields.forEach(f => {
         const hint = f.hint ? h('div', {class: 'fhint'}, f.hint(data)) : null;
         const ctl = fieldCtl(f, data, data, ev => { if (hint) hint.textContent = f.hint(data); if (ev === 'change') ctx.refresh(); });
-        g.append(h('label', {class: 'f' + (f.wide ? ' wide' : '')}, h('span', null, f.label), ctl, hint, f.ex ? h('div', {class: 'fex'}, '例：' + f.ex) : null));
+        g.append(h('label', {class: 'f' + (f.wide ? ' wide' : '')}, h('span', null, f.label), ctl, hint, f.note ? h('div', {class: 'fex'}, '說明：' + f.note) : null, f.ex ? h('div', {class: 'fex'}, '例：' + f.ex) : null, f.en ? h('div', {class: 'fex fen2'}, '原題：' + f.en) : null));
       });
       el.append(g);
     } else if (sec.type === 'table') {
@@ -1633,12 +1916,14 @@ function renderProject() {
   main.append(h('div', {class: 'row noprint', style: 'justify-content:space-between;margin-top:10px'},
     idx > 0 ? h('button', {onclick: () => go('project', p.id, p.modules[idx - 1])}, '上一步：' + MOD[p.modules[idx - 1]].title) : h('span'),
     idx < p.modules.length - 1 ? h('button', {class: 'primary', onclick: () => go('project', p.id, p.modules[idx + 1])}, '下一步：' + MOD[p.modules[idx + 1]].title) : h('span')));
+  if (p.locked) applyLock();
 }
 
 /* ---------- 模組設定 ---------- */
 function renderManage() {
   const p = cur();
   main.append(h('h1', null, '模組設定'), h('p', {class: 'desc'}, '勾選這個專案要使用的模板。取消勾選不會刪除已填資料，之後重新勾選即可看到。'));
+  if (p.locked) main.append(lockBar(p));
   const nameIn = h('input', {value: p.name});
   nameIn.addEventListener('input', () => { p.name = nameIn.value; touch(); });
   nameIn.addEventListener('change', renderSide);
@@ -1661,6 +1946,7 @@ function renderManage() {
     h('button', {onclick: () => { const cp = JSON.parse(JSON.stringify(p)); cp.id = rid(); cp.name = p.name + '（複本）'; cp.createdAt = cp.updatedAt = now(); delete cp.example; db.projects.push(cp); touch(cp.id); openProject(cp.id); }}, '複製此專案'),
     h('button', {onclick: () => download(p.name + '.json', JSON.stringify(p, null, 2), 'application/json')}, '匯出此專案 JSON'),
     h('button', {class: 'danger', onclick: () => { if (confirm(`確定刪除「${p.name}」？`)) { p.deleted = true; touch(p.id); go('home', null); } }}, '刪除專案')));
+  if (p.locked) { applyLock(); main.querySelectorAll('button').forEach(b => { if (/複製此專案|匯出此專案/.test(b.textContent)) b.disabled = false; }); }
 }
 
 /* ---------- 報告 ---------- */
@@ -1695,13 +1981,39 @@ function refTable(head, rows) {
   return h('div', {class: 'tbl-wrap'}, h('table', {class: 't ref-tbl'}, h('tr', null, head.map(x => h('th', null, x))), rows.map(r => h('tr', null, r.map(c => h('td', null, c))))));
 }
 function renderLib() {
-  main.append(h('h1', null, 'TRIZ 工具庫'), h('p', {class: 'desc'}, '解題時隨手查的參考表，整理自論文第二章與九宮格課程講義。'));
+  main.append(h('h1', null, 'TRIZ 工具庫'), h('p', {class: 'desc'}, '解題時隨手查的參考表，整理自論文第二章、九宮格與 ISQ 課程講義。'));
   main.append(h('div', {class: 'sec'}, h('h3', null, 'TRIZ 創新設計流程（論文架構）'),
     h('ol', null, ['九宮格系統分析：從超系統、系統、子系統的過去、現在、未來找問題', 'ISQ 創新問題情境分析：把困擾整理成問題', '功能分析：元件、互動、功能模型，找出不利因素與價值策略', '因果鏈分析：一路追問為什麼，找到根源與關鍵問題', '矛盾分析：技術矛盾查矩陣、物理矛盾用分離原則', '四十發明原則：產生觸發解', '概念設計與理想性評估'].map(x => h('li', null, x)))));
   main.append(h('div', {class: 'sec'}, h('h3', null, '問題模型與對應工具'),
     refTable(['問題模型', '對應工具', '解方案模型'], [['技術矛盾', '矛盾矩陣', '40 發明原則'], ['物理矛盾', '分離原理', '40 發明原則'], ['物場模型', '76 標準解', '76 標準解'], ['功能', '功能模型', '科學效應資料庫／功能導向搜尋'], ['演化趨勢', '演化趨勢階段變化', '下一個演化階段']])));
   main.append(h('div', {class: 'sec'}, h('h3', null, '物理矛盾對應之發明原則'),
     refTable(['解法類型', '建議原則'], Object.entries(SEPARATION).map(([k, v]) => [k, v.length ? v.map(n => n + ' ' + PRINCIPLES[n][0]).join('、') : '無（改變運作原理繞開）']))));
+  main.append(h('div', {class: 'sec'}, h('h3', null, 'ISQ 創新情境問卷'),
+    h('p', {class: 'hint'}, 'ISQ（Innovation Situation Questionnaire）由摩爾多瓦 Kishinev TRIZ 學派發展，Boris Zlotin 與 Ideation 團隊整理成問卷，屬 Ideation International Inc.。在 IWB 軟體裡的位置：創新情境問卷 → 問題陳述 → 排定方向並產生初步點子 → 發展概念 → 評估結果。'),
+    refTable(['題目', '英文原題', '老師的填寫說明'], [
+      ['1. 簡短描述問題', 'Brief description of the problem', '簡單地描述工程系統設計的目的、系統的構成、系統所產生的問題'],
+      ['2.1 系統名稱', 'System name', '描述研究標的的各個系統名稱，從可能產生的問題中，選定其中的一個系統'],
+      ['2.2 系統架構', 'System structure', '描述所選定的系統其組成的系統、組件'],
+      ['2.3 系統主要功能', 'Functioning of the system', '描述選定的系統產生的功能'],
+      ['2.4 系統環境', 'System environment', '描述超系統，子系統的組成'],
+      ['3.1 欲解決的問題', 'Problem that should be resolved', '描述所欲解決的有害功能，或是有用功能不足的效應'],
+      ['3.2 造成問題的機制', 'Mechanism causing the problem', '描述造成問題的因果鏈關係，物理因素'],
+      ['3.3 連鎖效應', 'Undesired consequences of unresolved problem', '描述問題若未能解決所造成的各種損失'],
+      ['3.4 歷史背景', 'History of the problem', '描述過去各種從不同觀點來解決問題的方法'],
+      ['3.5 類似問題', 'Other systems in which a similar problem exists', '是否有其他系統也有類似的問題，可加以借鏡來解決'],
+      ['3.6 其他欲解決的問題', 'Other problem(s) to be solved if this problem is insolvable', '描述其他解決的問題'],
+      ['4. 最理想版本', 'Ideal vision of solution', '描述系統的最理想狀態，在此不考慮限制或技術的可能性'],
+      ['5. 可獲得的資源', 'Available resources', '物質、能場（依序考慮 MATChEM）、空間、時間、資訊、功能'],
+      ['6. 可能的改變方向', 'Allowable changes to the system', '描述系統的創新是否有所限制，例如法規、政策；若 A 與 B 有互動，改 A、改 B 或導入 C'],
+      ['7. 選取方案準則', 'Criteria for selecting solution concepts', '技術、成本、時間的量化指標，以及創新層級需求'],
+      ['8. 商業環境', 'Description of the company business environment', '描述公司在整體的商業環境'],
+      ['9. 專案計畫', 'Project data', '專案名稱、目的、時程']]),
+    h('p', {class: 'hint', style: 'margin-top:8px'}, '講義另列兩個範例：高鐵購票系統（只列名稱）、創新情境分析範例_驗票作業（Evernote 筆記，需登入才能開）。')));
+  main.append(h('div', {class: 'sec'}, h('h3', null, 'MATChEM 能場與能量種類'),
+    refTable(['代號', '能場', '課程舉例'], [['M', 'Mechanical 機械能', '地心引力、離心力'], ['A', 'Audible 聲能', '超音波'], ['T', 'Thermal 熱能', '溫差發電、跑步時散發出的熱量、跑步摩擦生熱'], ['Ch', 'Chemical 化學能', '人體發電'], ['E', 'Electrical 電能', '交流電源、電池'], ['M', 'Magnetic 磁能', '磁力'], ['其它', '', '紅外線，紫外線']]),
+    h('p', {class: 'hint', style: 'margin-top:8px'}, '空白列印版列出的能量：機械能、聲能、熱能、化學能、電能、磁能、光能、動能、核能、原子能、太陽能、地熱能、潮汐能、風能、水能、彈性能、輻射能。可再生能源：太陽能、風能、水力發電、地熱能、海水溫差發電、潮汐能、波浪能、生物燃料、生物能。另可從電、磁、酸鹼、溫度、輻射去想。'),
+    h('p', {class: 'hint'}, '物理性質（3.2 提示）：顏色、熔點、沸點、密度、溶解度、導電、導熱性。'),
+    refTable(['創新層級（7.4）', '說明'], [['第一級', '未解決任何衝突'], ['第二級', '系統改變'], ['第三級', '跨工業'], ['第四級', '跨科學'], ['第五級', '新的發現']])));
   main.append(h('div', {class: 'sec'}, h('h3', null, '九宮格（系統九窗）'),
     h('p', {class: 'hint'}, '所欲研究的主題為［系統］；與系統有互動的為［超系統］（反系統、共系統、異系統、空系統、雙系統等）；［系統］由各個［子系統］組成，描述技術達成的手段與元件。三層各看使用前、使用中、使用後。'),
     refTable(['', '使用前（過去的缺點）', '使用中（現在的情形）', '使用後（未來的期待）'], [
@@ -1802,7 +2114,7 @@ loadDB();
 render();
 if (sbReady()) pullRemote(true).then(n => {
   if (!db.projects.length && !db.seeded) { db.projects.push(buildExample()); db.seeded = true; touch(db.projects[0].id); }
-  if (n !== undefined) { seedNineExample(); pushDirty(); }
+  if (n !== undefined) { seedRefs(); pushDirty(); }
   db.seeded = true; saveLocal(); render();
 });
 window.addEventListener('beforeunload', () => { clearTimeout(saveTimer); localStorage.setItem(DB_KEY, JSON.stringify(db)); });
