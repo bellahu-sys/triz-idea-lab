@@ -108,6 +108,17 @@ table.grid td select{min-width:56px}
 .mcell.center .lb{color:#cfd6db;font-size:12px;padding:2px 4px}
 .mcell.center textarea{background:#2b3640;color:#fff;border-color:#3d4a55;font-size:16px;font-weight:600;text-align:center}
 .ref-tbl td:first-child{white-space:nowrap;font-weight:600}
+.fex{font-size:12px;color:var(--sub);margin-top:3px;white-space:pre-wrap}
+table.nine th,table.nine td{min-width:170px}
+table.nine th.rh{min-width:130px;text-align:left;background:#f7f9f9;white-space:normal}
+table.nine th .sub{font-weight:400;color:var(--sub);font-size:12px}
+table.nine .tip{font-weight:400;color:var(--sub);font-size:12px;white-space:normal;line-height:1.4;margin-top:2px}
+table.nine tr.layer td{background:var(--accent-soft);padding:6px 8px}
+table.nine tr.layer b{color:var(--accent)}
+table.nine textarea{min-height:46px}
+.mcell b{font-size:14px}
+.mcell .tip{font-size:12px;color:var(--sub)}
+.mcell.core{border-color:var(--accent);background:var(--accent-soft)}
 dialog{border:1px solid var(--line);border-radius:10px;padding:18px;width:min(520px,94vw)}
 dialog::backdrop{background:rgba(0,0,0,.25)}
 dialog h3{margin-top:0}
@@ -252,7 +263,7 @@ function principleNames(text) {
 const pHint = k => c => { const s = principleNames(c[k]); return s ? '對應：' + s : ''; };
 
 /* ================= 模組（模板）定義 ================= */
-const GROUPS = ['問題定義','市場與文獻','專利分析','TRIZ 問題分析','TRIZ 解題','設計產出','素材'];
+const GROUPS = ['問題定義','九宮格發想','市場與文獻','專利分析','TRIZ 問題分析','TRIZ 解題','設計產出','素材'];
 
 function gridSection(o) {
   // o: {title, hint, rowsKey, colsKey, cellsKey, rowLabel, colLabel, mode:'toggle'|'number'|'score', weightKey}
@@ -422,6 +433,147 @@ function ytId(url) {
   return m ? m[1] : null;
 }
 
+/* ================= 九宮格（TRIZ 九窗法）定義 ================= */
+const NINE_COLS = [
+  {t: '過去／使用前', s: '過去的缺點', tip: '顧客需求、反彈點、逆向思考；Value Net；商品優缺點；競品'},
+  {t: '現在／使用中', s: '現在的情形', tip: '顧客需求、反彈點；SWOT；同理心地圖＋六感；商品優缺點；競品'},
+  {t: '未來／使用後', s: '未來的期待', tip: '列舉法、創意特點；發展趨勢、原理原則；理想化系統；市售商品標榜優點總集合；37 條演進線'}
+];
+const NINE_LAYERS = [
+  {k: 'sup', name: '超系統（人）', def: '與系統有互動關聯的因素：反系統、共系統、雙系統、異系統、空無系統；能力、科技、經濟、社會、人口、文化、生物、心理；可利用資源（時間、空間、物質、能場、功能、資訊）。',
+   rows: [['E', 'E 環境／情境', '例：不塞車 → 交通擁擠塞車 → 擁擠但不塞車'],
+     ['O', 'O 物件（周邊設施）', '例：打氣筒 → 加油站 → 充電站'],
+     ['U', 'U 使用者與關係人', '例：一般民眾、監理所、機車行、機車廠'],
+     ['time', '時間', '例：四季、早晚、尖峰'],
+     ['space', '空間', '例：道路地面、室內'],
+     ['env', '環境條件', '例：風吹日曬雨淋'],
+     ['rel', '反／共／雙／異／空系統', '例：反系統：剎車；共系統：停車場、安全帽'],
+     ['acc', '周邊配件與共用物', '例：手套、護具、行車記錄器'],
+     ['trend', '現象、趨勢與使用者觀察', '社會、科技、經濟、心理；現在欄可用同理心地圖六感']]},
+  {k: 'itf', name: '介面 Interface', def: '超系統與系統之間的介面、互動與回饋；中介物（有用的、有害的）。可搭配六大資源＋四十發明原則＋37 條演進線。',
+   rows: [['I', 'I 互動方式', '例：腳踩踏板 → 機油潤滑 → 電池驅動'],
+     ['mid', '中介物／介面元件', '例：踏板鍊條 → 檢測系統 → 手機 APP、車聯網'],
+     ['itfp', '介面問題（有用／有害）', '例：鍊條掉落弄髒手；雲端資料被駭']]},
+  {k: 'sys', name: '系統（事物）', def: '欲研究的主體。使用前描述所有原始狀態、使用中描述所有使用中的狀態、使用後描述所有變化；寫出資源和限制、材質、核心問題。',
+   rows: [['A', 'A 活動（主要功能）', '例：向前行進'],
+     ['form', '系統型態／產品', '例：腳踏車 → 機車 → 電動車；競品用動詞想'],
+     ['prop', '特性、優缺點與問題', '一行一點']]},
+  {k: 'sub', name: '子系統（物）', def: '組成系統的元件，也就是技術達成的手段；寫出資源和限制，再用 SCAMPER 逐項改造。',
+   rows: [['parts', '組成元件', '例：輪胎、剎車系統、引擎'],
+     ['limit', '限制與維護', '例：零件需原廠提供、定期保養'],
+     ['S', 'S 替換', ''], ['C', 'C 結合（新＋原）', ''], ['A2', 'A 調整（外觀）', ''], ['M', 'M 修改', ''],
+     ['P', 'P 其他應用', ''], ['E2', 'E 消除', ''], ['R', 'R 重整（順序）', '']]}
+];
+const EVO_CELLS = [
+  ['超系統的過去', '環境；關係人（往）'], ['超系統的現在', '介面；關係人（今）'], ['超系統的未來', '支援；關係人（未）'],
+  ['系統的過去', '型態；六資源（往）'], ['系統的現在', '操作、功能；六資源（今）；Personas'], ['系統的未來', '驗證；六資源（未）'],
+  ['子系統的過去', '品質；六感（往）'], ['子系統的現在', '性能；六感（今）'], ['子系統的未來', '六感（未）']
+];
+const SENSES = ['眼', '耳', '鼻', '舌', '身', '意'];
+const EFFECTS5 = ['量測', '驚喜', '有用', '基本', '有害'];
+const lineCount = s => String(s || '').split('\n').filter(x => x.trim()).length;
+const countHint = (k, goal) => d => `已列 ${lineCount(d[k])} 項` + (goal ? `／目標 ${goal} 項` : '');
+function autoRows(t) { t.rows = Math.max(2, Math.min(14, String(t.value).split('\n').length)); }
+
+function nineSection() {
+  return {type: 'custom', label: '九宮格',
+    render(data, el, ctx) {
+      el.append(h('h3', null, '九宮格（三層 × 三時）'),
+        h('p', {class: 'hint'}, '橫向看時間：使用前（過去的缺點）→ 使用中（現在的情形）→ 使用後（未來的期待）；縱向看層級：超系統 → 介面 → 系統 → 子系統。建議以逆時針方向聯想，並思考格子彼此之間的互動。每格一行寫一點。'));
+      const cells = data.cells || (data.cells = {});
+      const extra = data.extra || (data.extra = []);
+      const ta = (arr, i) => {
+        const t = h('textarea', {rows: 2}); t.value = arr[i] || ''; autoRows(t);
+        t.addEventListener('input', () => { arr[i] = t.value; if (arr.onfill) { arr.onfill(); delete arr.onfill; } autoRows(t); touch(); });
+        return t;
+      };
+      const t = h('table', {class: 't nine'});
+      t.append(h('tr', null, h('th', {class: 'rh'}, '層級／面向'),
+        NINE_COLS.map(c => h('th', null, c.t, h('div', {class: 'sub'}, c.s), h('div', {class: 'tip'}, c.tip)))));
+      NINE_LAYERS.forEach(L => {
+        t.append(h('tr', {class: 'layer'}, h('td', {colspan: 4},
+          h('div', {class: 'row', style: 'justify-content:space-between;flex-wrap:nowrap'},
+            h('b', null, L.name),
+            h('button', {class: 'small noprint', onclick: () => { extra.push(R({layer: L.k, label: '', v: ['', '', '']})); touch(); ctx.rerender(); }}, '新增一列')),
+          h('div', {class: 'tip'}, L.def))));
+        L.rows.forEach(([k, label, tip]) => {
+          const arr = cells[k] || ['', '', ''];
+          if (!cells[k]) arr.onfill = () => { cells[k] = arr; };
+          t.append(h('tr', null, h('th', {class: 'rh'}, label, tip ? h('div', {class: 'tip'}, tip) : null),
+            [0, 1, 2].map(i => h('td', null, ta(arr, i)))));
+        });
+        extra.filter(x => x.layer === L.k).forEach(x => {
+          x.v = x.v || ['', '', ''];
+          const lb = h('input', {placeholder: '自訂面向'}); lb.value = x.label || '';
+          lb.addEventListener('input', () => { x.label = lb.value; touch(); });
+          t.append(h('tr', null, h('th', {class: 'rh'}, lb,
+            h('button', {class: 'small danger noprint', style: 'margin-top:4px', onclick: () => { if (confirm('刪除這一列？')) { data.extra = extra.filter(y => y !== x); touch(); ctx.rerender(); } }}, '刪除')),
+            [0, 1, 2].map(i => h('td', null, ta(x.v, i)))));
+        });
+      });
+      el.append(h('div', {class: 'tbl-wrap'}, t),
+        h('p', {class: 'hint', style: 'margin-top:8px'}, 'AEIOU：A 活動、E 環境、I 互動、O 物件、U 使用者。SCAMPER：S 替換、C 結合（新＋原）、A 調整（外觀）、M 修改、P 其他應用、E 消除、R 重整（順序）。'));
+    },
+    rows(data) {
+      const cells = data.cells || {}, extra = data.extra || [];
+      const out = [['九宮格（三層 × 三時）'], ['層級', '面向', ...NINE_COLS.map(c => c.t)]];
+      NINE_LAYERS.forEach(L => {
+        L.rows.forEach(([k, label]) => { const v = cells[k] || []; if (v.some(x => String(x || '').trim())) out.push([L.name, label, v[0] || '', v[1] || '', v[2] || '']); });
+        extra.filter(x => x.layer === L.k).forEach(x => out.push([L.name, x.label || '（自訂）', ...(x.v || ['', '', ''])]));
+      });
+      return out;
+    }};
+}
+function evoSection() {
+  return {type: 'custom', label: '九宮格進化版',
+    render(data, el) {
+      el.append(h('h3', null, '九宮格進化版（下午茶情境組合）'),
+        h('p', {class: 'hint'}, '換個角度再填一次：每格依提示從情境組合去想。六大資源在超系統、系統、子系統都有，這裡只列代表。'));
+      const box = h('div', {class: 'mandala'});
+      const ev = data.evo || (data.evo = {});
+      EVO_CELLS.forEach(([title, tip], i) => {
+        const t = h('textarea', {rows: 4}); t.value = ev[i] || '';
+        t.addEventListener('input', () => { ev[i] = t.value; touch(); });
+        box.append(h('div', {class: 'mcell' + (i === 4 ? ' core' : '')}, h('b', null, title), h('div', {class: 'tip'}, tip), t));
+      });
+      el.append(box);
+    },
+    rows: data => [['九宮格進化版（下午茶情境組合）'], ...EVO_CELLS.map(([t], i) => [t, (data.evo || {})[i] || ''])]};
+}
+function senseSection() {
+  return {type: 'custom', label: 'D. 六感 × 效應',
+    render(data, el) {
+      el.append(h('h3', null, 'D. 六感 × 效應'),
+        h('p', {class: 'hint'}, '用眼、耳、鼻、舌、身、意六感，逐一想量測、驚喜、有用、基本、有害五種效應。例：眼－量測「蚊子在哪？燈關了沒？」；耳－有用「超音波驅蚊」、有害「嗡嗡聲」；身－驚喜「自動關燈」、基本「起床關燈」。'));
+      const sv = data.sense || (data.sense = {});
+      const t = h('table', {class: 't nine'}, h('tr', null, h('th', {class: 'rh'}, '六感＼效應'), EFFECTS5.map(e => h('th', null, e))));
+      SENSES.forEach(s => t.append(h('tr', null, h('th', {class: 'rh'}, s), EFFECTS5.map(e => {
+        const k = s + '|' + e, ta = h('textarea', {rows: 2}); ta.value = sv[k] || '';
+        ta.addEventListener('input', () => { sv[k] = ta.value; touch(); });
+        return h('td', null, ta);
+      }))));
+      el.append(h('div', {class: 'tbl-wrap'}, t));
+    },
+    rows: data => { const sv = data.sense || {}; return [['六感 × 效應'], ['六感', ...EFFECTS5], ...SENSES.map(s => [s, ...EFFECTS5.map(e => sv[s + '|' + e] || '')])]; }};
+}
+function staffSection() {
+  return {type: 'custom', label: '五線譜總覽',
+    render(data, el, ctx) {
+      el.append(h('h3', null, 'B-2. 五線譜總覽'), h('p', {class: 'hint'}, '依上表自動排進「層級 × 時間」格子。'));
+      const box = h('div', {class: 'tbl-wrap'}); el.append(box);
+      ctx.computed.push(() => {
+        box.innerHTML = '';
+        const rows = (data.staff || []).filter(r => r.content);
+        if (!rows.length) { box.append(h('p', {class: 'muted'}, '尚無資料。')); return; }
+        const cls = {'有害': 'bad', '量測': 'warn', '驚喜': 'warn'};
+        const t = h('table', {class: 't'}, h('tr', null, h('th'), ['過去', '現在', '未來'].map(x => h('th', null, x))));
+        ['超系統', '系統', '子系統'].forEach(L => t.append(h('tr', null, h('th', {class: 'rh'}, L), ['過去', '現在', '未來'].map(T =>
+          h('td', null, rows.filter(r => r.layer === L && r.time === T).map(r => h('div', null, r.effect ? h('span', {class: 'tag ' + (cls[r.effect] || '')}, r.effect) : null, r.content)))))));
+        box.append(t);
+      });
+    }, rows: () => []};
+}
+
 const MODULES = [
   /* ---------- 問題定義 ---------- */
   {key: 'opp', group: '問題定義', title: '機會辨識與研究目的',
@@ -477,6 +629,89 @@ const MODULES = [
      {k: 'q5', label: '5. 已知解決方案，以及每項為何不適用', type: 'textarea', rows: 3, wide: true},
      {k: 'q6', label: '6. 已想到的點子，若不滿意請說明原因', type: 'textarea', wide: true},
      {k: 'img', label: '需改進系統／產品示意圖連結', wide: true}]}]},
+
+  /* ---------- 九宮格發想 ---------- */
+  {key: 'nine', group: '九宮格發想', title: '九宮格系統分析（九窗法）',
+   desc: '以宇宙大局觀找情境、物件的問題缺點：超系統、介面、系統、子系統 × 過去、現在、未來。先擴散列情境與問題，再收斂成核心問題與設計概念。',
+   sections: [
+     {type: 'fields', label: 'A. 主題設定', fields: [
+       {k: 'topic', label: '主題方向', ex: '空氣污染問題'},
+       {k: 'keywords', label: '關鍵字', ex: '政府計劃、汽機車排放檢測、空氣污染、智慧、電動車'},
+       {k: 'cause', label: '形成原因', type: 'textarea', wide: true},
+       {k: 'policy', label: '政策影響', type: 'textarea', wide: true}]},
+     {type: 'fields', label: 'B. 情境清單與問題清單（先擴散、再收斂）', fields: [
+       {k: 'sceneList', label: '情境清單（由市售產品找靈感；擴散思維）', type: 'textarea', rows: 6, hint: countHint('sceneList', 50)},
+       {k: 'probList', label: '問題清單（整合收斂、概念篩選）', type: 'textarea', rows: 6, hint: countHint('probList', 100)},
+       {k: 'direction', label: '研發方向', type: 'textarea', rows: 3},
+       {k: 'solveList', label: '解決問題（確定主題）', type: 'textarea', rows: 6, hint: countHint('solveList', 50)}]},
+     nineSection(),
+     evoSection(),
+     {type: 'fields', label: 'C. 收斂：核心問題與設計概念', fields: [
+       {k: 'core', label: '核心問題（問對問題）', type: 'textarea', rows: 3, wide: true, ex: '該如何解決 OOO 的問題？／該 OOO 問題，可發明一有形的 OOO（設備、裝置、工具）來解決'},
+       {k: 'quant', label: '特色量化', type: 'textarea', wide: true, ex: '老人鞋要輕於 300g 以下'},
+       {k: 'scene', label: '情境描述（設計概念）', type: 'textarea', rows: 3, wide: true, ex: '以一個能產生互動的做為系統，句型 S＋V(adv)＋adj＋C＋O＋M。例：政府對汽機車用戶透過檢測管做廢氣檢測取得數據'},
+       {k: 'script', label: '情境描述（生活劇本）', type: 'textarea', rows: 4, wide: true},
+       {k: 'ideal', label: '超未來理想化狀態', type: 'textarea', rows: 3, wide: true},
+       {k: 'name', label: '品名＋slogan', wide: true}]}]},
+  {key: 'screen25', group: '九宮格發想', title: '九宮格思考輔助',
+   desc: '填完九宮格後逐題追問，分作業面、管理面、策略面。每題下方的灰字是以椅子、鉛筆等為例的示範。',
+   sections: [
+     {type: 'fields', label: '作業面', fields: [
+       {k: 'relation', label: '描述超系統、系統、子系統之間的關係', type: 'textarea', wide: true, ex: '坐的人（超系統）、椅子（系統）、椅腳（子系統）三者的關係；若［坐部］可以固定在［牆壁］，［椅子］就不用［椅腳］了'},
+       {k: 'anti', label: '反系統（相反方向的力量）', type: 'textarea', ex: '鉛筆↔橡皮擦、鐵鎚↔拔釘器、貼文↔刪文；椅子的反系統是讓人站起來的設備'},
+       {k: 'co', label: '共系統（如影隨形）', type: 'textarea', ex: '桌子與椅子、牙刷與牙膏、安全帽與摩托車、電梯與樓梯並存'},
+       {k: 'dual', label: '雙系統（用完後的第二生命）', type: 'textarea', ex: '燭台空瓶變花瓶、可種植的再生鉛筆、嬰兒床的第二生命'},
+       {k: 'hetero', label: '異系統（異質整合到適合的尺度）', type: 'textarea', ex: '寂寞的美國老人＋想學英文的外國年輕人；監獄囚犯＋導盲犬訓練'},
+       {k: 'void', label: '無（空）系統（沒有形體但有功能）', type: 'textarea', ex: '緩衝區、隔離區、隔音窗、維修空間、操作空間'},
+       {k: 'mediator', label: '中介物（有用的、有害的）', type: 'textarea', ex: '有用：系統 A 無法直接與超系統 C 溝通，找出中介物 B 達成 A↔B↔C；有害：A｜B｜C 被阻斷'},
+       {k: 'pc', label: '物理矛盾', type: 'textarea', ex: '椅子要重才穩，搬運時又要輕；不用時小、用時大（摺疊傘）；需要時才出現（隱藏式安全帽）'},
+       {k: 'tc', label: '技術矛盾', type: 'textarea', ex: '椅子用輕材質好搬但不堅固；用重材質堅固但不好搬'},
+       {k: 'effects', label: '不足、過多、有用、有害、欠缺、驚喜效應', type: 'textarea', rows: 4, wide: true, ex: '不足：沒有調整裝置坐久會累；過多：多餘裝飾；有用：人體工學；有害：坐久變熱；欠缺：沒有腳部支撐；驚喜：有資訊功能的椅子'},
+       {k: 'level', label: '系統發明層級', type: 'select', options: ['第一層級：外觀設計，無衝突矛盾', '第二層級：多功能，解決技術衝突', '第三層級：解決物理衝突', '第四層級：跨科學', '第五層級：新發現，非 TRIZ 能處理'], ex: '椅子：外觀（一）→多功能（二）→又輕又重（三）→依體型自動調整（四）→反重力（五）'},
+       {k: 'levelNote', label: '層級說明', type: 'textarea'},
+       {k: 'resources', label: '可利用資源（由超系統與子系統找會更好）', type: 'textarea', rows: 4, wide: true, ex: '空間：椅子底下；時間：不用時可以是什麼；物質：廢棄寶特瓶；能場：地心引力調高度；功能：坐以外的功能；資訊：人們如何看待椅子'},
+       {k: 'supRes', label: '超系統可利用的資源', type: 'textarea'},
+       {k: 'supLimit', label: '超系統加諸的限制', type: 'textarea'},
+       {k: 'sysRes', label: '系統本身可利用的資源', type: 'textarea'},
+       {k: 'sysLimit', label: '系統本身受到的限制', type: 'textarea'},
+       {k: 'scamper', label: '子系統的 SCAMPER', type: 'textarea', rows: 5, wide: true, ex: '鉛筆－S 油墨代替筆芯；C 橡皮擦與鉛筆結合；A 樹枝取代筆桿；M 改長度顏色；P 用來繪畫；E 免削；R 橡皮擦放前面，先擦再寫'},
+       {k: 'aeiou', label: 'AEIOU', type: 'textarea', rows: 5, wide: true, ex: '椅子－A 搬動椅子；E 戶外的椅子；I 隨氣溫升降的椅子；O 掛在椅子的隨身物件；U 親子使用的椅子'},
+       {k: 'form', label: '型隨機轉（時間變化下的型態）', type: 'textarea', wide: true, ex: '過去、現在、未來的型態；動作前、動作中、動作後的型態'},
+       {k: 'attr', label: '描述［功能］／［屬性］：［數值］', type: 'textarea', wide: true, ex: '移動／X 軸：40cm；坐／高度：50cm'}]},
+     {type: 'fields', label: '管理面', fields: [
+       {k: 'feedback', label: '發現回饋（超系統與系統之間的互動）', type: 'textarea'},
+       {k: 'layout', label: '發現功能配置', type: 'textarea', ex: '冬暖夏涼的機制放在坐部背面；系統做不到的由超系統完成（撕違規小廣告可換垃圾袋）'},
+       {k: 'ipo', label: '輸入／處理／輸出的因果關係', type: 'textarea', wide: true, ex: '椅子常坐壞→椅腳斷→使用者常後仰；不改設計，改用管理制度要求不得後仰'}]},
+     {type: 'fields', label: '策略面', fields: [
+       {k: 'value', label: '問題是否值得研究：［重要性］×［數量（發生頻率）］', type: 'textarea', wide: true, ex: '重要性：與人命、財產、在乎的事有關，產品對使用者的價值才是重點；數量：閾值、理想值'},
+       {k: 'chance', label: '改良／創新機會', type: 'textarea', ex: '研發會自動冬暖夏涼的椅子'},
+       {k: 'potential', label: '解答應用的潛力', type: 'textarea', ex: '利用致冷晶片做出自動冬暖夏涼的椅子'},
+       {k: 'risk', label: '利用反系統規劃可能的風險', type: 'textarea'},
+       {k: 'essence', label: '問題的本質', type: 'textarea', ex: '馬桶是否要掀蓋'}]}]},
+  {key: 'cdp', group: '九宮格發想', title: '概念設計階段',
+   desc: '從題目層級（MDR／IFR）、五線譜、六感到衝突解決與系統改善，把情境拆成可量化的屬性與數值。',
+   sections: [
+     {type: 'table', k: 'mdr', label: 'A. 題目層級 MDR／IFR',
+      hint: '由小到大列出不同層級，最後想理想系統。例：我的小孩／全班小孩／全球小孩；自動整理；很快／一點時間／一瞬間；家裡／學校／任何地點；汽車／玩具／萬物。',
+      cols: [{k: 'who', label: '人'}, {k: 'what', label: '事'}, {k: 'when', label: '時'}, {k: 'where', label: '地'}, {k: 'obj', label: '物'}, {k: 'ideal', label: '理想系統', type: 'textarea'}]},
+     {type: 'table', k: 'staff', label: 'B. 五線譜', rerender: true,
+      hint: '每一列放一個觀察，標出層級、時間與效應（基本、有用、有害、量測、驚喜）。',
+      cols: [{k: 'layer', label: '層級', type: 'select', options: ['超系統', '系統', '子系統']}, {k: 'time', label: '時間', type: 'select', options: ['過去', '現在', '未來']},
+        {k: 'effect', label: '效應', type: 'select', options: ['基本', '有用', '有害', '量測', '驚喜']}, {k: 'content', label: '內容', type: 'textarea'}]},
+     staffSection(),
+     {type: 'table', k: 'tpsao', label: 'C. 情境句 TPSAO', hint: '例：晚上／寢室／我／睡覺／蚊子、檯燈。',
+      cols: [{k: 't', label: 'Time 時間'}, {k: 'p', label: 'Place 地點'}, {k: 's', label: 'Subject 主詞'}, {k: 'a', label: 'Action 動作'}, {k: 'o', label: 'Object 物件'}]},
+     senseSection(),
+     {type: 'table', k: 'conflict', label: 'E. 衝突解決',
+      hint: '同一個屬性出現相反的數值就是衝突，數值盡量用國際單位。例：我看書開燈要亮、室友睡覺要暗（亮度，單位流明）；自拍時自拍器要長、前後要短（長度）。',
+      cols: [{k: 't', label: 'Time'}, {k: 'p', label: 'Place'}, {k: 's', label: 'Subject'}, {k: 'a', label: 'Action'}, {k: 'o', label: 'Object'}, {k: 'attr', label: 'Attribute 屬性'}, {k: 'value', label: 'Value 數值'}]},
+     {type: 'table', k: 'improve', label: 'F. 系統改善',
+      hint: '寫出目前做法與基準的差距。例：手／鐵鎚／用力敲打／鐵釘／高度 1 公分，基準 0 公分；改用動力快速敲打，垂直線 88 度，基準 90 度，問題：歪了、太慢。',
+      cols: [{k: 'sup', label: '超系統'}, {k: 's', label: 'Subject'}, {k: 'adv', label: 'Adv'}, {k: 'a', label: 'Action'}, {k: 'o', label: 'Object'},
+        {k: 'attr', label: 'Attribute'}, {k: 'value', label: 'Value'}, {k: 'base', label: 'Base 基準'}, {k: 'problem', label: 'Problem 問題'}]},
+     {type: 'fields', label: 'G. 趨勢線', fields: [{k: 'trend', label: '演進趨勢與下一階段', type: 'textarea', rows: 4, wide: true}]},
+     {type: 'table', k: 'effects', label: 'H. 效應', hint: '以「動作＋物件＋屬性」找可用的科學效應。例：移動／固體；移動／液體／水。',
+      cols: [{k: 'a', label: 'Action'}, {k: 'o', label: 'Object'}, {k: 'attr', label: 'Attribute'}, {k: 'effect', label: '可用效應或原理', type: 'textarea'}]}]},
 
   /* ---------- 市場與文獻 ---------- */
   {key: 'swot', group: '市場與文獻', title: 'SWOT 與交叉策略',
@@ -723,6 +958,7 @@ const ALL_KEYS = MODULES.map(m => m.key);
 const TEMPLATES = {
   full: {name: '完整 TRIZ 流程（論文架構）', keys: ALL_KEYS},
   quick: {name: '快速點子', keys: ['opp', 'empathy', 'grid', 'media', 'solutions']},
+  concept9: {name: '九宮格概念發想', keys: ['opp', 'empathy', 'nine', 'screen25', 'cdp', 'media']},
   market: {name: '市場與專利調查', keys: ['opp', 'empathy', 'grid', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'media']},
   triz: {name: 'TRIZ 解題', keys: ['isq', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal']},
   design: {name: '設計產出', keys: ['concept', 'solutions', 'color', 'bom', 'spec', 'appeal', 'ideal', 'media']}
@@ -913,6 +1149,51 @@ function buildExample() {
   return {id: rid(), name: '範例：穩步復健鞋（論文案例）', template: 'full', modules: ALL_KEYS.slice(), m, createdAt: now(), updatedAt: now(), example: true};
 }
 
+/* ================= 範例專案：機車九宮格 ================= */
+const NINE_EX_ID = 'example-nine-moto';
+function buildNineExample() {
+  const c = {
+    E: ['不塞車', '交通擁擠、塞車', '交通擁擠，但不塞車'],
+    O: ['打氣筒', '加油站', '充電站'],
+    U: ['一般民眾', '一般民眾、監理所公務人員、機車行、機車廠、機車改裝', '一般民眾、監理所公務人員、機車行、機車廠'],
+    time: ['四季', '四季', '四季'],
+    space: ['道路地面', '道路地面', '道路地面'],
+    env: ['風吹日曬雨淋', '風吹日曬雨淋', '風吹日曬雨淋'],
+    rel: ['反系統：剎車', '共系統：停車場、安全帽、車牌、機車保險', '反系統：剎車'],
+    acc: ['腳踏車配件', '手套、摩托車、護具衣、護甲、皮衣、機車配件、車蠟、行車記錄器\n把妹兜風工具、送貨工具\n口罩、呼吸道疾病', '機車配件'],
+    trend: ['腳踏車業曾一度沒落，現又帶起一番休閒潮流\n家庭須自備打氣筒',
+      '主功能：代步\n緊急剎車人會往外飛\n剎車系統失靈\n剎車距離長\n全國人民的交通工具，每天頻繁使用\n人口過載\n關心全球暖化、空氣污染等環保問題\n喜歡具設計感的物品，對品牌有忠誠度\n道路不平整，危險\n公務人員有怠惰惡習，或是公共設施發展進度慢\n氣候多變，颱風大雨積水、排氣管進水\n需要戴口罩',
+      '目前科技能做到\n被政府監控民眾可能不接受\n無法接受失去對車子的掌控權\n未來失業率會愈高，購買率降低\n自動駕駛適合老人化的到來\n公共設施跟上科技的腳步常態性緩慢\n廠商利用機會同時接受使用者資訊\n風火輪＋回到未來滑板車（鞋）'],
+    I: ['腳對腳踏板施力啟動腳踏車', '機油、潤滑油提供馬達驅動', '電池提供馬達驅動'],
+    mid: ['腳踏板、齒輪、鍊條', '電腦、檢測系統\n空氣污染 PM2.5', '手機或穿戴裝置＋APP\n車聯網，數據上傳雲端，自動通報\n感應器\n智慧城市、智慧電網\n社會企業'],
+    itfp: ['鍊條常掉落，維修時常把手弄髒', '定期檢測耗費人力資源\n空氣污染', '雲端資料有被駭的可能性\n設備失靈後的補救計劃'],
+    A: ['向前行進', '向前行進', '向前行進'],
+    form: ['腳踏車\n競品（用動詞想）：鞋子代步', '機車', '電動車、自動駕駛車'],
+    prop: ['輕便\n較不佔空間\n速度慢\n可隨意停放\n容易被偷\n保養容易\n撞到行人較不易受傷',
+      '下雨天易打滑，日曬座椅燙\n易超速，行人危險，反應不及，常發生車禍\n定期排氣檢測，繳交機車保險\n定期保養，更換零件\n造成環境污染\n需要找停車位\n費用高\n空氣污染，報廢車、輪胎等零件無法有效再利用\n排氣管燙傷人\n機車使用年限長\n太輕又會重量不穩',
+      '可自動駕駛或手動操作\n不需要擁有車，可像 YouBike 般用晶片租用\n透過物聯網將車子性能狀況即時通知車廠\n無空氣污染問題，但過渡期長\n充電配套設施\n費用高\n物聯網與公共設備結合，例如紅綠燈\n研發內建 NFC 感應晶片的空氣污染檢測貼片，貼於機車車牌，將數據傳送政府雲端\n機車使用年限長\n北科大：電路板回收產生含微量黃金的奈米金觸媒濾膜，用於口罩（一氧化碳）'],
+    parts: ['輪胎（小）\n剎車系統\n腳踏板\n鍊條\n齒輪\n握把\n車前燈\n車籃', '輪胎（大）\n傳動系統\n剎車系統\n引擎\n油箱\n排氣管\n坐墊\n置物箱',
+      '輪胎（大）\n傳動系統（齒輪、皮帶）\n支架（鋁合金）、懸吊系統、輪圈\n煞車系統（前後碟剎）\n水冷系統\n車首總成\n引擎：氣缸、曲輪箱、活塞、連桿、曲軸、軸承、飛輪\n油箱\n軟體：Android、NFC'],
+    limit: ['', '愈貴重的機車零件需要原廠提供\n必須定期檢查輪胎胎紋，更換機油、潤滑油', '愈貴重的機車零件需要原廠提供\n必須定時充電'],
+    S: ['腳傳動', '機油傳動', '充電池傳動'],
+    C: ['', '', '結合感應器、雲端'],
+    A2: ['外型（輕巧）', '外型（重）', '外型（重）'],
+    M: ['車速（低）、置物籃（小）', '車速（高）、置物箱（大）', '車速（高）、置物箱（大）'],
+    E2: ['', '排氣管', '']
+  };
+  const t0 = Date.UTC(2026, 11, 10);
+  return {id: NINE_EX_ID, name: '範例：機車九宮格（空氣污染）', template: 'concept9', modules: ['nine', 'screen25', 'cdp'],
+    m: {nine: {topic: '空氣污染問題', keywords: '政府計劃、汽機車排放檢測、空氣污染、智慧、電動車',
+      scene: '政府對汽機車用戶透過檢測管做廢氣檢測取得數據', cells: c, extra: [],
+      _note: '整理自「九宮格－機車」與「九宮格－作業－協作平台」兩份作業；思考輔助與概念設計階段留空，可照灰字示範練習'}},
+    createdAt: t0, updatedAt: t0, example: true};
+}
+function seedNineExample() {
+  if (getProj(NINE_EX_ID)) return;
+  db.projects.push(buildNineExample());
+  dirty.add(NINE_EX_ID); saveLocal();
+}
+
 /* ================= 資料儲存 ================= */
 let db;
 function loadDB() {
@@ -923,6 +1204,7 @@ function loadDB() {
   if (!db.settings.sbKey && !db.settings.disabled && /^(sb_|eyJ)/.test(DEFAULT_SB_KEY)) db.settings.sbKey = DEFAULT_SB_KEY;
   db.inbox = db.inbox || [];
   if (!db.projects.length && !db.seeded && !sbReady()) { db.projects.push(buildExample()); db.seeded = true; saveLocal(); }
+  if (!sbReady()) seedNineExample();
 }
 let saveTimer = null, syncTimer = null;
 const dirty = new Set();
@@ -999,7 +1281,7 @@ async function pullRemote(silent) {
 function moduleRows(mod, data) {
   const out = [];
   mod.sections.forEach(sec => {
-    if (sec.type === 'fields') sec.fields.forEach(f => out.push([f.label, data[f.k] ?? '']));
+    if (sec.type === 'fields') { if (sec.label) out.push([sec.label]); sec.fields.forEach(f => out.push([f.label, data[f.k] ?? ''])); }
     else if (sec.type === 'table') {
       out.push([sec.label]);
       out.push(sec.cols.map(c => c.label));
@@ -1050,6 +1332,11 @@ function migrate() {
       if (p.example && !hasContent(p.m.grid)) p.m.grid = buildExample().m.grid;
       touch(p.id);
     }
+    if (p.template === 'full' && !p._v9) {
+      p._v9 = true;
+      p.modules = ALL_KEYS.filter(k => ['nine', 'screen25', 'cdp'].includes(k) || p.modules.includes(k));
+      touch(p.id);
+    }
   });
 }
 function render() {
@@ -1094,7 +1381,8 @@ function renderHome() {
   main.append(h('h1', null, '我的設計專案'), h('p', {class: 'desc'}, '每個產品點子是一個專案。依論文的 TRIZ 創新設計流程，從機會辨識、市場與專利調查、TRIZ 分析解題到設計產出，都有對應的模板。'));
   main.append(h('div', {class: 'row', style: 'margin-bottom:14px'},
     h('button', {class: 'primary', onclick: newProjectDlg}, '新增專案'),
-    h('button', {onclick: () => { db.projects.push(buildExample()); touch(); render(); }}, '再載入一份論文範例')));
+    h('button', {onclick: () => { db.projects.push(buildExample()); touch(); render(); }}, '再載入一份論文範例'),
+    h('button', {onclick: () => { const p = buildNineExample(); p.id = rid(); p.createdAt = p.updatedAt = now(); db.projects.push(p); touch(p.id); render(); }}, '再載入一份九宮格範例')));
   const grid = h('div', {class: 'projects'});
   liveProjects().sort((a, b) => b.updatedAt - a.updatedAt).forEach(p => {
     const done = p.modules.filter(k => hasContent(p.m[k])).length;
@@ -1205,7 +1493,11 @@ function renderProject() {
     if (sec.type === 'fields') {
       if (sec.label) el.append(h('h3', null, sec.label));
       const g = h('div', {class: 'fields'});
-      sec.fields.forEach(f => g.append(h('label', {class: 'f' + (f.wide ? ' wide' : '')}, h('span', null, f.label), fieldCtl(f, data, data, ev => ev === 'change' && ctx.refresh()))));
+      sec.fields.forEach(f => {
+        const hint = f.hint ? h('div', {class: 'fhint'}, f.hint(data)) : null;
+        const ctl = fieldCtl(f, data, data, ev => { if (hint) hint.textContent = f.hint(data); if (ev === 'change') ctx.refresh(); });
+        g.append(h('label', {class: 'f' + (f.wide ? ' wide' : '')}, h('span', null, f.label), ctl, hint, f.ex ? h('div', {class: 'fex'}, '例：' + f.ex) : null));
+      });
       el.append(g);
     } else if (sec.type === 'table') {
       const rows = data[sec.k] || (data[sec.k] = []);
@@ -1312,13 +1604,37 @@ function refTable(head, rows) {
   return h('div', {class: 'tbl-wrap'}, h('table', {class: 't ref-tbl'}, h('tr', null, head.map(x => h('th', null, x))), rows.map(r => h('tr', null, r.map(c => h('td', null, c))))));
 }
 function renderLib() {
-  main.append(h('h1', null, 'TRIZ 工具庫'), h('p', {class: 'desc'}, '解題時隨手查的參考表，整理自論文第二章。'));
+  main.append(h('h1', null, 'TRIZ 工具庫'), h('p', {class: 'desc'}, '解題時隨手查的參考表，整理自論文第二章與九宮格課程講義。'));
   main.append(h('div', {class: 'sec'}, h('h3', null, 'TRIZ 創新設計流程（論文架構）'),
-    h('ol', null, ['ISQ 創新問題情境分析：把困擾整理成問題', '功能分析：元件、互動、功能模型，找出不利因素與價值策略', '因果鏈分析：一路追問為什麼，找到根源與關鍵問題', '矛盾分析：技術矛盾查矩陣、物理矛盾用分離原則', '四十發明原則：產生觸發解', '概念設計與理想性評估'].map(x => h('li', null, x)))));
+    h('ol', null, ['九宮格系統分析：從超系統、系統、子系統的過去、現在、未來找問題', 'ISQ 創新問題情境分析：把困擾整理成問題', '功能分析：元件、互動、功能模型，找出不利因素與價值策略', '因果鏈分析：一路追問為什麼，找到根源與關鍵問題', '矛盾分析：技術矛盾查矩陣、物理矛盾用分離原則', '四十發明原則：產生觸發解', '概念設計與理想性評估'].map(x => h('li', null, x)))));
   main.append(h('div', {class: 'sec'}, h('h3', null, '問題模型與對應工具'),
     refTable(['問題模型', '對應工具', '解方案模型'], [['技術矛盾', '矛盾矩陣', '40 發明原則'], ['物理矛盾', '分離原理', '40 發明原則'], ['物場模型', '76 標準解', '76 標準解'], ['功能', '功能模型', '科學效應資料庫／功能導向搜尋'], ['演化趨勢', '演化趨勢階段變化', '下一個演化階段']])));
   main.append(h('div', {class: 'sec'}, h('h3', null, '物理矛盾對應之發明原則'),
     refTable(['解法類型', '建議原則'], Object.entries(SEPARATION).map(([k, v]) => [k, v.length ? v.map(n => n + ' ' + PRINCIPLES[n][0]).join('、') : '無（改變運作原理繞開）']))));
+  main.append(h('div', {class: 'sec'}, h('h3', null, '九宮格（系統九窗）'),
+    h('p', {class: 'hint'}, '所欲研究的主題為［系統］；與系統有互動的為［超系統］（反系統、共系統、異系統、空系統、雙系統等）；［系統］由各個［子系統］組成，描述技術達成的手段與元件。三層各看使用前、使用中、使用後。'),
+    refTable(['', '使用前（過去的缺點）', '使用中（現在的情形）', '使用後（未來的期待）'], [
+      ['超系統（與系統有關聯的因素）', 'E1、O1、U1；時間：春；空間：地面；環境：風吹日曬雨淋；反系統', 'E2、O2、U2；時間：夏；空間：地面；共系統', 'E3、O3、U3；時間：秋冬；空間：地面；反系統'],
+      ['介面 Interface', 'I1', 'I2', 'I3'],
+      ['系統（欲研究的主體）', 'A1：描述系統所有原始狀態', 'A2：描述系統所有使用中的狀態', 'A3：描述系統所有變化後狀態'],
+      ['子系統（組成系統的元件）', '椅背（直立）、扶手（固定）、坐部（冷）、椅腳', '椅背（躺平）、扶手（移動）、坐部（溫暖）、椅腳', '椅背（直立）、扶手（固定）、坐部（冷）、椅腳']])));
+  main.append(h('div', {class: 'sec'}, h('h3', null, '超系統的類型'),
+    refTable(['類型', '意思', '例子'], [
+      ['反系統', '與系統功能相反的力量或設計', '鉛筆↔橡皮擦、鐵鎚↔拔釘器、加入會員↔退出會員、累進稅率'],
+      ['共系統', '如影隨形、常一起使用', '桌子與椅子、牙刷與牙膏、碗筷、安全帽與摩托車、捷運安全門與車門同步'],
+      ['雙系統', '用完後還有第二種用途', '燭台空瓶變花瓶、可種植的再生鉛筆'],
+      ['異系統', '把不同領域整合到適合的尺度（太大、太小、太快、太慢）', '寂寞的老人與想學英文的年輕人；囚犯與導盲犬訓練'],
+      ['無（空）系統', '沒有形體但有功能', '緩衝區、隔離區、隔音窗、維修空間、操作空間'],
+      ['中介物', '讓兩者能互動的第三者；可能有用，也可能有害', '系統 A 經由中介物 B 與超系統 C 溝通']])));
+  main.append(h('div', {class: 'sec'}, h('h3', null, 'SCAMPER（以鉛筆為例）'),
+    refTable(['代號', '做法', '例子'], [['S', '替換', '油墨代替筆芯'], ['C', '結合（新＋原）', '橡皮擦與鉛筆結合'], ['A', '調整（外觀）', '樹枝取代筆桿'], ['M', '修改', '改長度、顏色'],
+      ['P', '其他應用', '寫字的鉛筆拿來繪畫'], ['E', '消除', '免削鉛筆（簡約設計）'], ['R', '重整（順序）', '橡皮擦放前面，先擦再寫']])));
+  main.append(h('div', {class: 'sec'}, h('h3', null, 'AEIOU（以椅子為例）'),
+    refTable(['代號', '面向', '例子'], [['A', 'Activities 活動', '搬動椅子'], ['E', 'Environments 環境', '戶外的椅子'], ['I', 'Interactions 互動', '隨氣溫升降的椅子'], ['O', 'Objects 物件', '掛在椅子的隨身物件'], ['U', 'Users 使用者', '親子使用的椅子']])));
+  main.append(h('div', {class: 'sec'}, h('h3', null, '六大資源（以椅子為例）'),
+    refTable(['資源', '想法'], [['空間', '椅子底下的空間尚未被利用'], ['時間', '椅子不用時，可以是什麼？'], ['物質', '能否用廢棄寶特瓶製造椅子？'], ['能場', '地心引力能否用來調整椅子高度？'], ['功能', '主要功能是坐（維持高度），能否有其他功能？'], ['資訊', '椅子除了象徵權力，人們如何看待它？']])));
+  main.append(h('div', {class: 'sec'}, h('h3', null, '核心問題句型'),
+    h('ul', null, ['該如何解決 OOO 的問題？', '該 OOO 問題，可發明一有形的 OOO（設備、裝置、工具）來解決', '情境描述：S＋V(adv)＋adj＋C＋O＋M，以一個能產生互動的做為系統', '特色要量化，例：老人鞋要輕於 300g 以下', '學新東西：先解構問題，再分類歸納，建立新架構，內化成直覺'].map(x => h('li', null, x)))));
   const q = h('input', {placeholder: '搜尋原則名稱或說明'});
   const list = h('div');
   const drawP = () => { list.innerHTML = ''; const s = q.value.trim(); list.append(refTable(['編號', '原則', '說明'], PRINCIPLES.slice(1).map((p, i) => [i + 1, p[0], p[1]]).filter(r => !s || String(r[1]).includes(s) || String(r[2]).includes(s) || String(r[0]) === s))); };
@@ -1395,6 +1711,7 @@ loadDB();
 render();
 if (sbReady()) pullRemote(true).then(n => {
   if (!db.projects.length && !db.seeded) { db.projects.push(buildExample()); db.seeded = true; touch(db.projects[0].id); }
+  if (n !== undefined) { seedNineExample(); pushDirty(); }
   db.seeded = true; saveLocal(); render();
 });
 window.addEventListener('beforeunload', () => { clearTimeout(saveTimer); localStorage.setItem(DB_KEY, JSON.stringify(db)); });
