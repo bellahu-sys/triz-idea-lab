@@ -285,6 +285,7 @@ table.rt td.num{color:#8a959e;width:1%;white-space:nowrap}
 
 <script src="科學效應庫.js"></script>
 <script src="40發明原理資料庫.js"></script>
+<script src="兒童創意50問資料庫.js"></script>
 <script>
 "use strict";
 /* ================= 基本工具 ================= */
@@ -3368,9 +3369,10 @@ function renderKb() {
   const tab = (v, l) => h('button', {class: st.tab === v ? 'on' : '', onclick: () => set({tab: v})}, l);
   const effCount = (window.KB_EFFECTS && window.KB_EFFECTS.items) ? window.KB_EFFECTS.items.length : 138;
   main.append(h('div', {class: 'toolbar'}, h('div', {class: 'tabs'},
-    tab('mech', `機構圖鑑（${I.length}）`), tab('effects', `科學效應庫（${effCount}）`), tab('p40', '40 發明原理（40）'), tab('words', '機構小辭典'), tab('mine', `我的參考資料（${kb.items.length}）`))));
+    tab('mech', `機構圖鑑（${I.length}）`), tab('effects', `科學效應庫（${effCount}）`), tab('p40', '40 發明原理（40）'), tab('kids50', '兒童創意50問（50）'), tab('words', '機構小辭典'), tab('mine', `我的參考資料（${kb.items.length}）`))));
   if (st.tab === 'effects') return kbEffects();
   if (st.tab === 'p40') return kbPrinciples40();
+  if (st.tab === 'kids50') return kbKids50();
   if (st.tab === 'words') return kbWords();
   if (st.tab === 'mine') return kbMine();
 
@@ -3735,6 +3737,145 @@ function applyPrinciple40ToProject(it) {
   const title = `發明原理 #${noPad} ${it.zh}`;
   const detail = `【英文】${it.en}\n【原理細則】\n` + it.subPrinciples.map((s, i) => `${String.fromCharCode(97 + i)}. ${s}`).join('\n')
     + `\n【代表範例】\n` + it.examplesZh.map(e => `・${e}`).join('\n');
+  if (typeof kbSendDlg === 'function' && liveProjects().filter(p => !p.locked).length) {
+    kbSendDlg(title, '', detail);
+    return;
+  }
+  const text = `${title}\n${detail}\n`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      alert(`已將「${title}」複製到剪貼簿，可直接貼入任何專案欄位！`);
+    });
+  } else {
+    copyText(text);
+    alert(`已將「${title}」複製到剪貼簿！`);
+  }
+}
+
+function kbKids50() {
+  const box = h('div', {class: 'sec'});
+  main.append(box);
+  renderKids50Kb(box);
+}
+
+/* === 兒童創意50問（簡化版 40 發明原理）渲染與專案串聯模組 === */
+function renderKids50Kb(container) {
+  const groups = window.KB_KIDS_50 || [];
+  if (!groups.length) {
+    container.innerHTML = `<div style="padding:24px;color:#b91c1c;background:#fef2f2;border-radius:8px;">
+      找不到 <b>兒童創意50問資料庫.js</b>，請確認該檔案已放在與本網頁相同的資料夾中，並重新整理頁面。
+    </div>`;
+    return;
+  }
+
+  const allItems = groups.flatMap(g => g.items.map(it => Object.assign({}, it, {catNo: g.catNo, catName: g.catName, catDesc: g.catDesc})));
+  let activeCat = 0; // 0 = 全部
+  let keyword = '';
+
+  container.innerHTML = `
+    <div style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+      <div id="k50-cat-bar" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      <input id="k50-search" type="text" placeholder="搜尋題號 (1-50)、啟發詞、問句或生活例子..." 
+        style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;min-width:280px;max-width:100%;font-size:14px;">
+    </div>
+    <div id="k50-desc" style="font-size:13.5px;color:#475569;margin-bottom:14px;padding:10px 12px;background:#f0fdf4;border-left:4px solid #16a34a;border-radius:4px;"></div>
+    <div id="k50-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;"></div>
+  `;
+
+  const catBar = container.querySelector('#k50-cat-bar');
+  const descEl = container.querySelector('#k50-desc');
+  const listEl = container.querySelector('#k50-list');
+  const searchInput = container.querySelector('#k50-search');
+
+  function drawCats() {
+    const allBtn = `<button data-c="0" style="padding:5px 12px;border-radius:16px;border:1px solid #16a34a;cursor:pointer;font-size:13px;background:${activeCat===0?'#16a34a':'#fff'};color:${activeCat===0?'#fff':'#16a34a'};">全部 (${allItems.length})</button>`;
+    const catBtns = groups.map(g => {
+      const isAct = activeCat === g.catNo;
+      return `<button data-c="${g.catNo}" style="padding:5px 12px;border-radius:16px;border:1px solid #16a34a;cursor:pointer;font-size:13px;background:${isAct?'#16a34a':'#fff'};color:${isAct?'#fff':'#16a34a'};">${g.catName} (${g.items.length})</button>`;
+    }).join('');
+    catBar.innerHTML = allBtn + catBtns;
+
+    catBar.querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => {
+        activeCat = parseInt(btn.dataset.c, 10);
+        drawCats();
+        drawItems();
+      };
+    });
+  }
+
+  function drawItems() {
+    const curGroup = groups.find(g => g.catNo === activeCat);
+    descEl.innerHTML = activeCat === 0
+      ? `<b>兒童創意 50 問（簡化版 40 發明原理）</b>：把大人版的 40 發明原理濃縮成「組合、分開、反向、便利性、曲度、空間、時間、資源、顏色、差異性」10 大類、共 50 個「是不是可以…？」引導問句，適合國小中高年級、親子共學與兒童創意競賽使用。`
+      : `<b>【${curGroup.catName}】</b>${curGroup.catDesc}`;
+
+    const kw = keyword.trim().toLowerCase();
+    const filtered = allItems.filter(it => {
+      if (activeCat !== 0 && it.catNo !== activeCat) return false;
+      if (!kw) return true;
+      const numStr = `第${it.qNo}問 ${it.qNo} #${it.qNo}`;
+      const hay = `${numStr} ${it.catName} ${it.title} ${it.question} ${it.trizRef} ${it.example}`.toLowerCase();
+      return hay.includes(kw);
+    });
+
+    if (!filtered.length) {
+      listEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:32px;color:#64748b;">找不到符合「${keyword}」的創意問句。</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(it => {
+      const qPad = String(it.qNo).padStart(2, '0');
+      return `
+        <div style="border:1px solid #dcfce7;border-radius:10px;padding:14px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span style="background:#16a34a;color:#fff;font-weight:700;font-size:12.5px;padding:2px 8px;border-radius:6px;">第 ${qPad} 問</span>
+                <span style="font-weight:700;font-size:15.5px;color:#0f172a;">${it.title}</span>
+              </div>
+              <span style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;padding:2px 8px;border-radius:12px;font-size:11px;white-space:nowrap;">${it.catName}</span>
+            </div>
+            <div style="font-size:14.5px;font-weight:600;color:#0f766e;background:#f8fafc;padding:9px 11px;border-radius:6px;margin:8px 0;line-height:1.5;">
+              💡 ${it.question}
+            </div>
+            <div style="font-size:12.5px;color:#475569;line-height:1.55;margin-top:6px;">
+              <b>生活例子：</b>${it.example}
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding-top:9px;margin-top:10px;border-top:1px dashed #e2e8f0;">
+            <span style="font-size:11px;color:#64748b;">${it.trizRef}</span>
+            <button data-qno="${it.qNo}" class="k50-apply-btn"
+              style="background:#16a34a;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:12px;cursor:pointer;white-space:nowrap;">
+              + 用到專案
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('.k50-apply-btn').forEach(btn => {
+      btn.onclick = () => {
+        const qno = parseInt(btn.dataset.qno, 10);
+        const item = allItems.find(x => x.qNo === qno);
+        if (item) applyKids50ToProject(item);
+      };
+    });
+  }
+
+  searchInput.oninput = (e) => {
+    keyword = e.target.value;
+    drawItems();
+  };
+
+  drawCats();
+  drawItems();
+}
+
+function applyKids50ToProject(it) {
+  const qPad = String(it.qNo).padStart(2, '0');
+  const title = `兒童創意50問 第${qPad}問｜${it.title}`;
+  const detail = `【分類】${it.catName}（${it.trizRef}）\n【引導問句】${it.question}\n【生活例子】${it.example}`;
   if (typeof kbSendDlg === 'function' && liveProjects().filter(p => !p.locked).length) {
     kbSendDlg(title, '', detail);
     return;
