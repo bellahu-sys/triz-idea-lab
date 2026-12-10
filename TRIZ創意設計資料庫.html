@@ -355,7 +355,7 @@ function chainSpawnProject(p) {
   const c = pm(p, 'chain');
   const name = String(c.concept || c.chosen || '').trim();
   if (!name) { alert('請先在「E. 選定方向」填寫選定的方向或產品概念。'); return; }
-  const np = {id: rid(), name: name.length > 30 ? name.slice(0, 30) + '…' : name, template: 'trizDesign', kind: 'design', modules: ALL_KEYS.filter(k => DESIGN_KEYS.includes(k) || k === 'why' || k === 'chain'), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true};
+  const np = {id: rid(), name: name.length > 30 ? name.slice(0, 30) + '…' : name, template: 'trizDesign', kind: 'design', modules: ALL_KEYS.filter(k => DESIGN_KEYS.includes(k) || k === 'why' || k === 'chain'), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true};
   np.m.chain = JSON.parse(JSON.stringify(c));
   np.m.why = {original: c.chosen || '', func: c.problem || '', reframed: c.concept || ''};
   np.m.opp = {idea: c.concept || c.chosen || '', target: c.who || '', background: [c.problem, c.reason].filter(Boolean).join('\n'), scope: c.market || ''};
@@ -465,6 +465,67 @@ function flowStatus(p, el) {
   return box;
 }
 
+/* ================= 發表與競賽 ================= */
+function briefAuto(data, p) {
+  const g = k => pm(p, k);
+  const sols = g('solutions').items || [];
+  const nums = [...new Set(sols.flatMap(x => (String(x.principle || '').match(/\d+/g) || []).map(Number)).filter(n => n >= 1 && n <= 40))];
+  const color = (g('color').rows || []).map(r => [r.part, r.name, r.material].filter(Boolean).join('／')).filter(Boolean).join('；');
+  const src = {
+    name: p.name, oneLine: g('opp').idea || '', user: g('opp').target || g('spec').user || '',
+    scene: [g('spec').when, g('spec').where].filter(Boolean).join('；'),
+    problem: g('why').problem || String(g('opp').background || '').split('\n')[0],
+    features: sols.map(x => x.name + (x.desc ? '：' + x.desc : '')).join('\n'),
+    principles: nums.map(n => n + ' ' + PRINCIPLES[n][0]).join('、'),
+    material: [g('spec').material, color].filter(Boolean).join('；'), size: [g('spec').size, g('spec').weight].filter(Boolean).join('；'),
+    appeal: (g('appeal').rows || []).map(r => r.title + (r.desc ? '：' + r.desc : '')).join('\n')
+  };
+  return fillEmpty(data, src, Object.fromEntries(Object.keys(src).map(k => [k, k])));
+}
+function contestScoring(p) { return (pm(p, 'contest').score || []).filter(r => r.item).map(r => r.item + (r.weight ? '（' + r.weight + '%）' : '')).join('、'); }
+function promptsFor(b, p) {
+  const v = k => String(b[k] || '').trim() || '（請先填寫）';
+  const sc = contestScoring(p);
+  const who = String(b.audience || '').trim() || '評審與一般民眾';
+  return [
+    ['示意圖（結構圖）', `請畫一張產品結構示意圖：白色背景、線條清楚、每個部位用文字標示名稱，並用箭頭畫出它怎麼運作。\n產品：${v('name')}\n一句話介紹：${v('oneLine')}\n主要部位與功能：\n${v('features')}\n材質：${v('material')}\n尺寸：${v('size')}`],
+    ['使用情境圖', `請畫一張產品使用情境圖：${v('user')}在「${v('scene')}」使用「${v('name')}」。\n畫面要讓人一眼看懂它解決了這個問題：${v('problem')}\n風格：明亮、乾淨、真實感。不要出現任何品牌商標，也不要畫真實人物的臉。`],
+    ['3D 模型', `請建立「${v('name')}」的 3D 模型。\n外形與尺寸：${v('size')}\n結構與功能：\n${v('features')}\n材質質感：${v('material')}\n如果要 3D 列印：壁厚至少 2 mm、避免懸空結構，並標示尺寸。`],
+    ['產品海報', `請設計一張直式產品海報（A3 或 A2）。\n標題：${v('name')}\n副標：${v('oneLine')}\n區塊：1. 我們發現的問題：${v('problem')}　2. 我們的點子：\n${v('features')}\n3. 用到的發明原則：${v('principles')}　4. 賣點：\n${v('appeal')}\n看的人：${who}。字要大、圖多字少，留白充足。${sc ? '\n請讓內容回應評分項目：' + sc : ''}`],
+    ['影片腳本與分鏡', `請寫一支 60 到 90 秒的產品介紹影片腳本與分鏡表，每一鏡列出：秒數、畫面、旁白、字幕。\n順序：問題情境 → 為什麼會發生 → 我們的點子與用到的發明原則 → 怎麼使用 → 好處 → 結尾標語。\n產品：${v('name')}；${v('oneLine')}\n使用者：${v('user')}\n問題：${v('problem')}\n功能：\n${v('features')}\n發明原則：${v('principles')}\n賣點：\n${v('appeal')}\n旁白的語氣要適合：${who}。`],
+    ['比賽簡報大綱', `請做一份 8 到 10 頁的比賽簡報大綱，每一頁寫出：標題、要點（三點以內）、建議放的圖片。\n順序：封面 → 我們發現的問題 → 問題的原因 → 我們的點子 → 用到的發明原則（每個原則怎麼用在作品上）→ 作品構造與使用方式 → 和市面商品比較 → 誰會買、會賣多少 → 結論與未來 → 謝謝。${sc ? '\n評審評分項目：' + sc + '，每一項都要有對應的頁面或說法。' : ''}\n產品：${v('name')}；${v('oneLine')}\n使用者：${v('user')}\n問題：${v('problem')}\n功能：\n${v('features')}\n發明原則：${v('principles')}\n賣點：\n${v('appeal')}\n報告的人與聽的人：${who}。`]
+  ];
+}
+function copyText(t) {
+  const done = () => setSync('已複製到剪貼簿');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => fallback());
+  else fallback();
+  function fallback() { const ta = h('textarea'); ta.value = t; document.body.append(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} ta.remove(); }
+}
+/* 比賽範本：依徵件說明書、評分表與附件原文整理 */
+const CONTESTS = {
+  '2025 萃思盃（TRIZ）兒童創意競賽': {
+    info: {cname: '2025 萃思盃（TRIZ）兒童創意競賽', organizer: '中華萃思（TRIZ）學會、技嘉教育基金會、桃園東南扶輪社、中原大學工業與系統工程系（贊助：欣竑科技、康翔科技、台灣光罩慈善基金會）',
+      url: 'https://www.triz-tw.com/', eligible: '國小中高年級學生；組隊參加，每隊三至五人（其中包括指導老師一人）；報名表參賽學生每組最多 4 位',
+      rule: '1. 舉凡生活上的問題都可做為選題的題材。\n2. 創作內容須使用「萃思（TRIZ）四十發明原則」或「創意思考五十問」發想創意。',
+      judge: '初審－書面評審：擇優選 10 至 12 隊參加決賽。\n決審－現場評審：每隊以 PPT 簡報方式介紹作品，可輔以影片、模型或海報。',
+      dates: '收件截止：114 年 03 月 31 日前上傳至 Member@triz-tw.com\n入圍通知：114 年 04 月 10 日\n決賽：114 年 04 月 30 日（星期三下午），中原大學莊敬大樓',
+      prize: '第一名一位 5,000 元＋獎狀；第二名二位 3,000 元＋獎狀；第三名三位 2,000 元＋獎狀；佳作四位 獎狀；入圍 獎狀'},
+    score: [['創意新穎性', '30', ''], ['創意可實現性（可商品化程度）', '20', ''], ['創意市場性（銷售量多寡）', '30', ''], ['創意關聯性（與 40 發明原則或創意思考 50 問的關聯正確性）', '20', '']],
+    docs: [['附件一：報名表', '作品名稱、隊伍名稱、指導教師（姓名、學校、電話、E-mail）、參賽學生（最多 4 位，姓名、年級）'],
+      ['附件二：作品構想書', '依序包含：(1) 創作動機與目的（須說明解決何項問題）(2) 作品簡介（須說明使用何項發明原則或創意問句）(3) 結論。中文標楷體、英文 Times New Roman、12pt；以四頁為限；可用文字、圖像、照片表達，以清楚呈現為重點；未符格式主辦單位有退件的權利'],
+      ['附件三：個資法第 8 條告知義務聲明', '指導老師與參賽學生簽章、填日期'],
+      ['決賽 PPT 簡報', '入圍後準備；可輔以影片、模型或海報']]
+  }
+};
+function applyContest(data, key) {
+  const c = CONTESTS[key]; if (!c) return 0;
+  Object.assign(data, c.info, {preset: key});
+  data.score = c.score.map(([item, weight, how]) => R({item, weight, how, self: '', evidence: ''}));
+  data.docs = c.docs.map(([item, note]) => R({item, note, done: ''}));
+  return 1;
+}
+
 /* ================= 選定設計主題 ================= */
 const SCHEMES = {
   '完整版（設計與大學課程）': {max: 5, labels: ['', '1 很低', '2 低', '3 普通', '4 高', '5 很高'], weights: true, crit: [
@@ -492,7 +553,7 @@ function chooseTopic(p, c) {
   const copyKeys = ['why', 'chain', 'empathy', 'scan', 'cluster', 'ipc', 'tem'].filter(k => hasContent(src.m[k]));
   const name = c.text.length > 30 ? c.text.slice(0, 30) + '…' : c.text;
   const np = {id: rid(), name, template: 'trizDesign', kind: 'design', modules: ALL_KEYS.filter(k => DESIGN_KEYS.includes(k) || copyKeys.includes(k)), m: {}, createdAt: now(), updatedAt: now(),
-    _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true};
+    _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true};
   copyKeys.forEach(k => { np.m[k] = JSON.parse(JSON.stringify(src.m[k])); });
   np.m.opp = {idea: c.text, target: (src.m.empathy || {}).who || '', background: [c.detail, c.source && '來源：' + src.name + '／' + c.source].filter(Boolean).join('\n')};
   const d = p.m.select || {}, sc = schemeOf(d);
@@ -585,6 +646,14 @@ const PULLS = {
   conclusionDraft: {label: '依前面的分析產生結論草稿', run: (data, p) => {
     if ((String(data.result || '').trim() || String(data.next || '').trim()) && !confirm('結論或後續建議已經有內容，要用草稿取代嗎？（建議先複製保存原內容）')) return 0;
     const d = conclusionDraft(p); data.result = d.result; data.next = d.next; return 1; }},
+  briefAuto: {label: '從專案內容自動整理（只填空白欄位）', run: (data, p) => briefAuto(data, p)},
+  motiveDraft: {label: '從專案內容產生構想書草稿（只填空白欄位）', run: (data, p) => {
+    const g = k => pm(p, k), b = g('express');
+    const sols = g('solutions').items || [];
+    return fillEmpty(data, {
+      motive: [g('opp').background, g('why').problem && '我們想解決的問題：' + g('why').problem, g('opp').purpose].filter(Boolean).join('\n'),
+      intro: [b.oneLine || g('opp').idea, ...sols.map(x => '・' + x.name + (x.principle ? '（發明原則 ' + principleNames(x.principle) + '）' : '') + (x.desc ? '：' + x.desc : ''))].filter(Boolean).join('\n'),
+      conclusion: g('conclusion').result || ''}, {motive: 'motive', intro: 'intro', conclusion: 'conclusion'}); }},
   selFromPool: {label: '從本專案點子池帶入候選', run: (data, p) => selPull(p, poolPicked(p))},
   selFromAll: {label: '從所有點子池帶入候選', run: (data, p) => selPull(p, liveProjects().filter(x => !x.locked).flatMap(poolPicked))},
   poolAll: {label: '從本專案所有發想工具收集點子', run: (data, p) => poolCollectAll(p)},
@@ -621,8 +690,8 @@ function faInterFromFuncs(data) {
 }
 
 /* ================= 模組（模板）定義 ================= */
-const GROUPS = ['問題探索', '九宮格發想', '機會掃描', '點子池', '主題定義', '市場與專利', 'TRIZ 問題分析', 'TRIZ 解題', '服務設計', '設計產出', '思路與素材'];
-const GROUP_PHASE = {'問題探索': 'idea', '九宮格發想': 'idea', '機會掃描': 'idea', '點子池': 'idea', '主題定義': 'design', '市場與專利': 'design', 'TRIZ 問題分析': 'design', 'TRIZ 解題': 'design', '服務設計': 'design', '設計產出': 'design', '思路與素材': 'common'};
+const GROUPS = ['問題探索', '九宮格發想', '機會掃描', '點子池', '主題定義', '市場與專利', 'TRIZ 問題分析', 'TRIZ 解題', '服務設計', '設計產出', '發表與競賽', '思路與素材'];
+const GROUP_PHASE = {'問題探索': 'idea', '九宮格發想': 'idea', '機會掃描': 'idea', '點子池': 'idea', '主題定義': 'design', '市場與專利': 'design', 'TRIZ 問題分析': 'design', 'TRIZ 解題': 'design', '服務設計': 'design', '設計產出': 'design', '發表與競賽': 'design', '思路與素材': 'common'};
 const PHASE_LABEL = {idea: '第一階段　發想（產生點子）', design: '第二階段　TRIZ 設計（選定主題後）', common: '兩階段共用'};
 
 function gridSection(o) {
@@ -1090,6 +1159,76 @@ const MODULES = [
      {type: 'fields', label: 'C. 決定', fields: [
        {k: 'decision', label: '選定的主題與理由', type: 'textarea', rows: 3, wide: true},
        {k: 'notChosen', label: '沒選上的點子之後怎麼處理', type: 'textarea', wide: true}]}]},
+  {key: 'express', group: '發表與競賽', title: '設計表現與 AI 素材',
+   desc: '把設計做成示意圖、模型、海報、影片和簡報。先整理一份「設計簡報包」，所有 AI 工具都用同一份資料，內容才會一致；再複製下方產生好的提示詞貼到各種 AI 工具；每做一個版本就記在素材紀錄，方便比較、教學，以及比賽要求說明 AI 使用情形時查閱。',
+   sections: [
+     {type: 'fields', label: 'A. 設計簡報包', pull: ['briefAuto'], rerenderOnChange: true,
+      hint: '可以先按上方按鈕，從機會辨識、觸發解、規格、色彩、產品訴求自動整理，再自己修改。設計改了，記得回來更新。',
+      fields: [
+       {k: 'name', label: '產品名稱'}, {k: 'audience', label: '給誰看（評審、長輩、孩子、一般民眾）'},
+       {k: 'oneLine', label: '一句話介紹', wide: true},
+       {k: 'user', label: '使用者', type: 'textarea'}, {k: 'scene', label: '使用情境（何時、何地）', type: 'textarea'},
+       {k: 'problem', label: '解決的問題', type: 'textarea', wide: true},
+       {k: 'features', label: '功能重點（一行一個）', type: 'textarea', rows: 4, wide: true},
+       {k: 'principles', label: '用到的發明原則或創意問句', wide: true},
+       {k: 'material', label: '材質與色彩', type: 'textarea'}, {k: 'size', label: '尺寸與重量', type: 'textarea'},
+       {k: 'appeal', label: '賣點（一行一個）', type: 'textarea', rows: 3, wide: true}]},
+     {type: 'custom', label: 'B. AI 提示詞',
+      render(data, el, ctx) {
+        el.append(h('h3', null, 'B. AI 提示詞'), h('p', {class: 'hint'}, '依上方簡報包自動產生，按「複製」後貼到圖像、3D、影片或簡報用的 AI 工具。有「競賽準備」的評分項目時，海報與簡報的提示詞會自動提醒要回應評分項目。產出的結果記到下方素材紀錄。'));
+        const box = h('div'); el.append(box);
+        ctx.computed.push(() => {
+          box.innerHTML = '';
+          promptsFor(data, ctx.p || {m: {}}).forEach(([title, text]) => {
+            const ta = h('textarea', {rows: 5, readonly: true}); ta.value = text;
+            box.append(h('div', {class: 'card'}, h('div', {class: 'card-h'}, h('b', null, title), h('button', {class: 'small keep', onclick: () => copyText(ta.value)}, '複製')), ta));
+          });
+        });
+      },
+      rows: data => [['AI 提示詞'], ...promptsFor(data, cur() || {m: {}}).map(([t, x]) => [t, x])]},
+     {type: 'table', k: 'assets', label: 'C. 素材紀錄',
+      hint: '每做一個版本記一筆。結果放雲端硬碟或相簿後，把連結貼在「連結」。提醒：還沒申請專利或比賽還沒結束前，先不要把效果圖、影片公開貼到網路；照片裡有長輩或孩子，要先取得本人或家長同意。',
+      cols: [{k: 'type', label: '類型', type: 'select', options: ['示意圖', '情境圖', '3D 模型', '實體模型', '海報', '影片', '簡報', '其他']},
+        {k: 'ver', label: '版本'}, {k: 'tool', label: '使用的工具'}, {k: 'prompt', label: '提示詞或做法', type: 'textarea'},
+        {k: 'url', label: '連結', type: 'url'}, {k: 'comment', label: '評語', type: 'textarea'},
+        {k: 'used', label: '採用', type: 'select', options: ['採用', '待定', '不採用']}, {k: 'date', label: '日期'}]}]},
+  {key: 'contest', group: '發表與競賽', title: '競賽準備',
+   desc: '準備參加比賽：記下簡章重點、依評分項目自評、準備構想書與繳交文件、排時程。可以直接套用範本庫裡的比賽簡章（例如萃思盃兒童創意競賽），再依今年的新簡章修改日期。',
+   sections: [
+     {type: 'custom', label: '套用比賽範本',
+      render(data, el, ctx) {
+        const sel = h('select', {style: 'width:auto'}, h('option', {value: ''}, '選擇比賽範本…'), Object.keys(CONTESTS).map(k => h('option', {value: k}, k)));
+        el.append(h('h3', null, '套用比賽範本'), h('p', {class: 'hint'}, '會填入簡章重點、評分項目與繳交清單（會取代這三部分目前的內容）。日期是該屆的日期，參加新的一屆請到主辦單位網站確認後修改。'),
+          h('div', {class: 'row noprint'}, sel, h('button', {class: 'small primary', onclick: () => {
+            if (!sel.value || !ctx.p || ctx.p.locked) return;
+            if ((data.score || []).length && !confirm('要用範本取代目前的簡章重點、評分項目與繳交清單嗎？')) return;
+            applyContest(data, sel.value); touch(); ctx.rerender(); }}, '套用')));
+      }, rows: () => []},
+     {type: 'fields', label: 'A. 簡章重點', fields: [
+       {k: 'cname', label: '比賽名稱', wide: true}, {k: 'organizer', label: '主辦單位', type: 'textarea', wide: true},
+       {k: 'url', label: '比賽網址'}, {k: 'eligible', label: '參賽資格與組隊方式', type: 'textarea'},
+       {k: 'rule', label: '競賽內容與規定', type: 'textarea', rows: 3, wide: true}, {k: 'judge', label: '評審方式', type: 'textarea', rows: 3, wide: true},
+       {k: 'dates', label: '重要日期', type: 'textarea', rows: 3}, {k: 'prize', label: '獎項', type: 'textarea', rows: 3}]},
+     {type: 'table', k: 'score', label: 'B. 評分項目自評', rerender: true,
+      hint: '每一項寫下「我們怎麼回應」與「證據放在哪裡」（構想書第幾段、簡報第幾頁、模型），再給自己 1–5 分。加權後的自評總分在表格下方。',
+      cols: [{k: 'item', label: '評分項目', type: 'textarea'}, {k: 'weight', label: '佔比 %', type: 'number'}, {k: 'how', label: '我們怎麼回應', type: 'textarea'},
+        {k: 'evidence', label: '證據放在哪裡', type: 'textarea'}, {k: 'self', label: '自評', type: 'select', options: ['1', '2', '3', '4', '5']}]},
+     {type: 'custom', label: '自評總分',
+      render(data, el, ctx) { const box = h('p', {class: 'hint', style: 'margin:0'}); el.append(box);
+        ctx.computed.push(() => { const rows = (data.score || []).filter(r => r.item); const w = rows.reduce((t, r) => t + (+r.weight || 0), 0);
+          const sc = rows.reduce((t, r) => t + (+r.weight || 0) * (+r.self || 0) / 5, 0);
+          box.textContent = rows.length ? `自評總分：${Math.round(sc)} ／ ${w}（每項以 5 分為滿分換算）` : '還沒有評分項目。'; }); },
+      rows: data => { const rows = (data.score || []).filter(r => r.item); return [['自評總分', Math.round(rows.reduce((t, r) => t + (+r.weight || 0) * (+r.self || 0) / 5, 0))]]; }},
+     {type: 'fields', label: 'C. 構想書草稿', pull: ['motiveDraft'], rerenderOnChange: true,
+      hint: '依萃思盃構想書的三個要項整理；其他比賽可照各自的格式修改。寫好後再貼到主辦單位的 Word 格式裡。',
+      fields: [
+       {k: 'motive', label: '(1) 創作動機與目的（須說明解決何項問題）', type: 'textarea', rows: 5, wide: true},
+       {k: 'intro', label: '(2) 作品簡介（須說明使用何項發明原則或創意問句）', type: 'textarea', rows: 6, wide: true},
+       {k: 'conclusion', label: '(3) 結論', type: 'textarea', rows: 4, wide: true}]},
+     {type: 'table', k: 'docs', label: 'D. 繳交清單',
+      cols: [{k: 'item', label: '文件'}, {k: 'note', label: '格式與注意事項', type: 'textarea'}, {k: 'done', label: '狀態', type: 'select', options: ['未開始', '進行中', '完成', '已寄出']}]},
+     {type: 'table', k: 'plan', label: 'E. 準備時程',
+      cols: [{k: 'date', label: '日期'}, {k: 'todo', label: '要做的事', type: 'textarea'}, {k: 'who', label: '誰負責'}, {k: 'ok', label: '完成', type: 'select', options: ['', '完成']}]}]},
   {key: 'insight', group: '思路與素材', title: '思路紀錄',
    desc: '把思考過程留下來：在什麼情況下、用了哪個思考方法、問了什麼問題、發現什麼、因此改變了什麼決定，以及還可以延伸到哪裡。每個專案都有；所有專案的紀錄可以在「工具庫 → 思考方法庫」依方法彙整查看。',
    sections: [{type: 'cards', k: 'items', label: '思路', titleKey: 'title', fields: [
@@ -1619,7 +1758,7 @@ function gridLabel(data, i) { return (data.labels && data.labels[i] != null) ? d
 const MOD = Object.fromEntries(MODULES.map(m => [m.key, m]));
 const ALL_KEYS = GROUPS.flatMap(g => MODULES.filter(m => m.group === g).map(m => m.key));
 const PAPER_ORIG_KEYS = ['opp', 'empathy', 'grid', 'isq', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'media'];
-const DESIGN_KEYS = ['opp', 'isq', 'isq2', 'competitor', 'standard', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'insight', 'media'];
+const DESIGN_KEYS = ['opp', 'isq', 'isq2', 'competitor', 'standard', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'express', 'contest', 'insight', 'media'];
 const TEMPLATES = {
   /* 發想專案：一個題材一個，目的是產生點子 */
   idea: {kind: 'idea', name: '發想專案（全部發想工具）', keys: ['why', 'chain', 'empathy', 'grid', 'nine', 'screen25', 'cdp', 'swot', 'scan', 'cluster', 'ipc', 'tem', 'pool', 'select', 'insight', 'media']},
@@ -1635,7 +1774,8 @@ const TEMPLATES = {
   isqT: {kind: 'design', name: 'ISQ 創新情境問卷', keys: ['isq2', 'nine', 'insight', 'media']},
   market: {kind: 'design', name: '市場與專利調查', keys: ['opp', 'swot', 'scan', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'insight', 'media']},
   triz: {kind: 'design', name: 'TRIZ 解題', keys: ['isq', 'isq2', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal', 'insight']},
-  design: {kind: 'design', name: '設計產出', keys: ['concept', 'solutions', 'color', 'bom', 'spec', 'appeal', 'ideal', 'insight', 'media']},
+  design: {kind: 'design', name: '設計產出', keys: ['concept', 'solutions', 'color', 'bom', 'spec', 'appeal', 'ideal', 'express', 'contest', 'insight', 'media']},
+  kidsContest: {kind: 'design', name: '兒童創意競賽（精簡：問題 → 發明原則 → 作品 → 比賽）', keys: ['opp', 'why', 'chain', 'pc', 'solutions', 'spec', 'color', 'appeal', 'ideal', 'express', 'contest', 'insight', 'media']},
   full: {kind: 'design', name: '完整流程（發想＋設計全部模組）', keys: ALL_KEYS},
   paperOrig: {kind: 'design', name: '論文原版架構（第一版，保留對照）', keys: PAPER_ORIG_KEYS}
 };
@@ -1954,11 +2094,16 @@ function buildCdpExample() {
   };
   return exProj(CDP_EX_ID, '參考：概念設計階段（課堂講義）', ['cdp'], {cdp});
 }
+function buildContestRef() {
+  const d = {}; applyContest(d, '2025 萃思盃（TRIZ）兒童創意競賽');
+  d._note = '依主辦單位徵件說明書（PDF）、評分表、海報與附件一至三（Word）整理；附件原檔請保留在電腦，填寫時使用原檔格式。官網未列出「創意思考五十問」內容，需另外向主辦單位取得。';
+  return {id: 'ref-contest-triz-kids-2025', name: '比賽簡章：2025 萃思盃（TRIZ）兒童創意競賽', template: 'design', modules: ['contest'], m: {contest: d}, createdAt: EX_T0, updatedAt: EX_T0, example: true, locked: true, refGroup: '比賽簡章'};
+}
 function buildPaperRef() {
   const p = buildExample();
   return Object.assign(p, {id: 'ref-paper-shoe', name: '參考：穩步復健鞋（論文案例）', createdAt: EX_T0, updatedAt: EX_T0, locked: true});
 }
-const REF_BUILDERS = [buildPaperRef, buildNineExample, buildNineCollabExample, buildCdpExample, buildIsqMotoV1, buildIsqMotoV2, buildIsqMotoFinal, buildIsqShoe, buildIsqTreadmill];
+const REF_BUILDERS = [buildContestRef, buildPaperRef, buildNineExample, buildNineCollabExample, buildCdpExample, buildIsqMotoV1, buildIsqMotoV2, buildIsqMotoFinal, buildIsqShoe, buildIsqTreadmill];
 function seedRefs() {
   // 上一版自動加入、未被修改過的九宮格範例，改由鎖定的參考原版取代
   OLD_EX_IDS.forEach(id => { const o = getProj(id); if (o && !o.deleted && o.updatedAt === EX_T0) { o.deleted = true; dirty.add(id); } });
@@ -2269,6 +2414,10 @@ function migrate() {
       const ideaMods = ['why', 'chain', 'empathy', 'grid', 'nine', 'screen25', 'cdp', 'swot', 'scan', 'cluster', 'tem'];
       if (!p.modules.includes('pool') && (projKind(p) === 'idea' || p.modules.some(k => ideaMods.includes(k)))) { p.modules = ALL_KEYS.filter(k => k === 'pool' || p.modules.includes(k)); touch(p.id); }
     }
+    if (!p._v18 && !p.locked) {
+      p._v18 = true;
+      if (projKind(p) === 'design' && !p.modules.includes('express')) { p.modules = ALL_KEYS.filter(k => ['express', 'contest'].includes(k) || p.modules.includes(k)); touch(p.id); }
+    }
     if (!p._v17 && !p.locked) {
       p._v17 = true;
       if (projKind(p) === 'idea' && p.modules.includes('pool') && !p.modules.includes('scan')) { p.modules = ALL_KEYS.filter(k => k === 'scan' || p.modules.includes(k)); touch(p.id); }
@@ -2515,7 +2664,7 @@ function newProjectDlg(kind) {
   openDlg('新增' + KIND_LABEL[kind], h('div', null, h('label', {class: 'f'}, h('span', null, kind === 'idea' ? '題材名稱' : '設計主題'), name), h('p', {class: 'muted', style: 'margin:12px 0 4px'}, '選擇模板（之後可在「模組設定」增減）'), tplBox), () => {
     if (!name.value.trim()) { name.focus(); return false; }
     const tpl = tplBox.querySelector('input:checked').value;
-    const p = {id: rid(), name: name.value.trim(), template: tpl, kind, modules: ALL_KEYS.filter(k => TEMPLATES[tpl].keys.includes(k)), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true};
+    const p = {id: rid(), name: name.value.trim(), template: tpl, kind, modules: ALL_KEYS.filter(k => TEMPLATES[tpl].keys.includes(k)), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true};
     db.projects.push(p); touch(p.id); openProject(p.id);
   }, '建立');
   setTimeout(() => name.focus(), 50);
