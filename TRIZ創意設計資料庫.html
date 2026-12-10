@@ -397,6 +397,12 @@ const POOL_SOURCES = {
     ...(d.name ? [PI(d.name, '點子', '九宮格系統分析／品名＋slogan', d.scene || '')] : [])]},
   screen25: {label: '九宮格思考輔助', fn: d => [...splitLines(d.chance).map(x => PI(x, '點子', '九宮格思考輔助／改良創新機會')), ...splitLines(d.potential).map(x => PI(x, '點子', '九宮格思考輔助／解答應用潛力'))]},
   cdp: {label: '概念設計階段', fn: d => (d.mdr || []).filter(r => String(r.ideal || '').trim()).map(r => PI(r.ideal, '點子', '概念設計階段／理想系統', [r.who, r.what, r.when, r.where, r.obj].filter(Boolean).join('、')))},
+  tem: {label: '技術功效矩陣', fn: d => {
+    const techs = (d.techs || []).filter(x => x.name), effs = (d.effects || []).filter(x => x.name), cells = d.cells || {};
+    const filled = Object.values(cells).some(v => String(v ?? '').trim() !== '');
+    const blanks = filled ? techs.flatMap(t => effs.filter(e => String(cells[t._id + '|' + e._id] ?? '').trim() === '' || +cells[t._id + '|' + e._id] === 0)
+      .map(e => PI(`以「${t.name}」達成「${e.name}」`, '問題機會', '技術功效矩陣／技術空白點', t.ipc ? 'IPC ' + t.ipc : ''))) : [];
+    return [...splitLines(d.insight).map(x => PI(x, '點子', '技術功效矩陣／研發方向觀察')), ...blanks]; }},
   swot: {label: 'SWOT', fn: d => [['so', 'SO 策略'], ['wo', 'WO 策略'], ['st', 'ST 策略'], ['wt', 'WT 策略']].flatMap(([k, l]) => splitLines(d[k]).map(x => PI(x, '點子', 'SWOT／' + l)))},
   insight: {label: '思路紀錄', fn: d => (d.items || []).flatMap(it => splitLines(it.extend).map(x => PI(x, '問題機會', '思路紀錄／延伸：' + (it.title || ''))))}
 };
@@ -481,7 +487,7 @@ function selPull(p, entries) {
 const poolPicked = x => ((x.m.pool || {}).items || []).filter(it => ['候選', '選定'].includes(it.status)).map(it => ({p: x, it}));
 function chooseTopic(p, c) {
   const src = getProj(c.poolProj) || p;
-  const copyKeys = ['why', 'chain', 'empathy'].filter(k => hasContent(src.m[k]));
+  const copyKeys = ['why', 'chain', 'empathy', 'ipc', 'tem'].filter(k => hasContent(src.m[k]));
   const name = c.text.length > 30 ? c.text.slice(0, 30) + '…' : c.text;
   const np = {id: rid(), name, template: 'trizDesign', kind: 'design', modules: ALL_KEYS.filter(k => DESIGN_KEYS.includes(k) || copyKeys.includes(k)), m: {}, createdAt: now(), updatedAt: now(),
     _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true};
@@ -1343,20 +1349,20 @@ const MODULES = [
      {type: 'fields', fields: [{k: 'note', label: '結論', type: 'textarea', rows: 3, wide: true}]}]},
 
   /* ---------- 專利分析 ---------- */
-  {key: 'ipc', group: '市場與專利', title: 'IPC 技術道路圖',
+  {key: 'ipc', group: '機會掃描', title: 'IPC 技術道路圖',
    desc: '從部到次目五階找出產品所屬專利分類，再列出所有相關技術特徵，避免檢索遺漏。',
    sections: [
      {type: 'fields', fields: [
        {k: 'section', label: '部 Section'}, {k: 'cls', label: '大類 Class'}, {k: 'sub', label: '次類 Subclass'},
        {k: 'main', label: '主目 Main Group'}, {k: 'group', label: '次目 Group'}, {k: 'date', label: '檢索日期'}]},
      {type: 'table', k: 'features', label: '相關技術特徵', cols: [{k: 'code', label: 'IPC 分類號'}, {k: 'desc', label: '說明', type: 'textarea'}]}]},
-  {key: 'tem', group: '市場與專利', title: '技術功效矩陣',
-   desc: '技術列 × 功效欄，填入專利件數。空白格是技術空白點，件數多的是技術熱點。',
+  {key: 'tem', group: '機會掃描', title: '技術功效矩陣',
+   desc: '機會辨識的工具之一：技術列 × 功效欄，填入專利件數。空白格是還沒有人用這種技術達成這個功效的「技術空白點」，可以當作設計主題的方向；件數多的是技術熱點，競爭激烈。空白點與觀察可以送進點子池。',
    sections: [
      {type: 'table', k: 'techs', label: '技術（列）', rerender: true, pull: ['temFromIpc'], cols: [{k: 'name', label: '技術特徵'}, {k: 'ipc', label: 'IPC'}]},
      {type: 'table', k: 'effects', label: '功效（欄）', rerender: true, cols: [{k: 'name', label: '功效'}]},
      gridSection({title: '矩陣（專利件數）', rowsKey: 'techs', colsKey: 'effects', cellsKey: 'cells', rowLabel: 'name', colLabel: 'name', mode: 'number', corner: '技術＼功效'}),
-     {type: 'fields', fields: [{k: 'insight', label: '空白點與研發方向觀察', type: 'textarea', rows: 3, wide: true}]}]},
+     {type: 'fields', pull: ['pool_tem'], fields: [{k: 'insight', label: '空白點與研發方向觀察（一行一個方向）', type: 'textarea', rows: 3, wide: true}]}]},
   {key: 'patent', group: '市場與專利', title: '專利檢索紀錄',
    desc: '與設計相關的專利逐筆記錄，寫下可參考處與缺點，供迴避與改良。',
    sections: [{type: 'cards', k: 'items', label: '專利', titleKey: 'title', fields: [
@@ -1600,10 +1606,10 @@ function gridLabel(data, i) { return (data.labels && data.labels[i] != null) ? d
 const MOD = Object.fromEntries(MODULES.map(m => [m.key, m]));
 const ALL_KEYS = GROUPS.flatMap(g => MODULES.filter(m => m.group === g).map(m => m.key));
 const PAPER_ORIG_KEYS = ['opp', 'empathy', 'grid', 'isq', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'media'];
-const DESIGN_KEYS = ['opp', 'isq', 'isq2', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'insight', 'media'];
+const DESIGN_KEYS = ['opp', 'isq', 'isq2', 'cluster', 'competitor', 'standard', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'insight', 'media'];
 const TEMPLATES = {
   /* 發想專案：一個題材一個，目的是產生點子 */
-  idea: {kind: 'idea', name: '發想專案（全部發想工具）', keys: ['why', 'chain', 'empathy', 'grid', 'nine', 'screen25', 'cdp', 'swot', 'pool', 'select', 'insight', 'media']},
+  idea: {kind: 'idea', name: '發想專案（全部發想工具）', keys: ['why', 'chain', 'empathy', 'grid', 'nine', 'screen25', 'cdp', 'swot', 'ipc', 'tem', 'pool', 'select', 'insight', 'media']},
   front: {kind: 'idea', name: '前置思考（問題本質＋源頭地圖）', keys: ['why', 'chain', 'pool', 'select', 'insight', 'media']},
   chainT: {kind: 'idea', name: '問題源頭地圖', keys: ['chain', 'pool', 'select', 'insight', 'media']},
   why: {kind: 'idea', name: '問題本質釐清', keys: ['why', 'pool', 'select', 'insight', 'media']},
@@ -2247,7 +2253,7 @@ function migrate() {
     }
     if (!p._v15 && !p.locked) {
       p._v15 = true;
-      const ideaMods = ['why', 'chain', 'empathy', 'grid', 'nine', 'screen25', 'cdp', 'swot'];
+      const ideaMods = ['why', 'chain', 'empathy', 'grid', 'nine', 'screen25', 'cdp', 'swot', 'tem'];
       if (!p.modules.includes('pool') && (projKind(p) === 'idea' || p.modules.some(k => ideaMods.includes(k)))) { p.modules = ALL_KEYS.filter(k => k === 'pool' || p.modules.includes(k)); touch(p.id); }
     }
     if (!p._v16 && !p.locked) {
