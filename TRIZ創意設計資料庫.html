@@ -296,9 +296,83 @@ const THINK_METHODS = [
   ['檢查判斷規則', '系統自動算出來的結論合理嗎？有沒有例外？', '看到自動評分、分區、標籤時', '價值分區用平均切，便宜元件永遠被說「提高功能」，其實該刪除'],
   ['安全與共用', '誰看得到？誰能改？兩個人同時改會怎樣？資料錯了怎麼更正？', '資料上雲端、多人使用時', '金鑰寫在檔案裡、同步整份覆蓋'],
   ['不編造', '這個數字或資料是真的查到的嗎？查不到就留白，寫下去哪裡查、怎麼查', '填市場、專利、統計數字時', '專利件數留白並附檢索式'],
+  ['問題源頭地圖', '問題從哪裡開始、經過哪些階段才造成傷害？每一段有哪些現有方法？哪一段還沒有人處理？', '還沒決定要改善哪個產品；或想跳出現有產品找新方向時', '滅蚊燈只處理「成蚊」；往前有清積水、捕幼蟲，往後有防蚊液、紗窗、止癢'],
   ['重新定義題目', '問完以上問題後，原本的題目還對嗎？要怎麼改寫才是真正的問題？', '分析告一段落時', '「量完自動上傳」改為「及早發現並追蹤有風險的長輩，且不增加志工負擔」']
 ];
 function thinkMethods() { return THINK_METHODS.map(x => x[0]).concat((db.thinkMethods || []).map(x => x.name).filter(Boolean)); }
+
+/* ================= 問題源頭地圖 ================= */
+const CHAIN_STRATS = ['消除源頭', '阻斷必要條件', '偵測與預警', '避開與隔離', '直接消滅或處理', '減輕傷害', '事後補救', '轉害為利'];
+const CHAIN_GENERIC = [['源頭', '問題從哪裡開始'], ['形成或成長', '問題慢慢長大的過程'], ['接近或擴散', '問題靠近人或擴散開來'], ['接觸或發生', '問題真正碰到人'], ['直接傷害', '造成的立即傷害'], ['後果與擴大', '更長期或更嚴重的後果']];
+function ensureMod(p, k) { if (!p.modules.includes(k)) p.modules = ALL_KEYS.filter(x => x === k || p.modules.includes(x)); p.m[k] = p.m[k] || {}; return p.m[k]; }
+const chainMoves = (p, picks) => (pm(p, 'chain').moves || []).filter(mv => picks.includes(mv.pick));
+function chainToWhy(p) {
+  const w = ensureMod(p, 'why'); w.alts = w.alts || [];
+  const have = new Set(w.alts.map(a => String(a.name || '').trim()));
+  let n = 0;
+  chainMoves(p, ['候選', '選定']).forEach(mv => {
+    const name = String(mv.idea || mv.existing || '').trim(); if (!name || have.has(name)) return; have.add(name);
+    w.alts.push(R({name, layer: [mv.stage, mv.strategy].filter(Boolean).join('／'), how: mv.how || '', pros: '', cons: mv.gap || '', cost: '', fit: mv.pick === '選定' ? '高' : ''})); n++;
+  });
+  return n;
+}
+function chainToSolutions(p) {
+  const so = ensureMod(p, 'solutions'); so.items = so.items || [];
+  const have = new Set(so.items.map(x => String(x.desc || '').trim()));
+  let n = 0;
+  chainMoves(p, ['選定']).forEach(mv => {
+    const idea = String(mv.idea || '').trim(); if (!idea) return;
+    const desc = idea + (mv.how ? '（原理：' + mv.how + '）' : '');
+    if (have.has(desc)) return; have.add(desc);
+    so.items.push(R({name: shortName(idea), principle: mv.principle || '', img: '', desc})); n++;
+  });
+  return n;
+}
+function chainToInsight(p) {
+  const c = pm(p, 'chain'), ins = ensureMod(p, 'insight'); ins.items = ins.items || [];
+  const title = '源頭地圖：' + (c.chosen || c.problem || '（未命名）');
+  if (ins.items.some(x => x.title === title)) return 0;
+  const blanks = chainBlanks(c);
+  ins.items.push(R({title, date: new Date().toLocaleDateString('zh-TW'), status: '待驗證', method: '問題源頭地圖',
+    trigger: c.mode ? c.mode + (c.product ? '：' + c.product : '') : '', before: c.productDoes || '',
+    question: '問題從哪裡開始？每一段可以怎麼介入？哪一段還沒有人處理？',
+    finding: `問題鏈共 ${(c.stages || []).length} 段、介入方法 ${(c.moves || []).length} 個；空白點 ${blanks.length} 處` + (blanks.length ? '，例如：' + blanks.slice(0, 5).join('、') : ''),
+    decision: [c.chosen, c.reason].filter(Boolean).join('：'), extend: blanks.slice(0, 8).join('\n')}));
+  return 1;
+}
+function chainBlanks(c) {
+  const out = [];
+  (c.stages || []).filter(st => st.stage).forEach(st => CHAIN_STRATS.forEach(sg => {
+    if (!(c.moves || []).some(mv => mv.stage === st.stage && mv.strategy === sg)) out.push(st.stage + '×' + sg);
+  }));
+  return out;
+}
+function chainSpawnProject(p) {
+  const c = pm(p, 'chain');
+  const name = String(c.concept || c.chosen || '').trim();
+  if (!name) { alert('請先在「E. 選定方向」填寫選定的方向或產品概念。'); return; }
+  const np = {id: rid(), name: name.length > 30 ? name.slice(0, 30) + '…' : name, template: 'full', modules: ALL_KEYS.slice(), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true};
+  np.m.chain = JSON.parse(JSON.stringify(c));
+  np.m.why = {original: c.chosen || '', func: c.problem || '', reframed: c.concept || ''};
+  np.m.opp = {idea: c.concept || c.chosen || '', target: c.who || '', background: [c.problem, c.reason].filter(Boolean).join('\n'), scope: c.market || ''};
+  chainToSolutions(np); chainToInsight(np);
+  np.m.insight.items.push(R({title: '本專案由「' + p.name + '」的問題源頭地圖產生', date: new Date().toLocaleDateString('zh-TW'), status: '已採用', method: '問題源頭地圖', finding: c.reason || '', decision: '以「' + name + '」為設計題目，接著做九宮格、ISQ、功能分析與矛盾解題'}));
+  db.projects.push(np); touch(np.id);
+  if (confirm(`已建立新專案「${np.name}」，並帶入源頭地圖、選定的點子與思路紀錄。要現在打開嗎？`)) openProject(np.id); else render();
+}
+function chainMatrix(c) {
+  const stages = (c.stages || []).filter(st => st.stage);
+  if (!stages.length) return h('p', {class: 'muted'}, '請先在 B 填問題鏈的階段。');
+  const t = h('table', {class: 't nine'}, h('tr', null, h('th', {class: 'rh'}, '階段＼策略'), CHAIN_STRATS.map(sg => h('th', null, sg))));
+  stages.forEach(st => t.append(h('tr', null, h('th', {class: 'rh'}, st.stage), CHAIN_STRATS.map(sg => {
+    const list = (c.moves || []).filter(mv => mv.stage === st.stage && mv.strategy === sg);
+    if (!list.length) return h('td', {style: 'background:#fff7e6;color:#b45309;font-size:12px'}, '空白');
+    return h('td', {style: 'font-size:13px'}, list.map(mv => h('div', {style: 'margin-bottom:4px'},
+      mv.existing ? h('div', {class: 'muted'}, mv.existing) : null,
+      mv.idea ? h('div', null, h('span', {class: 'tag' + (mv.pick === '選定' ? '' : ' warn')}, mv.pick || '點子'), mv.idea) : null)));
+  }))));
+  return h('div', {class: 'tbl-wrap'}, t);
+}
 
 /* ================= 前後模組帶入 ================= */
 const pm = (p, k) => (p.m || {})[k] || {};
@@ -340,6 +414,12 @@ const PULLS = {
     (pm(p, 'solutions').items || []).forEach(x => { const t = String(x.name || '').trim(); if (!t || have.has(t)) return; have.add(t); data.rows.push(R({source: '解決方案解答', item: t, point: x.desc || ''})); n++; });
     return n;
   }},
+  chainGeneric: {label: '帶入通用的六個階段', run: data => data.stages.length ? 0 : CHAIN_GENERIC.map(([stage, what]) => data.stages.push(R({stage, what, need: '', weak: ''}))).length},
+  chainToWhy: {label: '送到「問題本質釐清」的替代方案（候選＋選定）', run: (data, p) => chainToWhy(p)},
+  chainToSolutions: {label: '送到本專案「概念觸發解」（選定的新點子）', run: (data, p) => chainToSolutions(p)},
+  chainToInsight: {label: '寫一則「思路紀錄」', run: (data, p) => chainToInsight(p)},
+  whyAltsFromChain: {label: '從問題源頭地圖帶入（候選＋選定）', run: (data, p) => chainToWhy(p)},
+  solutionsFromChain: {label: '從問題源頭地圖帶入（選定）', run: (data, p) => chainToSolutions(p)},
   blueprintPains: {label: '把痛點送到因果鏈（初始缺點）', run: (data, p) => {
     p.m.cca = p.m.cca || {}; p.m.cca.nodes = p.m.cca.nodes || [];
     if (!p.modules.includes('cca')) p.modules = ALL_KEYS.filter(k => k === 'cca' || p.modules.includes(k));
@@ -715,8 +795,8 @@ const MODULES = [
       fields: [
        {k: 'func', label: '真正需要的功能（動詞＋受詞，不寫裝置名稱）', wide: true, ex: '「掌握長輩的心血管風險」，而不是「量血壓」'},
        {k: 'ifr', label: '最理想的結果（不考慮技術與成本）', type: 'textarea', wide: true}]},
-     {type: 'table', k: 'alts', label: 'F. 只有這個方式嗎？（其他達成方式）',
-      hint: '對照目的階梯的每一層，列出不同做法，包含「不做原本那件事」的方案。',
+     {type: 'table', k: 'alts', label: 'F. 只有這個方式嗎？（其他達成方式）', pull: ['whyAltsFromChain'],
+      hint: '對照目的階梯的每一層，列出不同做法，包含「不做原本那件事」的方案。也可以先用「問題源頭地圖」沿著問題發生的過程找方法，再帶進來。',
       cols: [{k: 'name', label: '方案', type: 'textarea'}, {k: 'layer', label: '對應目的層'}, {k: 'how', label: '怎麼做', type: 'textarea'}, {k: 'pros', label: '優點', type: 'textarea'}, {k: 'cons', label: '缺點／限制', type: 'textarea'},
         {k: 'cost', label: '成本', type: 'select', options: ['低', '中', '高']}, {k: 'fit', label: '可行性', type: 'select', options: ['高', '中', '低']}]},
      {type: 'fields', label: 'G. 結論：題目要不要調整？',
@@ -727,6 +807,55 @@ const MODULES = [
        {k: 'add', label: '要加進來的其他方案', type: 'textarea'},
        {k: 'next', label: '接下來要套用哪些模組、各自要回答什麼', type: 'textarea', rows: 4, wide: true}]}]},
 
+  {key: 'chain', group: '前置思考', title: '問題源頭地圖',
+   desc: '順著問題發生的過程，從源頭一路到後果，找出每一段可以介入的方法。可以從現有產品出發（例如滅蚊燈只處理「成蚊」），也可以直接從問題出發。地圖上的空白處就是新產品的機會；選定的方向可以送到其他模組，或直接開成新的設計專案。',
+   sections: [
+     {type: 'fields', label: 'A. 起點',
+      fields: [
+       {k: 'mode', label: '從哪裡開始想', type: 'select', options: ['從現有產品出發', '從問題出發']},
+       {k: 'product', label: '現有產品（從產品出發時填）', ex: '滅蚊燈'},
+       {k: 'productDoes', label: '這個產品在問題鏈的哪一段、做什麼', type: 'textarea', wide: true, ex: '在「成蚊」階段把蚊子吸進去或電死'},
+       {k: 'problem', label: '真正要解決的問題（可從「問題本質釐清」的目的階梯上層帶來）', type: 'textarea', wide: true, ex: '不想被蚊子叮、不想得到蚊子傳的病'},
+       {k: 'who', label: '誰受影響、在哪裡、什麼時候', type: 'textarea', wide: true}]},
+     {type: 'table', k: 'stages', label: 'B. 問題鏈：從源頭到後果', pull: ['chainGeneric'],
+      hint: '依發生的先後順序，一列一個階段。「必要條件」是少了它問題就不會發生的東西，往往就是最好的介入點；「弱點與資源」是這個階段可以利用的特性。不知道怎麼分，可先帶入通用的六個階段再改寫。',
+      rerender: true,
+      rename: {k: 'stage', apply(data, a, b) { (data.moves || []).forEach(mv => { if (mv.stage === a) mv.stage = b; }); }},
+      cols: [{k: 'stage', label: '階段'}, {k: 'what', label: '這時發生什麼', type: 'textarea'}, {k: 'need', label: '必要條件（少了它就不會發生）', type: 'textarea'}, {k: 'weak', label: '弱點與可利用的資源', type: 'textarea'}]},
+     {type: 'table', k: 'moves', label: 'C. 每一段可以怎麼介入', rerender: true,
+      hint: '先把現在收集得到的方法（市售產品、公共措施、民間做法）都列出來，再寫它的不足與你的新點子。策略可從八種裡選：消除源頭、阻斷必要條件、偵測與預警、避開與隔離、直接消滅或處理、減輕傷害、事後補救、轉害為利。「選用」標為候選或選定的，可以送到其他模組。',
+      cols: [
+        {k: 'stage', label: '階段', type: 'select', options: d => (d.stages || []).map(x => x.stage).filter(Boolean)},
+        {k: 'strategy', label: '策略', type: 'select', options: CHAIN_STRATS},
+        {k: 'existing', label: '現有方法', type: 'textarea'}, {k: 'how', label: '原理', type: 'textarea'},
+        {k: 'gap', label: '現有方法的不足', type: 'textarea'}, {k: 'idea', label: '新點子', type: 'textarea'},
+        {k: 'principle', label: 'TRIZ 原則（編號）'},
+        {k: 'pick', label: '選用', type: 'select', options: ['候選', '選定', '不採用']}]},
+     {type: 'custom', label: 'D. 介入點地圖',
+      render(data, el, ctx) {
+        el.append(h('h3', null, 'D. 介入點地圖（階段 × 策略）'),
+          h('p', {class: 'hint'}, '依 C 自動排列。灰字是現有方法，標籤是新點子；淡黃色「空白」代表這個階段還沒有用這種策略處理，就是可以發想新產品的地方。'));
+        const box = h('div'); el.append(box);
+        ctx.computed.push(() => { box.innerHTML = ''; box.append(chainMatrix(data)); const b = chainBlanks(data); box.append(h('p', {class: 'hint', style: 'margin-top:6px'}, `空白點 ${b.length} 處。`)); });
+      },
+      rows: data => {
+        const stages = (data.stages || []).filter(st => st.stage);
+        return [['介入點地圖'], ['階段＼策略', ...CHAIN_STRATS], ...stages.map(st => [st.stage, ...CHAIN_STRATS.map(sg => (data.moves || []).filter(mv => mv.stage === st.stage && mv.strategy === sg).map(mv => [mv.existing, mv.idea && '★' + mv.idea].filter(Boolean).join('；')).join('\n') || '（空白）')])];
+      }},
+     {type: 'fields', label: 'E. 選定方向',
+      fields: [
+       {k: 'chosen', label: '選定的方向（哪一段、用什麼策略）', type: 'textarea', wide: true},
+       {k: 'reason', label: '為什麼選它（效果、成本、可行性、市場上還沒人做）', type: 'textarea', rows: 3, wide: true},
+       {k: 'concept', label: '產品概念一句話（會成為新專案的名稱）', wide: true},
+       {k: 'market', label: '市售定位（誰買、在哪買、價格帶、和現有產品差在哪）', type: 'textarea', wide: true}]},
+     {type: 'custom', label: 'F. 串聯到其他模組',
+      render(data, el, ctx) {
+        el.append(h('h3', null, 'F. 串聯到其他模組'),
+          h('p', {class: 'hint'}, '把地圖產生的點子帶到後面的模版繼續做，直到產出設計。已經帶過的項目不會重複。'),
+          pullBar(['chainToWhy', 'chainToSolutions', 'chainToInsight'], data, ctx),
+          h('div', {class: 'row noprint'}, h('button', {class: 'primary', onclick: () => { if (!ctx.p || ctx.p.locked) return; chainSpawnProject(ctx.p); }}, '以選定方向建立新設計專案')),
+          h('p', {class: 'hint', style: 'margin-top:8px'}, '新專案使用完整流程模板，會帶入：源頭地圖、產品概念（機會辨識）、選定的新點子（概念觸發解）與一則思路紀錄。'));
+      }, rows: () => []}]},
   {key: 'insight', group: '前置思考', title: '思路紀錄',
    desc: '把思考過程留下來：在什麼情況下、用了哪個思考方法、問了什麼問題、發現什麼、因此改變了什麼決定，以及還可以延伸到哪裡。每個專案都有；所有專案的紀錄可以在「工具庫 → 思考方法庫」依方法彙整查看。',
    sections: [{type: 'cards', k: 'items', label: '思路', titleKey: 'title', fields: [
@@ -1132,7 +1261,7 @@ const MODULES = [
      {k: 'ideas', label: '產生之點子（一行一個，可註明原則）', type: 'textarea', rows: 4, wide: true}]}]},
   {key: 'solutions', group: 'TRIZ 解題', title: '概念觸發解',
    desc: '把矛盾分析得到的點子整理成可畫成草圖的設計概念。',
-   sections: [{type: 'cards', k: 'items', label: '觸發解', titleKey: 'name', pull: ['solutionItems'], fields: [
+   sections: [{type: 'cards', k: 'items', label: '觸發解', titleKey: 'name', pull: ['solutionItems', 'solutionsFromChain'], fields: [
      {k: 'name', label: '觸發解名稱'}, {k: 'principle', label: '應用原則（編號）', hint: pHint('principle')},
      {k: 'img', label: '草圖／圖片連結', wide: true}, {k: 'desc', label: '設計說明', type: 'textarea', rows: 3, wide: true}]}]},
 
@@ -1250,13 +1379,15 @@ const TEMPLATES = {
   full: {name: '完整 TRIZ 流程（論文架構）', keys: ALL_KEYS},
   why: {name: '前置思考：問題本質釐清', keys: ['why', 'insight', 'media']},
   insight: {name: '思路紀錄', keys: ['insight']},
+  front: {name: '前置思考（整合版：問題本質＋源頭地圖）', keys: ['why', 'chain', 'insight', 'media']},
+  chainT: {name: '問題源頭地圖', keys: ['chain', 'insight', 'media']},
   quick: {name: '快速點子', keys: ['opp', 'empathy', 'grid', 'media', 'solutions']},
   isqT: {name: 'ISQ 創新情境問卷', keys: ['isq2', 'nine', 'media']},
   concept9: {name: '九宮格概念發想', keys: ['opp', 'empathy', 'nine', 'screen25', 'cdp', 'media']},
   market: {name: '市場與專利調查', keys: ['opp', 'empathy', 'grid', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'media']},
   triz: {name: 'TRIZ 解題', keys: ['isq', 'isq2', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal']},
   design: {name: '設計產出', keys: ['concept', 'solutions', 'color', 'bom', 'spec', 'appeal', 'ideal', 'media']},
-  service: {name: '服務／流程創新（精簡）', keys: ['why', 'opp', 'empathy', 'isq2', 'nine', 'blueprint', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'datamap', 'privacy', 'ideal', 'conclusion', 'media']}
+  service: {name: '服務／流程創新（精簡）', keys: ['why', 'chain', 'opp', 'empathy', 'isq2', 'nine', 'blueprint', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'datamap', 'privacy', 'ideal', 'conclusion', 'media']}
 };
 
 /* ================= 範例專案：穩步復健鞋 ================= */
@@ -1879,6 +2010,10 @@ function migrate() {
       p.modules = ALL_KEYS.filter(k => k === 'isq2' || p.modules.includes(k));
       touch(p.id);
     }
+    if (['full', 'service'].includes(p.template) && !p._v14 && !p.locked) {
+      p._v14 = true;
+      if (!p.modules.includes('chain')) { p.modules = ALL_KEYS.filter(k => k === 'chain' || p.modules.includes(k)); touch(p.id); }
+    }
     if (!p._v13 && !p.locked) {
       p._v13 = true;
       if (!p.modules.includes('insight')) { p.modules = ALL_KEYS.filter(k => k === 'insight' || p.modules.includes(k)); touch(p.id); }
@@ -2225,7 +2360,7 @@ function refTable(head, rows) {
 function renderLib() {
   main.append(h('h1', null, 'TRIZ 工具庫'), h('p', {class: 'desc'}, '解題時隨手查的參考表，整理自論文第二章、九宮格與 ISQ 課程講義。'));
   main.append(h('div', {class: 'sec'}, h('h3', null, 'TRIZ 創新設計流程（論文架構）'),
-    h('ol', null, ['問題本質釐清：為什麼要做、要解決什麼、現有方法的原理、還有哪些方式（過程中的想法隨時記在「思路紀錄」）', '九宮格系統分析：從超系統、系統、子系統的過去、現在、未來找問題', 'ISQ 創新問題情境分析：把困擾整理成問題', '功能分析：元件、互動、功能模型，找出不利因素與價值策略', '因果鏈分析：一路追問為什麼，找到根源與關鍵問題', '矛盾分析：技術矛盾查矩陣、物理矛盾用分離原則', '四十發明原則：產生觸發解', '概念設計與理想性評估'].map(x => h('li', null, x)))));
+    h('ol', null, ['問題本質釐清：往上問為什麼，找出真正的目的與要解決的問題', '問題源頭地圖：順著問題從源頭到後果，找出每一段的介入方法與空白點，選定方向（過程中的想法隨時記在「思路紀錄」）', '九宮格系統分析：從超系統、系統、子系統的過去、現在、未來找問題', 'ISQ 創新問題情境分析：把困擾整理成問題', '功能分析：元件、互動、功能模型，找出不利因素與價值策略', '因果鏈分析：一路追問為什麼，找到根源與關鍵問題', '矛盾分析：技術矛盾查矩陣、物理矛盾用分離原則', '四十發明原則：產生觸發解', '概念設計與理想性評估'].map(x => h('li', null, x)))));
   main.append(h('div', {class: 'sec'}, h('h3', null, '問題模型與對應工具'),
     refTable(['問題模型', '對應工具', '解方案模型'], [['技術矛盾', '矛盾矩陣', '40 發明原則'], ['物理矛盾', '分離原理', '40 發明原則'], ['物場模型', '76 標準解', '76 標準解'], ['功能', '功能模型', '科學效應資料庫／功能導向搜尋'], ['演化趨勢', '演化趨勢階段變化', '下一個演化階段']])));
   main.append(h('div', {class: 'sec'}, h('h3', null, '物理矛盾對應之發明原則'),
