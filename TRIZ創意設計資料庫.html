@@ -284,6 +284,7 @@ table.rt td.num{color:#8a959e;width:1%;white-space:nowrap}
 <dialog id="dlg"></dialog>
 
 <script src="科學效應庫.js"></script>
+<script src="40發明原理資料庫.js"></script>
 <script>
 "use strict";
 /* ================= 基本工具 ================= */
@@ -3367,8 +3368,9 @@ function renderKb() {
   const tab = (v, l) => h('button', {class: st.tab === v ? 'on' : '', onclick: () => set({tab: v})}, l);
   const effCount = (window.KB_EFFECTS && window.KB_EFFECTS.items) ? window.KB_EFFECTS.items.length : 138;
   main.append(h('div', {class: 'toolbar'}, h('div', {class: 'tabs'},
-    tab('mech', `機構圖鑑（${I.length}）`), tab('effects', `科學效應庫（${effCount}）`), tab('words', '機構小辭典'), tab('mine', `我的參考資料（${kb.items.length}）`))));
+    tab('mech', `機構圖鑑（${I.length}）`), tab('effects', `科學效應庫（${effCount}）`), tab('p40', '40 發明原理（40）'), tab('words', '機構小辭典'), tab('mine', `我的參考資料（${kb.items.length}）`))));
   if (st.tab === 'effects') return kbEffects();
+  if (st.tab === 'p40') return kbPrinciples40();
   if (st.tab === 'words') return kbWords();
   if (st.tab === 'mine') return kbMine();
 
@@ -3585,6 +3587,166 @@ function applyEffectToProject(zhName, enName, principle, apps) {
   } else {
     copyText(text);
     alert(`已將「${zhName}」複製到剪貼簿！`);
+  }
+}
+
+function kbPrinciples40() {
+  const box = h('div', {class: 'sec'});
+  main.append(box);
+  renderPrinciples40Kb(box);
+}
+
+/* === 40 發明原理完整圖鑑與專案串聯模組 === */
+function renderPrinciples40Kb(container) {
+  const listData = window.KB_PRINCIPLES_40 || [];
+  if (!listData.length) {
+    container.innerHTML = `<div style="padding:24px;color:#b91c1c;background:#fef2f2;border-radius:8px;">
+      找不到 <b>40發明原理資料庫.js</b>，請確認該檔案已放在與本網頁相同的資料夾中，並重新整理頁面。
+    </div>`;
+    return;
+  }
+
+  const cats = ['全部', '結構與空間', '時間與動態', '系統整合', '場與力學', '材料與物理狀態'];
+  let activeCat = '全部';
+  let keyword = '';
+  let showEn = true;
+
+  container.innerHTML = `
+    <div style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+      <div id="p40-cat-bar" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <label style="font-size:13px;color:#475569;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+          <input id="p40-show-en" type="checkbox" checked style="width:auto;"> 顯示英文原典案例
+        </label>
+        <input id="p40-search" type="text" placeholder="搜尋編號 (1-40)、原理名稱、細則或生活/工程範例..." 
+          style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;min-width:290px;max-width:100%;font-size:14px;">
+      </div>
+    </div>
+    <div id="p40-desc" style="font-size:13px;color:#475569;margin-bottom:14px;padding:8px 12px;background:#f8fafc;border-left:3px solid #0f766e;border-radius:4px;"></div>
+    <div id="p40-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;"></div>
+  `;
+
+  const catBar = container.querySelector('#p40-cat-bar');
+  const descEl = container.querySelector('#p40-desc');
+  const listEl = container.querySelector('#p40-list');
+  const searchInput = container.querySelector('#p40-search');
+  const enCheckbox = container.querySelector('#p40-show-en');
+
+  function drawCats() {
+    catBar.innerHTML = cats.map(c => {
+      const cnt = c === '全部' ? listData.length : listData.filter(x => x.cat === c).length;
+      const isAct = activeCat === c;
+      return `<button data-c="${c}" style="padding:5px 12px;border-radius:16px;border:1px solid #0f766e;cursor:pointer;font-size:13px;background:${isAct?'#0f766e':'#fff'};color:${isAct?'#fff':'#0f766e'};">${c} (${cnt})</button>`;
+    }).join('');
+    catBar.querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => {
+        activeCat = btn.dataset.c;
+        drawCats();
+        drawItems();
+      };
+    });
+  }
+
+  function drawItems() {
+    const kw = keyword.trim().toLowerCase();
+    const filtered = listData.filter(it => {
+      if (activeCat !== '全部' && it.cat !== activeCat) return false;
+      if (!kw) return true;
+      const numStr = String(it.no).padStart(2, '0') + ' ' + it.no + ' #' + it.no;
+      const hay = `${numStr} ${it.zh} ${it.aliases.join(' ')} ${it.en} ${it.cat} ${it.subPrinciples.join(' ')} ${it.examplesZh.join(' ')} ${it.examplesEn.join(' ')}`.toLowerCase();
+      return hay.includes(kw);
+    });
+
+    descEl.textContent = `整合多本 TRIZ 經典教材與專利圖解案例（保留完整中英文定義、細分準則與生活／工程應用實例），目前顯示 ${filtered.length} / ${listData.length} 條原理。點擊「+ 用到專案」可直接帶入專案。`;
+
+    if (!filtered.length) {
+      listEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:32px;color:#64748b;">找不到符合「${keyword}」的發明原理。</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(it => {
+      const noPad = String(it.no).padStart(2, '0');
+      const subHtml = it.subPrinciples.map((s, idx) => `<li style="margin:3px 0;"><b>${String.fromCharCode(97 + idx)}.</b> ${s}</li>`).join('');
+      const exZhHtml = it.examplesZh.map(ex => `<li style="margin:4px 0;">${ex}</li>`).join('');
+      const exEnHtml = (showEn && it.examplesEn && it.examplesEn.length)
+        ? `<div style="margin-top:8px;padding:7px 9px;background:#f1f5f9;border-radius:6px;font-size:12px;color:#475569;font-family:sans-serif;">
+            <div style="font-weight:600;color:#334155;margin-bottom:3px;">英文原典圖解案例：</div>
+            <ul style="margin:0;padding-left:16px;">${it.examplesEn.map(e => `<li style="margin:2px 0;">${e}</li>`).join('')}</ul>
+           </div>`
+        : '';
+
+      return `
+        <div style="border:1px solid #e2e8f0;border-radius:8px;padding:15px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;border-bottom:1px solid #f1f5f9;padding-bottom:8px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span style="background:#0f766e;color:#fff;font-weight:700;font-size:13px;padding:2px 8px;border-radius:6px;">#${noPad}</span>
+                  <span style="font-weight:700;font-size:16px;color:#0f172a;">${it.zh}</span>
+                </div>
+                <div style="font-size:12px;color:#64748b;margin-top:3px;font-family:sans-serif;">${it.en}｜別稱：${it.aliases.join('、')}</div>
+              </div>
+              <span style="background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:12px;font-size:11px;white-space:nowrap;">${it.cat}</span>
+            </div>
+            <div style="margin:8px 0;">
+              <div style="font-size:12.5px;font-weight:700;color:#0f766e;margin-bottom:4px;">【原理細則】</div>
+              <ul style="margin:0;padding-left:18px;font-size:13.5px;color:#1e293b;line-height:1.5;">${subHtml}</ul>
+            </div>
+            <div style="margin-top:8px;padding:8px 10px;background:#f8fafc;border-radius:6px;border-left:3px solid #99f6e4;">
+              <div style="font-size:12.5px;font-weight:700;color:#334155;margin-bottom:4px;">【應用與生活範例】</div>
+              <ul style="margin:0;padding-left:16px;font-size:13px;color:#334155;line-height:1.5;">${exZhHtml}</ul>
+            </div>
+            ${exEnHtml}
+          </div>
+          <div style="display:flex;justify-content:flex-end;align-items:center;padding-top:10px;margin-top:10px;border-top:1px dashed #e2e8f0;">
+            <button data-no="${it.no}" class="p40-apply-btn"
+              style="background:#0f766e;color:#fff;border:none;padding:5px 11px;border-radius:6px;font-size:12.5px;cursor:pointer;white-space:nowrap;">
+              + 用到專案
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('.p40-apply-btn').forEach(btn => {
+      btn.onclick = () => {
+        const no = parseInt(btn.dataset.no, 10);
+        const item = listData.find(x => x.no === no);
+        if (item) applyPrinciple40ToProject(item);
+      };
+    });
+  }
+
+  searchInput.oninput = (e) => {
+    keyword = e.target.value;
+    drawItems();
+  };
+  enCheckbox.onchange = (e) => {
+    showEn = e.target.checked;
+    drawItems();
+  };
+
+  drawCats();
+  drawItems();
+}
+
+function applyPrinciple40ToProject(it) {
+  const noPad = String(it.no).padStart(2, '0');
+  const title = `發明原理 #${noPad} ${it.zh}`;
+  const detail = `【英文】${it.en}\n【原理細則】\n` + it.subPrinciples.map((s, i) => `${String.fromCharCode(97 + i)}. ${s}`).join('\n')
+    + `\n【代表範例】\n` + it.examplesZh.map(e => `・${e}`).join('\n');
+  if (typeof kbSendDlg === 'function' && liveProjects().filter(p => !p.locked).length) {
+    kbSendDlg(title, '', detail);
+    return;
+  }
+  const text = `${title}\n${detail}\n`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      alert(`已將「${title}」複製到剪貼簿，可直接貼入任何專案欄位！`);
+    });
+  } else {
+    copyText(text);
+    alert(`已將「${title}」複製到剪貼簿！`);
   }
 }
 
