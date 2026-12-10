@@ -325,7 +325,8 @@ const THINK_METHODS = [
   ['安全與共用', '誰看得到？誰能改？兩個人同時改會怎樣？資料錯了怎麼更正？', '資料上雲端、多人使用時', '金鑰寫在檔案裡、同步整份覆蓋'],
   ['不編造', '這個數字或資料是真的查到的嗎？查不到就留白，寫下去哪裡查、怎麼查', '填市場、專利、統計數字時', '專利件數留白並附檢索式'],
   ['問題源頭地圖', '問題從哪裡開始、經過哪些階段才造成傷害？每一段有哪些現有方法？哪一段還沒有人處理？', '還沒決定要改善哪個產品；或想跳出現有產品找新方向時', '滅蚊燈只處理「成蚊」；往前有清積水、捕幼蟲，往後有防蚊液、紗窗、止癢'],
-  ['重新定義題目', '問完以上問題後，原本的題目還對嗎？要怎麼改寫才是真正的問題？', '分析告一段落時', '「量完自動上傳」改為「及早發現並追蹤有風險的長輩，且不增加志工負擔」']
+  ['重新定義題目', '問完以上問題後，原本的題目還對嗎？要怎麼改寫才是真正的問題？', '分析告一段落時', '「量完自動上傳」改為「及早發現並追蹤有風險的長輩，且不增加志工負擔」'],
+  ['同功能不同原理', '同一個功能，還有哪些完全不同的原理或技術做得到？市面上、研究中各有誰在做？它們卡在哪裡？', '做競品分析時；覺得市面商品都長得差不多時', '量血壓：臂帶之外還有光學手環、指尖按壓、鏡頭看臉、量測椅。它們是競品，它們的限制是問題，也是下一代設計的墊腳石']
 ];
 function thinkMethods() { return THINK_METHODS.map(x => x[0]).concat((db.thinkMethods || []).map(x => x.name).filter(Boolean)); }
 
@@ -427,7 +428,11 @@ const POOL_SOURCES = {
     const blanks = filled ? techs.flatMap(t => effs.filter(e => String(cells[t._id + '|' + e._id] ?? '').trim() === '' || +cells[t._id + '|' + e._id] === 0)
       .map(e => PI(`以「${t.name}」達成「${e.name}」`, '問題機會', '技術功效矩陣／技術空白點', t.ipc ? 'IPC ' + t.ipc : ''))) : [];
     return [...splitLines(d.insight).map(x => PI(x, '點子', '技術功效矩陣／研發方向觀察')), ...blanks]; }},
-  scan: {label: '市場缺口掃描', fn: d => (d.rows || []).flatMap(r => splitLines(r.gap).map(x => PI(x, '問題機會', '市場缺口掃描／' + (r.name || ''), [r.solves && '現有：' + r.solves, r.misses && '缺點：' + r.misses].filter(Boolean).join('；'))))},
+  scan: {label: '市場缺口掃描', fn: d => [
+    ...(d.rows || []).flatMap(r => splitLines(r.gap).map(x => PI(x, '問題機會', '市場缺口掃描／' + (r.name || ''), [r.solves && '現有：' + r.solves, r.misses && '缺點：' + r.misses].filter(Boolean).join('；')))),
+    ...(d.alts || []).filter(a => a.tech).flatMap(a => [
+      ...splitLines(a.limits).map(x => PI(x, '問題機會', '替代原理／' + a.tech, [a.rep && '代表：' + a.rep, a.stage && '成熟度：' + a.stage].filter(Boolean).join('；'))),
+      ...splitLines(a.inspire).map(x => PI(x, '點子', '替代原理／' + a.tech, a.rep ? '借鏡：' + a.rep : ''))])]},
   cluster: {label: '關鍵字聚類分析', fn: d => splitLines(d.insight).map(x => PI(x, '問題機會', '關鍵字聚類分析／觀察'))},
   swot: {label: 'SWOT', fn: d => [['so', 'SO 策略'], ['wo', 'WO 策略'], ['st', 'ST 策略'], ['wt', 'WT 策略']].flatMap(([k, l]) => splitLines(d[k]).map(x => PI(x, '點子', 'SWOT／' + l)))},
   insight: {label: '思路紀錄', fn: d => (d.items || []).flatMap(it => splitLines(it.extend).map(x => PI(x, '問題機會', '思路紀錄／延伸：' + (it.title || ''))))}
@@ -648,6 +653,12 @@ const PULLS = {
     const have = new Set(data.items.map(x => String(x.name || '').trim())); let n = 0;
     (pm(p, 'scan').rows || []).forEach(r => { const t = String(r.name || '').trim(); if (!t || have.has(t)) return; have.add(t);
       data.items.push(R({name: t, price: r.price || '', url: r.url || '', solves: r.solves || '', derived: r.misses || '', direction: r.gap || ''})); n++; });
+    return n; }},
+  competitorFromAlts: {label: '從「同功能、不同原理」帶入', run: (data, p) => {
+    const have = new Set(data.items.map(x => String(x.name || '').trim())); let n = 0;
+    (pm(p, 'scan').alts || []).forEach(a => { const t = [a.tech, a.rep && '（' + a.rep + '）'].filter(Boolean).join(''); if (!a.tech || have.has(t)) return; have.add(t);
+      data.items.push(R({name: t, url: a.url || '', spec: ['原理：' + a.tech, a.stage && '成熟度：' + a.stage].filter(Boolean).join('\n'),
+        solves: a.pros || '', derived: a.limits || '', direction: a.inspire || ''})); n++; });
     return n; }},
   conceptFromAnalysis: {label: '從前面所有分析帶入設計依據', run: (data, p) => {
     const have = new Set(data.rows.map(r => r.source + '|' + String(r.item || '').trim())); let n = 0;
@@ -1505,14 +1516,22 @@ const MODULES = [
        {k: 'top', label: '前五關鍵詞（次數）', type: 'textarea'}, {k: 'cluster', label: '聚類關鍵詞', type: 'textarea'}]},
      {type: 'fields', pull: ['pool_cluster'], fields: [{k: 'insight', label: '觀察與結論（一行一點）', type: 'textarea', rows: 4, wide: true}]}]},
   {key: 'scan', group: '機會掃描', title: '市場缺口掃描',
-   desc: '發想階段的競品瀏覽：先廣泛看市面上有哪些商品，各自解決了什麼、還沒解決什麼，找出市場缺口。不必寫得很細；選定主題後，到設計階段的「市售競品分析」再深入分析。缺口可以送進點子池。',
-   sections: [{type: 'table', k: 'rows', label: '市售商品', pull: ['pool_scan'],
+   desc: '發想階段的競品瀏覽，分兩種：一是同類商品（長得像、做法一樣的）；二是同功能、不同原理的做法（目的一樣，但用完全不同的技術達成，包括研究中的技術）。第二種最容易漏掉，卻常常是下一代設計的墊腳石。不必寫得很細；選定主題後，到設計階段的「市售競品分析」再深入。缺口、限制、啟發都可以送進點子池。',
+   sections: [{type: 'table', k: 'rows', label: '一、同類商品', pull: ['pool_scan'],
      hint: '一列一個商品或一類做法。「缺口」寫市面上還沒有人解決好的地方，一行一個。',
      cols: [{k: 'name', label: '商品或做法'}, {k: 'price', label: '價格帶'}, {k: 'solves', label: '解決了什麼', type: 'textarea'},
-       {k: 'misses', label: '還沒解決／缺點', type: 'textarea'}, {k: 'gap', label: '缺口（可以做的方向）', type: 'textarea'}, {k: 'url', label: '連結', type: 'url'}]}]},
+       {k: 'misses', label: '還沒解決／缺點', type: 'textarea'}, {k: 'gap', label: '缺口（可以做的方向）', type: 'textarea'}, {k: 'url', label: '連結', type: 'url'}]},
+    {type: 'fields', label: '二、同功能、不同原理', fields: [{k: 'func', label: '要達成的功能（只寫「動詞＋受詞」，不寫產品名）', wide: true,
+      note: '例如不寫「血壓計」，寫「取得長輩的血壓數值」。再問：還有哪些完全不同的原理做得到？市面上、研究中各有誰在做？'}]},
+    {type: 'table', k: 'alts', label: '替代原理與技術（含研究中）', pull: ['pool_scan'],
+     hint: '一列一種原理。「限制」寫這個技術還卡住的地方（會變成問題庫裡的問題機會）；「啟發」寫可以借來用的地方（會變成點子）。都是一行一個。',
+     cols: [{k: 'tech', label: '原理或技術'}, {k: 'rep', label: '代表產品或研究'},
+       {k: 'stage', label: '成熟度', type: 'select', options: ['', '研究中', '原型', '已上市', '已取得醫材或認證']},
+       {k: 'pros', label: '優點', type: 'textarea'}, {k: 'limits', label: '限制／待解決問題', type: 'textarea'},
+       {k: 'inspire', label: '對我們的啟發', type: 'textarea'}, {k: 'url', label: '連結', type: 'url'}]}]},
   {key: 'competitor', group: '市場與專利', title: '市售競品分析',
-   desc: '選定主題後的深入分析：每項競品一張卡，解決了什麼、衍生什麼問題、可能的解決方向（論文表 2-2-3～2-2-6）。可以先從發想階段的「市場缺口掃描」帶入，再補規格、技術特徵等細節。',
-   sections: [{type: 'cards', k: 'items', label: '競品', titleKey: 'name', pull: ['competitorFromScan'], fields: [
+   desc: '選定主題後的深入分析：每項競品一張卡，解決了什麼、衍生什麼問題、可能的解決方向（論文表 2-2-3～2-2-6）。競品包括同類商品，也包括「同功能、不同原理」的技術。可以先從發想階段的「市場缺口掃描」帶入，再補規格、技術特徵等細節。',
+   sections: [{type: 'cards', k: 'items', label: '競品', titleKey: 'name', pull: ['competitorFromScan', 'competitorFromAlts'], fields: [
      {k: 'name', label: '商品名稱'}, {k: 'price', label: '售價'}, {k: 'url', label: '圖片／來源網址', wide: true},
      {k: 'spec', label: '商品規格', type: 'textarea'}, {k: 'ipc', label: '技術特徵（IPC）', type: 'textarea'},
      {k: 'related', label: '與本創作相關之處', type: 'textarea'}, {k: 'solves', label: '解決問題', type: 'textarea'},
