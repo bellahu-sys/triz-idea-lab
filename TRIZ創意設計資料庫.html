@@ -42,6 +42,8 @@ nav.side .item{display:block;padding:6px 14px 6px 18px;color:var(--ink);text-dec
   border-left:3px solid transparent;cursor:pointer;font-size:14px}
 nav.side .item:hover{background:var(--bg)}
 nav.side .item.on{border-left-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+nav.side .phase{font-size:13px;font-weight:700;color:var(--ink);padding:14px 14px 0;border-top:1px solid var(--line);margin-top:6px}
+nav.side .proj + .phase{border-top:none;margin-top:0;padding-top:4px}
 nav.side .item .dot{float:right;color:var(--accent);font-size:12px}
 main{flex:1;min-width:0;padding:20px 24px 80px;max-width:1200px}
 h1{font-size:22px;margin:0 0 4px}
@@ -161,6 +163,7 @@ pre.sql{background:#f1f4f5;padding:10px;border-radius:6px;overflow:auto;font-siz
   <span class="brand" id="brand">TRIZ 創意設計資料庫</span>
   <span id="syncState">本機</span>
   <button class="small" id="btnHome">專案</button>
+  <button class="small" id="btnRefs">範本庫</button>
   <button class="small" id="btnLib">工具庫</button>
   <button class="small" id="btnSet">設定</button>
 </header>
@@ -351,7 +354,7 @@ function chainSpawnProject(p) {
   const c = pm(p, 'chain');
   const name = String(c.concept || c.chosen || '').trim();
   if (!name) { alert('請先在「E. 選定方向」填寫選定的方向或產品概念。'); return; }
-  const np = {id: rid(), name: name.length > 30 ? name.slice(0, 30) + '…' : name, template: 'full', modules: ALL_KEYS.slice(), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true};
+  const np = {id: rid(), name: name.length > 30 ? name.slice(0, 30) + '…' : name, template: 'trizDesign', kind: 'design', modules: ALL_KEYS.filter(k => DESIGN_KEYS.includes(k) || k === 'why' || k === 'chain'), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true};
   np.m.chain = JSON.parse(JSON.stringify(c));
   np.m.why = {original: c.chosen || '', func: c.problem || '', reframed: c.concept || ''};
   np.m.opp = {idea: c.concept || c.chosen || '', target: c.who || '', background: [c.problem, c.reason].filter(Boolean).join('\n'), scope: c.market || ''};
@@ -446,7 +449,9 @@ function faInterFromFuncs(data) {
 }
 
 /* ================= 模組（模板）定義 ================= */
-const GROUPS = ['前置思考','問題定義','九宮格發想','市場與文獻','專利分析','TRIZ 問題分析','TRIZ 解題','服務設計','設計產出','素材'];
+const GROUPS = ['問題探索', '九宮格發想', '機會掃描', '主題定義', '市場與專利', 'TRIZ 問題分析', 'TRIZ 解題', '服務設計', '設計產出', '思路與素材'];
+const GROUP_PHASE = {'問題探索': 'idea', '九宮格發想': 'idea', '機會掃描': 'idea', '主題定義': 'design', '市場與專利': 'design', 'TRIZ 問題分析': 'design', 'TRIZ 解題': 'design', '服務設計': 'design', '設計產出': 'design', '思路與素材': 'common'};
+const PHASE_LABEL = {idea: '第一階段　發想（產生點子）', design: '第二階段　TRIZ 設計（選定主題後）', common: '兩階段共用'};
 
 function gridSection(o) {
   // o: {title, hint, rowsKey, colsKey, cellsKey, rowLabel, colLabel, mode:'toggle'|'number'|'score', weightKey}
@@ -762,7 +767,7 @@ function staffSection() {
 
 const MODULES = [
   /* ---------- 前置思考 ---------- */
-  {key: 'why', group: '前置思考', title: '問題本質釐清',
+  {key: 'why', group: '問題探索', title: '問題本質釐清',
    desc: '套用其他模版之前先回答四件事：我們為什麼要做這件事？它要解決的問題是什麼？現在用的方法（裝置）是怎麼運作的？要達成目標，只有這個方式嗎？先問對問題，再決定要不要照原題目做下去。',
    sections: [
      {type: 'fields', label: 'A. 現在在做的事', hint: '先把眼前的做法寫清楚，不急著評價。',
@@ -807,7 +812,7 @@ const MODULES = [
        {k: 'add', label: '要加進來的其他方案', type: 'textarea'},
        {k: 'next', label: '接下來要套用哪些模組、各自要回答什麼', type: 'textarea', rows: 4, wide: true}]}]},
 
-  {key: 'chain', group: '前置思考', title: '問題源頭地圖',
+  {key: 'chain', group: '問題探索', title: '問題源頭地圖',
    desc: '順著問題發生的過程，從源頭一路到後果，找出每一段可以介入的方法。可以從現有產品出發（例如滅蚊燈只處理「成蚊」），也可以直接從問題出發。地圖上的空白處就是新產品的機會；選定的方向可以送到其他模組，或直接開成新的設計專案。',
    sections: [
      {type: 'fields', label: 'A. 起點',
@@ -856,7 +861,7 @@ const MODULES = [
           h('div', {class: 'row noprint'}, h('button', {class: 'primary', onclick: () => { if (!ctx.p || ctx.p.locked) return; chainSpawnProject(ctx.p); }}, '以選定方向建立新設計專案')),
           h('p', {class: 'hint', style: 'margin-top:8px'}, '新專案使用完整流程模板，會帶入：源頭地圖、產品概念（機會辨識）、選定的新點子（概念觸發解）與一則思路紀錄。'));
       }, rows: () => []}]},
-  {key: 'insight', group: '前置思考', title: '思路紀錄',
+  {key: 'insight', group: '思路與素材', title: '思路紀錄',
    desc: '把思考過程留下來：在什麼情況下、用了哪個思考方法、問了什麼問題、發現什麼、因此改變了什麼決定，以及還可以延伸到哪裡。每個專案都有；所有專案的紀錄可以在「工具庫 → 思考方法庫」依方法彙整查看。',
    sections: [{type: 'cards', k: 'items', label: '思路', titleKey: 'title', fields: [
      {k: 'title', label: '一句話洞見', wide: true},
@@ -872,7 +877,7 @@ const MODULES = [
      {k: 'extend', label: '還可以延伸到哪裡（一行一個）', type: 'textarea', rows: 3, wide: true}]}]},
 
   /* ---------- 問題定義 ---------- */
-  {key: 'opp', group: '問題定義', title: '機會辨識與研究目的',
+  {key: 'opp', group: '主題定義', title: '機會辨識與研究目的',
    desc: '記錄點子從哪裡來：背景動機、想解決誰的什麼問題、目的與限制（對應論文第一章）。',
    sections: [
      {type: 'fields', fields: [
@@ -883,7 +888,7 @@ const MODULES = [
        {k: 'scope', label: '範圍與限制', type: 'textarea', rows: 3, wide: true}]},
      {type: 'table', k: 'terms', label: '名詞解釋', cols: [{k: 'term', label: '名詞'}, {k: 'meaning', label: '說明', type: 'textarea'}]}
    ]},
-  {key: 'empathy', group: '問題定義', title: '同理心地圖',
+  {key: 'empathy', group: '問題探索', title: '同理心地圖',
    desc: '站在使用者角度：他說什麼、想什麼、做什麼、感受到什麼，最後整理痛點與期望。',
    sections: [{type: 'fields', fields: [
      {k: 'who', label: '對象', wide: true},
@@ -893,7 +898,7 @@ const MODULES = [
      {k: 'feels', label: '感受 Feels', type: 'textarea', rows: 4},
      {k: 'pains', label: '痛點 Pains', type: 'textarea', rows: 3},
      {k: 'gains', label: '期望 Gains', type: 'textarea', rows: 3}]}]},
-  {key: 'grid', group: '問題定義', title: '九宮格產品分析',
+  {key: 'grid', group: '九宮格發想', title: '九宮格產品分析',
    desc: '中心寫產品或主題，周圍八格從不同面向展開。格子標題可以自行修改。',
    sections: [{type: 'custom', label: '九宮格',
      render(data, el) {
@@ -915,7 +920,7 @@ const MODULES = [
        el.append(box);
      },
      rows: data => [['九宮格產品分析'], ['核心主題／產品', data.center || ''], ...GRID_LABELS.map((d, i) => [gridLabel(data, i), (data.cells || {})[i] || ''])]}]},
-  {key: 'isq', group: '問題定義', title: 'ISQ 創新問題情境分析',
+  {key: 'isq', group: '主題定義', title: 'ISQ 創新問題情境分析',
    desc: '用六個問題把模糊的困擾整理成可分析的問題（論文表 3-1-1）。',
    sections: [{type: 'fields', fields: [
      {k: 'q1', label: '1. 某種情況下，使用某設備或物品產生的缺點、困擾或不滿意點', type: 'textarea', wide: true},
@@ -926,7 +931,7 @@ const MODULES = [
      {k: 'q6', label: '6. 已想到的點子，若不滿意請說明原因', type: 'textarea', wide: true},
      {k: 'img', label: '需改進系統／產品示意圖連結', wide: true}]}]},
 
-  {key: 'isq2', group: '問題定義', title: 'ISQ 創新情境問卷（完整版）',
+  {key: 'isq2', group: '主題定義', title: 'ISQ 創新情境問卷（完整版）',
    desc: '依 Ideation International 的創新情境問卷（Innovation Situation Questionnaire）九大題，以課程「空白列印版」為骨架：盡可能描述。每題附老師的填寫說明與英文原題，方便推敲出題用意。',
    sections: [
      {type: 'fields', label: '系統名稱', fields: [
@@ -1092,14 +1097,14 @@ const MODULES = [
       cols: [{k: 'a', label: 'Action'}, {k: 'o', label: 'Object'}, {k: 'attr', label: 'Attribute'}, {k: 'effect', label: '可用效應或原理', type: 'textarea'}]}]},
 
   /* ---------- 市場與文獻 ---------- */
-  {key: 'swot', group: '市場與文獻', title: 'SWOT 與交叉策略',
+  {key: 'swot', group: '機會掃描', title: 'SWOT 與交叉策略',
    desc: '盤點產業內外部條件，並交叉推出 SO / WO / ST / WT 策略。',
    sections: [{type: 'fields', fields: [
      {k: 's', label: '優勢 S', type: 'textarea', rows: 4}, {k: 'w', label: '劣勢 W', type: 'textarea', rows: 4},
      {k: 'o', label: '機會 O', type: 'textarea', rows: 4}, {k: 't', label: '威脅 T', type: 'textarea', rows: 4},
      {k: 'so', label: 'SO 策略（用優勢抓機會）', type: 'textarea', rows: 3}, {k: 'wo', label: 'WO 策略（借機會補劣勢）', type: 'textarea', rows: 3},
      {k: 'st', label: 'ST 策略（用優勢擋威脅）', type: 'textarea', rows: 3}, {k: 'wt', label: 'WT 策略（減少劣勢避開威脅）', type: 'textarea', rows: 3}]}]},
-  {key: 'cluster', group: '市場與文獻', title: '關鍵字聚類分析',
+  {key: 'cluster', group: '市場與專利', title: '關鍵字聚類分析',
    desc: '用論文或資料庫的關鍵字檢索，觀察不同組合下的關注焦點。',
    sections: [
      {type: 'fields', fields: [{k: 'source', label: '檢索來源'}, {k: 'date', label: '檢索日期'}, {k: 'expand', label: '字詞擴展', wide: true}]},
@@ -1107,14 +1112,14 @@ const MODULES = [
        {k: 'query', label: '檢索式'}, {k: 'count', label: '筆數', type: 'number'},
        {k: 'top', label: '前五關鍵詞（次數）', type: 'textarea'}, {k: 'cluster', label: '聚類關鍵詞', type: 'textarea'}]},
      {type: 'fields', fields: [{k: 'insight', label: '觀察與結論', type: 'textarea', rows: 4, wide: true}]}]},
-  {key: 'competitor', group: '市場與文獻', title: '市售競品分析',
+  {key: 'competitor', group: '市場與專利', title: '市售競品分析',
    desc: '每項競品一張卡：解決了什麼、衍生什麼問題、可能的解決方向（論文表 2-2-3～2-2-6）。',
    sections: [{type: 'cards', k: 'items', label: '競品', titleKey: 'name', fields: [
      {k: 'name', label: '商品名稱'}, {k: 'price', label: '售價'}, {k: 'url', label: '圖片／來源網址', wide: true},
      {k: 'spec', label: '商品規格', type: 'textarea'}, {k: 'ipc', label: '技術特徵（IPC）', type: 'textarea'},
      {k: 'related', label: '與本創作相關之處', type: 'textarea'}, {k: 'solves', label: '解決問題', type: 'textarea'},
      {k: 'derived', label: '衍生問題', type: 'textarea'}, {k: 'direction', label: '可能解決方向', type: 'textarea'}]}]},
-  {key: 'standard', group: '市場與文獻', title: '法規與標準',
+  {key: 'standard', group: '市場與專利', title: '法規與標準',
    desc: '產品須符合的國家標準、輔具分類或法令。',
    sections: [
      {type: 'table', k: 'rows', label: '相關標準', cols: [
@@ -1122,21 +1127,21 @@ const MODULES = [
      {type: 'fields', fields: [{k: 'note', label: '結論', type: 'textarea', rows: 3, wide: true}]}]},
 
   /* ---------- 專利分析 ---------- */
-  {key: 'ipc', group: '專利分析', title: 'IPC 技術道路圖',
+  {key: 'ipc', group: '市場與專利', title: 'IPC 技術道路圖',
    desc: '從部到次目五階找出產品所屬專利分類，再列出所有相關技術特徵，避免檢索遺漏。',
    sections: [
      {type: 'fields', fields: [
        {k: 'section', label: '部 Section'}, {k: 'cls', label: '大類 Class'}, {k: 'sub', label: '次類 Subclass'},
        {k: 'main', label: '主目 Main Group'}, {k: 'group', label: '次目 Group'}, {k: 'date', label: '檢索日期'}]},
      {type: 'table', k: 'features', label: '相關技術特徵', cols: [{k: 'code', label: 'IPC 分類號'}, {k: 'desc', label: '說明', type: 'textarea'}]}]},
-  {key: 'tem', group: '專利分析', title: '技術功效矩陣',
+  {key: 'tem', group: '市場與專利', title: '技術功效矩陣',
    desc: '技術列 × 功效欄，填入專利件數。空白格是技術空白點，件數多的是技術熱點。',
    sections: [
      {type: 'table', k: 'techs', label: '技術（列）', rerender: true, cols: [{k: 'name', label: '技術特徵'}, {k: 'ipc', label: 'IPC'}]},
      {type: 'table', k: 'effects', label: '功效（欄）', rerender: true, cols: [{k: 'name', label: '功效'}]},
      gridSection({title: '矩陣（專利件數）', rowsKey: 'techs', colsKey: 'effects', cellsKey: 'cells', rowLabel: 'name', colLabel: 'name', mode: 'number', corner: '技術＼功效'}),
      {type: 'fields', fields: [{k: 'insight', label: '空白點與研發方向觀察', type: 'textarea', rows: 3, wide: true}]}]},
-  {key: 'patent', group: '專利分析', title: '專利檢索紀錄',
+  {key: 'patent', group: '市場與專利', title: '專利檢索紀錄',
    desc: '與設計相關的專利逐筆記錄，寫下可參考處與缺點，供迴避與改良。',
    sections: [{type: 'cards', k: 'items', label: '專利', titleKey: 'title', fields: [
      {k: 'no', label: '證號'}, {k: 'title', label: '專利名稱'}, {k: 'kind', label: '類型', type: 'select', options: ['發明', '新型', '設計']},
@@ -1352,7 +1357,7 @@ const MODULES = [
      {k: 'next', label: '後續建議', type: 'textarea', rows: 5, wide: true}]}]},
 
   /* ---------- 素材 ---------- */
-  {key: 'media', group: '素材', title: '靈感素材',
+  {key: 'media', group: '思路與素材', title: '靈感素材',
    desc: '收集 YouTube、IG、Pinterest、網頁、專利等連結，YouTube 會自動顯示縮圖。',
    sections: [
      {type: 'table', k: 'rows', label: '素材連結', cols: [{k: 'title', label: '標題'}, {k: 'url', label: '連結', type: 'url'}, {k: 'note', label: '筆記', type: 'textarea'}, {k: 'date', label: '日期'}]},
@@ -1374,21 +1379,30 @@ const MODULES = [
 const GRID_LABELS = ['功能', '外觀造型', '材質', '使用者', '使用情境', '價格', '通路／銷售', '問題點'];
 function gridLabel(data, i) { return (data.labels && data.labels[i] != null) ? data.labels[i] : GRID_LABELS[i]; }
 const MOD = Object.fromEntries(MODULES.map(m => [m.key, m]));
-const ALL_KEYS = MODULES.map(m => m.key);
+const ALL_KEYS = GROUPS.flatMap(g => MODULES.filter(m => m.group === g).map(m => m.key));
+const PAPER_ORIG_KEYS = ['opp', 'empathy', 'grid', 'isq', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'media'];
+const DESIGN_KEYS = ['opp', 'isq', 'isq2', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'insight', 'media'];
 const TEMPLATES = {
-  full: {name: '完整 TRIZ 流程（論文架構）', keys: ALL_KEYS},
-  why: {name: '前置思考：問題本質釐清', keys: ['why', 'insight', 'media']},
-  insight: {name: '思路紀錄', keys: ['insight']},
-  front: {name: '前置思考（整合版：問題本質＋源頭地圖）', keys: ['why', 'chain', 'insight', 'media']},
-  chainT: {name: '問題源頭地圖', keys: ['chain', 'insight', 'media']},
-  quick: {name: '快速點子', keys: ['opp', 'empathy', 'grid', 'media', 'solutions']},
-  isqT: {name: 'ISQ 創新情境問卷', keys: ['isq2', 'nine', 'media']},
-  concept9: {name: '九宮格概念發想', keys: ['opp', 'empathy', 'nine', 'screen25', 'cdp', 'media']},
-  market: {name: '市場與專利調查', keys: ['opp', 'empathy', 'grid', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'media']},
-  triz: {name: 'TRIZ 解題', keys: ['isq', 'isq2', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal']},
-  design: {name: '設計產出', keys: ['concept', 'solutions', 'color', 'bom', 'spec', 'appeal', 'ideal', 'media']},
-  service: {name: '服務／流程創新（精簡）', keys: ['why', 'chain', 'opp', 'empathy', 'isq2', 'nine', 'blueprint', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'datamap', 'privacy', 'ideal', 'conclusion', 'media']}
+  /* 發想專案：一個題材一個，目的是產生點子 */
+  idea: {kind: 'idea', name: '發想專案（全部發想工具）', keys: ['why', 'chain', 'empathy', 'grid', 'nine', 'screen25', 'cdp', 'swot', 'insight', 'media']},
+  front: {kind: 'idea', name: '前置思考（問題本質＋源頭地圖）', keys: ['why', 'chain', 'insight', 'media']},
+  chainT: {kind: 'idea', name: '問題源頭地圖', keys: ['chain', 'insight', 'media']},
+  why: {kind: 'idea', name: '問題本質釐清', keys: ['why', 'insight', 'media']},
+  concept9: {kind: 'idea', name: '九宮格發想', keys: ['empathy', 'nine', 'screen25', 'cdp', 'insight', 'media']},
+  quick: {kind: 'idea', name: '快速點子', keys: ['empathy', 'grid', 'chain', 'insight', 'media']},
+  insight: {kind: 'idea', name: '思路紀錄', keys: ['insight']},
+  /* 設計專案：選定一個主題後，走 TRIZ 流程到產出 */
+  trizDesign: {kind: 'design', name: '設計專案（TRIZ 設計全流程）', keys: DESIGN_KEYS},
+  service: {kind: 'design', name: '服務／流程創新（精簡）', keys: ['why', 'chain', 'opp', 'empathy', 'isq2', 'nine', 'blueprint', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'datamap', 'privacy', 'ideal', 'conclusion', 'insight', 'media']},
+  isqT: {kind: 'design', name: 'ISQ 創新情境問卷', keys: ['isq2', 'nine', 'insight', 'media']},
+  market: {kind: 'design', name: '市場與專利調查', keys: ['opp', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'insight', 'media']},
+  triz: {kind: 'design', name: 'TRIZ 解題', keys: ['isq', 'isq2', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal', 'insight']},
+  design: {kind: 'design', name: '設計產出', keys: ['concept', 'solutions', 'color', 'bom', 'spec', 'appeal', 'ideal', 'insight', 'media']},
+  full: {kind: 'design', name: '完整流程（發想＋設計全部模組）', keys: ALL_KEYS},
+  paperOrig: {kind: 'design', name: '論文原版架構（第一版，保留對照）', keys: PAPER_ORIG_KEYS}
 };
+const projKind = p => p.kind || (TEMPLATES[p.template] || {}).kind || (p.template === 'insight' ? 'idea' : 'design');
+const KIND_LABEL = {idea: '發想專案', design: '設計專案'};
 
 /* ================= 範例專案：穩步復健鞋 ================= */
 function R(o) { return Object.assign({_id: rid()}, o); }
@@ -2000,6 +2014,8 @@ const side = document.getElementById('side');
 
 function migrate() {
   db.projects.forEach(p => {
+    const ordered = ALL_KEYS.filter(k => p.modules.includes(k));
+    if (ordered.length === p.modules.length && ordered.some((k, i) => k !== p.modules[i])) p.modules = ordered;
     if (p.template === 'full' && !p.modules.includes('grid')) {
       p.modules = ALL_KEYS.filter(k => k === 'grid' || p.modules.includes(k));
       if (p.example && !hasContent(p.m.grid)) p.m.grid = buildExample().m.grid;
@@ -2040,7 +2056,7 @@ function render() {
   if (['project', 'report', 'manage'].includes(state.view) && (!p || p.deleted)) state.view = 'home';
   renderSide();
   main.innerHTML = '';
-  ({home: renderHome, project: renderProject, report: renderReport, manage: renderManage, lib: renderLib, settings: renderSettings}[state.view] || renderHome)();
+  ({home: renderHome, project: renderProject, report: renderReport, manage: renderManage, lib: renderLib, refs: renderRefs, settings: renderSettings}[state.view] || renderHome)();
 }
 function hasContent(data) {
   return Object.entries(data || {}).some(([k, v]) => !k.startsWith('_') && (Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : String(v || '').trim())));
@@ -2049,11 +2065,14 @@ function renderSide() {
   side.innerHTML = '';
   const p = cur();
   if (!p || p.deleted || !['project', 'report', 'manage'].includes(state.view)) {
-    side.append(h('div', {class: 'grp'}, '專案'));
-    liveProjects().filter(x => !x.locked).forEach(x => side.append(h('a', {class: 'item', onclick: () => openProject(x.id)}, x.name)));
-    const refs = liveProjects().filter(x => x.locked);
-    if (refs.length) { side.append(h('div', {class: 'grp'}, '參考原版')); refs.forEach(x => side.append(h('a', {class: 'item', onclick: () => openProject(x.id)}, x.name))); }
+    ['idea', 'design'].forEach(kd => {
+      const list = liveProjects().filter(x => !x.locked && projKind(x) === kd);
+      side.append(h('div', {class: 'grp'}, KIND_LABEL[kd]));
+      if (!list.length) side.append(h('div', {class: 'item muted', style: 'cursor:default'}, '（尚無）'));
+      list.forEach(x => side.append(h('a', {class: 'item', onclick: () => openProject(x.id)}, x.name)));
+    });
     side.append(h('div', {class: 'grp'}, '其他'),
+      h('a', {class: 'item' + (state.view === 'refs' ? ' on' : ''), onclick: () => go('refs')}, '範本庫'),
       h('a', {class: 'item' + (state.view === 'lib' ? ' on' : ''), onclick: () => go('lib')}, 'TRIZ 工具庫'),
       h('a', {class: 'item' + (state.view === 'settings' ? ' on' : ''), onclick: () => go('settings')}, '設定與備份'));
     return;
@@ -2063,9 +2082,11 @@ function renderSide() {
       h('button', {class: 'small', onclick: () => go('report')}, '報告／列印'),
       h('button', {class: 'small', onclick: () => exportXls(p)}, '匯出 Excel'),
       h('button', {class: 'small', onclick: () => go('manage')}, '模組設定'))));
+  let lastPhase = '';
   GROUPS.forEach(g => {
     const items = p.modules.filter(k => MOD[k] && MOD[k].group === g);
     if (!items.length) return;
+    if (GROUP_PHASE[g] !== lastPhase) { lastPhase = GROUP_PHASE[g]; side.append(h('div', {class: 'phase'}, PHASE_LABEL[lastPhase])); }
     side.append(h('div', {class: 'grp'}, g));
     items.forEach(k => side.append(h('a', {class: 'item' + (state.view === 'project' && state.mod === k ? ' on' : ''), onclick: () => go('project', p.id, k)},
       MOD[k].title, hasContent(p.m[k]) ? h('span', {class: 'dot'}, '已填') : null)));
@@ -2097,11 +2118,12 @@ function openProject(id) { const p = getProj(id); go('project', id, p.modules[0]
 
 /* ---------- 首頁 ---------- */
 function renderHome() {
-  main.append(h('h1', null, '我的設計專案'), h('p', {class: 'desc'}, '每個產品點子是一個專案。依論文的 TRIZ 創新設計流程，從機會辨識、市場與專利調查、TRIZ 分析解題到設計產出，都有對應的模板。'));
+  main.append(h('h1', null, '我的專案'), h('p', {class: 'desc'}, '設計分兩個階段。第一階段「發想專案」：一個題材一個，用問題探索、九宮格等工具產生源源不斷的點子。第二階段「設計專案」：選定一個設計主題後，走 TRIZ 流程，一路做到可以成為市售商品的設計。'));
   main.append(h('div', {class: 'row', style: 'margin-bottom:14px'},
-    h('button', {class: 'primary', onclick: newProjectDlg}, '新增專案'),
-    h('button', {onclick: () => { db.projects.push(buildExample()); touch(); render(); }}, '再載入一份論文範例')));
-  const grid = h('div', {class: 'projects'});
+    h('button', {class: 'primary', onclick: () => newProjectDlg('idea')}, '新增發想專案'),
+    h('button', {class: 'primary', onclick: () => newProjectDlg('design')}, '新增設計專案'),
+    h('button', {onclick: () => go('refs')}, '範本庫')));
+  let grid = h('div', {class: 'projects'});
   const pcard = p => {
     const done = p.modules.filter(k => hasContent(p.m[k])).length;
     grid.append(h('div', {class: 'pcard', onclick: () => openProject(p.id)},
@@ -2110,18 +2132,14 @@ function renderHome() {
       h('div', {class: 'muted', style: 'font-size:13px'}, `已填 ${done} / ${p.modules.length} 個模組`),
       h('div', {class: 'bar'}, h('i', {style: `width:${p.modules.length ? done / p.modules.length * 100 : 0}%`}))));
   };
-  const mine = liveProjects().filter(p => !p.locked).sort((a, b) => b.updatedAt - a.updatedAt);
-  mine.forEach(pcard);
-  if (!mine.length) grid.append(h('p', {class: 'muted'}, '還沒有專案。'));
-  main.append(grid);
-  const refs = liveProjects().filter(p => p.locked);
-  if (refs.length) {
-    main.append(h('h2', null, '參考原版'), h('p', {class: 'desc'}, '老師的講義、作業與論文範例，原文照錄並鎖定。打開後可按「複製一份來練習」。'));
-    const g2 = h('div', {class: 'projects'});
-    const gridSave = grid; // pcard 寫入 grid，暫時指向參考區
-    refs.forEach(p => { const before = gridSave.childElementCount; pcard(p); g2.append(gridSave.lastChild); });
-    main.append(g2);
-  }
+  [['idea', '發想專案', '題材層級的發想：產生點子、找出可能的設計主題。'], ['design', '設計專案', '選定主題後的 TRIZ 設計：分析、解題、產出設計。']].forEach(([kd, title, desc]) => {
+    main.append(h('h2', null, title), h('p', {class: 'desc'}, desc));
+    grid = h('div', {class: 'projects'});
+    const mine = liveProjects().filter(p => !p.locked && projKind(p) === kd).sort((a, b) => b.updatedAt - a.updatedAt);
+    mine.forEach(pcard);
+    if (!mine.length) grid.append(h('p', {class: 'muted'}, '還沒有' + title + '。'));
+    main.append(grid);
+  });
 
   // 靈感收件匣
   main.append(h('h2', null, '靈感收件匣'), h('p', {class: 'desc'}, '隨手記下的想法與連結先放這裡，之後再移入專案的「靈感素材」。右下角「記錄靈感」隨時可用。'));
@@ -2146,6 +2164,46 @@ function renderHome() {
   main.append(box);
 }
 
+/* ---------- 範本庫 ---------- */
+function refGroup(p) {
+  if (p.refGroup) return p.refGroup;
+  if (/^ref-paper/.test(p.id)) return '論文範例';
+  if (/^ref-(nine|cdp)/.test(p.id)) return '九宮格與概念設計（課程講義、作業）';
+  if (/^ref-isq/.test(p.id)) return 'ISQ 創新情境問卷（作業）';
+  return '我的範本';
+}
+function saveAsRef(p) {
+  const cp = JSON.parse(JSON.stringify(p));
+  const d = new Date().toLocaleDateString('zh-TW');
+  cp.id = rid(); cp.name = '範本：' + p.name.replace(/^(參考|範例|範本)：/, '') + '（' + d + '）';
+  cp.locked = true; cp.refGroup = '我的範本'; cp.createdAt = cp.updatedAt = now(); delete cp.example;
+  db.projects.push(cp); touch(cp.id); dirty.add(cp.id);
+  alert('已存成範本「' + cp.name + '」，放在範本庫的「我的範本」。原專案可以繼續修改。');
+}
+function renderRefs() {
+  main.append(h('h1', null, '範本庫'), h('p', {class: 'desc'}, '老師的講義、作業與論文範例，原文照錄並鎖定，永久保留，用來對照思考。想練習或改出自己的版本，打開後按「複製一份來練習」；自己改好的版本也可以在專案的「模組設定」按「存成範本」，保留當時的樣子。'));
+  const refs = liveProjects().filter(p => p.locked);
+  const groups = [...new Set(refs.map(refGroup))].sort((a, b) => (a === '我的範本') - (b === '我的範本'));
+  groups.forEach(g => {
+    main.append(h('h2', null, g));
+    const box = h('div', {class: 'projects'});
+    refs.filter(p => refGroup(p) === g).forEach(p => {
+      const done = p.modules.filter(k => hasContent(p.m[k])).length;
+      box.append(h('div', {class: 'pcard', onclick: () => openProject(p.id)}, h('b', null, p.name),
+        h('div', {class: 'muted', style: 'font-size:13px'}, `${done} 個模組有內容`),
+        (p.m[p.modules[0]] || {})._note ? h('div', {class: 'muted', style: 'font-size:12px;margin-top:4px'}, String(p.m[p.modules[0]]._note).slice(0, 60) + '…') : null));
+    });
+    main.append(box);
+  });
+  if (!refs.length) main.append(h('p', {class: 'muted'}, '範本庫是空的。'));
+  main.append(h('h2', null, '論文原始流程與模板架構'),
+    h('div', {class: 'sec'}, h('h3', null, 'TRIZ 創新設計流程（論文原版）'),
+      h('ol', null, ['九宮格系統分析：從超系統、系統、子系統的過去、現在、未來找問題', 'ISQ 創新問題情境分析：把困擾整理成問題', '功能分析：元件、互動、功能模型，找出不利因素與價值策略', '因果鏈分析：一路追問為什麼，找到根源與關鍵問題', '矛盾分析：技術矛盾查矩陣、物理矛盾用分離原則', '四十發明原則：產生觸發解', '概念設計與理想性評估'].map(x => h('li', null, x)))),
+    h('div', {class: 'sec'}, h('h3', null, '第一版模板（依論文架構的模組順序）'),
+      h('ol', null, PAPER_ORIG_KEYS.map(k => h('li', null, MOD[k] ? MOD[k].title : k))),
+      h('p', {class: 'hint'}, '新增設計專案時選「論文原版架構（第一版，保留對照）」就是這個順序。')));
+}
+
 /* ---------- 對話框 ---------- */
 const dlg = document.getElementById('dlg');
 function openDlg(title, body, onOk, okText) {
@@ -2155,16 +2213,17 @@ function openDlg(title, body, onOk, okText) {
     h('button', {class: 'primary', onclick: () => { if (onOk() !== false) dlg.close(); }}, okText || '確定')));
   dlg.showModal();
 }
-function newProjectDlg() {
-  const name = h('input', {placeholder: '例：防滑浴室拖鞋'});
+function newProjectDlg(kind) {
+  kind = kind || 'idea';
+  const name = h('input', {placeholder: kind === 'idea' ? '例：蚊子、據點長輩健康（題材）' : '例：AI 量血壓自動上傳（設計主題）'});
   const tplBox = h('div');
-  Object.entries(TEMPLATES).forEach(([k, t], i) => tplBox.append(h('label', {style: 'display:block;margin:6px 0'},
+  Object.entries(TEMPLATES).filter(([k, t]) => t.kind === kind).forEach(([k, t], i) => tplBox.append(h('label', {style: 'display:block;margin:6px 0'},
     h('input', {type: 'radio', name: 'tpl', value: k, checked: i === 0 ? true : null}), ' ', t.name,
     h('span', {class: 'muted', style: 'font-size:12px'}, `（${t.keys.length} 個模組）`))));
-  openDlg('新增專案', h('div', null, h('label', {class: 'f'}, h('span', null, '專案名稱'), name), h('p', {class: 'muted', style: 'margin:12px 0 4px'}, '選擇模板（之後可在「模組設定」增減）'), tplBox), () => {
+  openDlg('新增' + KIND_LABEL[kind], h('div', null, h('label', {class: 'f'}, h('span', null, kind === 'idea' ? '題材名稱' : '設計主題'), name), h('p', {class: 'muted', style: 'margin:12px 0 4px'}, '選擇模板（之後可在「模組設定」增減）'), tplBox), () => {
     if (!name.value.trim()) { name.focus(); return false; }
     const tpl = tplBox.querySelector('input:checked').value;
-    const p = {id: rid(), name: name.value.trim(), template: tpl, modules: TEMPLATES[tpl].keys.slice(), m: {}, createdAt: now(), updatedAt: now()};
+    const p = {id: rid(), name: name.value.trim(), template: tpl, kind, modules: ALL_KEYS.filter(k => TEMPLATES[tpl].keys.includes(k)), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true};
     db.projects.push(p); touch(p.id); openProject(p.id);
   }, '建立');
   setTimeout(() => name.focus(), 50);
@@ -2304,7 +2363,10 @@ function renderManage() {
   const nameIn = h('input', {value: p.name});
   nameIn.addEventListener('input', () => { p.name = nameIn.value; touch(); });
   nameIn.addEventListener('change', renderSide);
-  main.append(h('div', {class: 'sec'}, h('label', {class: 'f'}, h('span', null, '專案名稱'), nameIn)));
+  const kindSel = h('select', null, Object.entries(KIND_LABEL).map(([k, v]) => h('option', {value: k}, v)));
+  kindSel.value = projKind(p);
+  kindSel.addEventListener('change', () => { p.kind = kindSel.value; touch(); renderSide(); });
+  main.append(h('div', {class: 'sec'}, h('div', {class: 'fields'}, h('label', {class: 'f'}, h('span', null, '專案名稱'), nameIn), h('label', {class: 'f'}, h('span', null, '專案類型'), kindSel))));
   const box = h('div', {class: 'sec'});
   GROUPS.forEach(g => {
     box.append(h('h3', {style: 'margin-top:8px'}, g));
@@ -2322,8 +2384,9 @@ function renderManage() {
   main.append(h('div', {class: 'row'},
     h('button', {onclick: () => { const cp = JSON.parse(JSON.stringify(p)); cp.id = rid(); cp.name = p.name + '（複本）'; cp.createdAt = cp.updatedAt = now(); delete cp.example; db.projects.push(cp); touch(cp.id); openProject(cp.id); }}, '複製此專案'),
     h('button', {onclick: () => download(p.name + '.json', JSON.stringify(p, null, 2), 'application/json')}, '匯出此專案 JSON'),
+    h('button', {onclick: () => saveAsRef(p)}, '存成範本（鎖定保留目前樣子）'),
     h('button', {class: 'danger', onclick: () => { if (confirm(`確定刪除「${p.name}」？`)) { p.deleted = true; touch(p.id); go('home', null); } }}, '刪除專案')));
-  if (p.locked) { applyLock(); main.querySelectorAll('button').forEach(b => { if (/複製此專案|匯出此專案/.test(b.textContent)) b.disabled = false; }); }
+  if (p.locked) { applyLock(); main.querySelectorAll('button').forEach(b => { if (/複製此專案|匯出此專案|存成範本/.test(b.textContent)) b.disabled = false; }); }
 }
 
 /* ---------- 報告 ---------- */
@@ -2359,7 +2422,7 @@ function refTable(head, rows) {
 }
 function renderLib() {
   main.append(h('h1', null, 'TRIZ 工具庫'), h('p', {class: 'desc'}, '解題時隨手查的參考表，整理自論文第二章、九宮格與 ISQ 課程講義。'));
-  main.append(h('div', {class: 'sec'}, h('h3', null, 'TRIZ 創新設計流程（論文架構）'),
+  main.append(h('div', {class: 'sec'}, h('h3', null, '目前的設計流程（兩階段）'), h('p', {class: 'hint'}, '第一階段發想（產生點子）→ 選定設計主題 → 第二階段 TRIZ 設計。論文原版流程保留在「範本庫」。'),
     h('ol', null, ['問題本質釐清：往上問為什麼，找出真正的目的與要解決的問題', '問題源頭地圖：順著問題從源頭到後果，找出每一段的介入方法與空白點，選定方向（過程中的想法隨時記在「思路紀錄」）', '九宮格系統分析：從超系統、系統、子系統的過去、現在、未來找問題', 'ISQ 創新問題情境分析：把困擾整理成問題', '功能分析：元件、互動、功能模型，找出不利因素與價值策略', '因果鏈分析：一路追問為什麼，找到根源與關鍵問題', '矛盾分析：技術矛盾查矩陣、物理矛盾用分離原則', '四十發明原則：產生觸發解', '概念設計與理想性評估'].map(x => h('li', null, x)))));
   main.append(h('div', {class: 'sec'}, h('h3', null, '問題模型與對應工具'),
     refTable(['問題模型', '對應工具', '解方案模型'], [['技術矛盾', '矛盾矩陣', '40 發明原則'], ['物理矛盾', '分離原理', '40 發明原則'], ['物場模型', '76 標準解', '76 標準解'], ['功能', '功能模型', '科學效應資料庫／功能導向搜尋'], ['演化趨勢', '演化趨勢階段變化', '下一個演化階段']])));
@@ -2542,6 +2605,7 @@ create policy "triz_all" on triz_projects
 document.getElementById('brand').onclick = () => go('home');
 document.getElementById('btnHome').onclick = () => go('home');
 document.getElementById('btnLib').onclick = () => go('lib');
+document.getElementById('btnRefs').onclick = () => go('refs');
 document.getElementById('btnSet').onclick = () => go('settings');
 document.getElementById('menuBtn').onclick = () => side.classList.toggle('open');
 document.getElementById('fab').onclick = quickCaptureDlg;
