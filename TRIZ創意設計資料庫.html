@@ -262,14 +262,90 @@ const SEPARATION = {
   '滿足矛盾需求': [13,28,35,37,38,39],
   '繞過矛盾需求': []
 };
+/* 矛盾矩陣記錄：查過的格子存在 db.matrix，之後同一組參數自動帶入。預載的格子取自 TRIZ40（www.triz40.com）。 */
+const MATRIX_SEED = {'1|3': '15, 8, 29, 34', '38|36': '15, 24, 10', '28|25': '24, 34, 28, 32', '28|39': '10, 34, 28, 32', '27|33': '27, 17, 40',
+  '38|33': '1, 12, 34, 3', '25|28': '24, 34, 28, 32', '33|36': '32, 26, 12, 17', '39|28': '1, 10, 34, 28', '24|25': '24, 26, 28, 32'};
+const paramNo = v => { const m = String(v || '').match(/^(\d+)/); return m ? +m[1] : 0; };
+const matrixKey = (a, b) => paramNo(a) && paramNo(b) ? paramNo(a) + '|' + paramNo(b) : '';
+function matrixGet(a, b) { const k = matrixKey(a, b); return k ? (db.matrix || {})[k] || '' : ''; }
+function matrixSet(a, b, v) {
+  const k = matrixKey(a, b); v = String(v || '').trim(); if (!k || !v) return;
+  db.matrix = db.matrix || {}; if (db.matrix[k] === v) return;
+  db.matrix[k] = v; touchInbox();
+}
 function principleNames(text) {
   const nums = [...new Set((String(text || '').match(/\d+/g) || []).map(Number))].filter(n => n >= 1 && n <= 40);
   return nums.map(n => n + ' ' + PRINCIPLES[n][0]).join('、');
 }
 const pHint = k => c => { const s = principleNames(c[k]); return s ? '對應：' + s : ''; };
 
+/* ================= 前後模組帶入 ================= */
+const pm = (p, k) => (p.m || {})[k] || {};
+const ccaBy = (p, levels) => (pm(p, 'cca').nodes || []).filter(n => n.text && levels.includes(n.level)).map(n => n.text);
+function pushNew(arr, key, values, make) {
+  const have = new Set(arr.map(x => String(x[key] || '').trim()));
+  let n = 0;
+  values.forEach(v => { const t = String(v || '').trim(); if (!t || have.has(t)) return; have.add(t); arr.push(make(t)); n++; });
+  return n;
+}
+function ideaLines(p) {
+  const out = [];
+  ['tc', 'pc'].forEach(k => (pm(p, k).items || []).forEach(it => String(it.ideas || '').split('\n').forEach(line => {
+    const t = line.trim(); if (!t || /^[（(]/.test(t)) return;
+    const m = t.match(/^(\d{1,2})\s*[^：:]*[：:]\s*(.+)$/);
+    if (m && +m[1] >= 1 && +m[1] <= 40) out.push({principle: m[1], desc: m[2]});
+    else out.push({principle: '', desc: t});
+  })));
+  return out;
+}
+const shortName = s => { const t = String(s).split(/[，,。；;]/)[0].trim(); return t.length > 22 ? t.slice(0, 22) + '…' : t; };
+const PULLS = {
+  keyprobRows: {label: '從因果鏈帶入關鍵缺點', run: (data, p) => pushNew(data.rows, 'defect', ccaBy(p, ['關鍵缺點']), t => R({defect: t}))},
+  cemProblems: {label: '從關鍵問題表帶入', run: (data, p) => {
+    const src = (pm(p, 'keyprob').rows || []).map(r => r.defect).filter(Boolean);
+    return pushNew(data.problems, 'name', src.length ? src : ccaBy(p, ['關鍵缺點']), t => R({name: t, weight: ''}));
+  }},
+  cemInputs: {label: '從因果鏈帶入根源與中間缺點', run: (data, p) => pushNew(data.inputs, 'name', ccaBy(p, ['根源缺點', '中間缺點']), t => R({name: t}))},
+  solutionItems: {label: '從技術矛盾、物理矛盾帶入點子', run: (data, p) => {
+    const have = new Set(data.items.map(x => String(x.desc || '').trim()));
+    let n = 0;
+    ideaLines(p).forEach(x => { if (have.has(x.desc)) return; have.add(x.desc); data.items.push(R({name: shortName(x.desc), principle: x.principle, img: '', desc: x.desc})); n++; });
+    return n;
+  }},
+  idealRows: {label: '從概念觸發解帶入', run: (data, p) => pushNew(data.rows, 'name', (pm(p, 'solutions').items || []).map(x => x.name), t => R({name: t}))},
+  conceptRows: {label: '從概念觸發解帶入', run: (data, p) => {
+    const have = new Set(data.rows.filter(r => r.source === '解決方案解答').map(r => String(r.item || '').trim()));
+    let n = 0;
+    (pm(p, 'solutions').items || []).forEach(x => { const t = String(x.name || '').trim(); if (!t || have.has(t)) return; have.add(t); data.rows.push(R({source: '解決方案解答', item: t, point: x.desc || ''})); n++; });
+    return n;
+  }},
+  blueprintPains: {label: '把痛點送到因果鏈（初始缺點）', run: (data, p) => {
+    p.m.cca = p.m.cca || {}; p.m.cca.nodes = p.m.cca.nodes || [];
+    if (!p.modules.includes('cca')) p.modules = ALL_KEYS.filter(k => k === 'cca' || p.modules.includes(k));
+    return pushNew(p.m.cca.nodes, 'text', (data.steps || []).map(s => s.pain), t => R({text: t, level: '中間缺點', parent: '', stop: ''}));
+  }}
+};
+function pullBar(keys, data, ctx) {
+  return h('div', {class: 'row noprint', style: 'margin:0 0 8px'}, keys.map(k => {
+    const pl = PULLS[k];
+    return h('button', {class: 'small', onclick: () => {
+      if (!ctx.p || ctx.p.locked) return;
+      const n = pl.run(data, ctx.p);
+      touch(); ctx.rerender();
+      setSync(n ? `已帶入 ${n} 筆` : '沒有新的項目可帶入（已存在的不會重複加入）');
+    }}, pl.label);
+  }));
+}
+function faInterFromFuncs(data) {
+  const id = Object.fromEntries((data.comps || []).map(c => [c.name, c._id]));
+  const cells = data.inter || (data.inter = {});
+  let n = 0;
+  (data.funcs || []).forEach(f => { const a = id[f.subj], b = id[f.obj]; if (!a || !b || a === b) return; if (cells[a + '|' + b] !== '+') n++; cells[a + '|' + b] = '+'; cells[b + '|' + a] = '+'; });
+  return n;
+}
+
 /* ================= 模組（模板）定義 ================= */
-const GROUPS = ['問題定義','九宮格發想','市場與文獻','專利分析','TRIZ 問題分析','TRIZ 解題','設計產出','素材'];
+const GROUPS = ['問題定義','九宮格發想','市場與文獻','專利分析','TRIZ 問題分析','TRIZ 解題','服務設計','設計產出','素材'];
 
 function gridSection(o) {
   // o: {title, hint, rowsKey, colsKey, cellsKey, rowLabel, colLabel, mode:'toggle'|'number'|'score', weightKey}
@@ -278,6 +354,8 @@ function gridSection(o) {
     render(data, el, ctx) {
       el.append(h('h3', null, o.title));
       if (o.hint) el.append(h('p', {class: 'hint'}, o.hint));
+      if (o.extraBtn) el.append(h('div', {class: 'row noprint', style: 'margin:0 0 8px'}, h('button', {class: 'small', onclick: () => {
+        if (!ctx.p || ctx.p.locked) return; const n = o.extraBtn.run(data); touch(); ctx.rerender(); setSync(n ? `已標示 ${n} 組互動` : '沒有新的互動'); }}, o.extraBtn.label)));
       const box = h('div', {class: 'tbl-wrap'}); el.append(box);
       const draw = () => {
         box.innerHTML = '';
@@ -342,14 +420,15 @@ function gridSection(o) {
   };
 }
 
-const LEVEL_BY_KIND = {'目標對象': 'B 基本', '超系統': 'Ad 附加', '系統元件': 'Ax 附屬'};
+const LEVEL_BY_KIND = {'目標對象': 'B 基本', '超系統': 'Ad 附加', '系統元件': 'Ax 附屬', '人員': 'Ax 附屬', '資料': 'Ax 附屬'};
+const SYS_KINDS = ['系統元件', '人員', '資料'];
 const LEVEL_SCORE = {'B 基本': 3, 'Ad 附加': 2, 'Ax 附屬': 1};
 function faLevel(row, data) {
   const c = (data.comps || []).find(x => x.name === row.obj);
   return c ? (LEVEL_BY_KIND[c.kind] || '') : '';
 }
 function faValue(data) {
-  const comps = (data.comps || []).filter(c => c.kind === '系統元件');
+  const comps = (data.comps || []).filter(c => SYS_KINDS.includes(c.kind));
   const list = comps.map(c => {
     let imp = 0;
     (data.funcs || []).forEach(f => {
@@ -864,9 +943,11 @@ const MODULES = [
        {k: 'sceneImg', label: '情境示意圖連結', wide: true},
        {k: 'system', label: '分析系統'}, {k: 'mainFunc', label: '主要功能'}, {k: 'benefit', label: '主要效益'}]},
      {type: 'table', k: 'comps', label: 'B. 元件模型', rerender: true,
-      hint: '類型：系統元件（可改）、超系統（不可改，如人的腳）、目標對象（系統作用的對象）。成本分數 1–5，只需填系統元件。',
-      cols: [{k: 'name', label: '元件名稱'}, {k: 'kind', label: '類型', type: 'select', options: ['系統元件', '超系統', '目標對象']}, {k: 'cost', label: '成本分數', type: 'number'}, {k: 'note', label: '備註'}]},
-     gridSection({title: 'C. 元件互動關係表', hint: '點格子切換「+ 有互動／- 無互動」，會自動對稱。', rowsKey: 'comps', colsKey: 'comps', cellsKey: 'inter', rowLabel: 'name', colLabel: 'name', mode: 'toggle'}),
+      hint: '類型：系統元件（可改的物件）、人員（可改流程或分工的人，如志工）、資料（紀錄、表單、數據）、超系統（不可改，如人的腳、法規）、目標對象（系統作用的對象）。成本分數 1–5，只需填系統元件、人員、資料。改元件名稱時，功能模型會一起更新。',
+      rename: {k: 'name', apply(data, a, b) { (data.funcs || []).forEach(f => { if (f.subj === a) f.subj = b; if (f.obj === a) f.obj = b; }); }},
+      cols: [{k: 'name', label: '元件名稱'}, {k: 'kind', label: '類型', type: 'select', options: ['系統元件', '人員', '資料', '超系統', '目標對象']}, {k: 'cost', label: '成本分數', type: 'number'}, {k: 'note', label: '備註'}]},
+     gridSection({title: 'C. 元件互動關係表', hint: '點格子切換「+ 有互動／- 無互動」，會自動對稱。也可以先填好功能模型，再按下方按鈕自動標示。', rowsKey: 'comps', colsKey: 'comps', cellsKey: 'inter', rowLabel: 'name', colLabel: 'name', mode: 'toggle',
+       extraBtn: {label: '依功能模型自動標示互動', run: faInterFromFuncs}}),
      {type: 'table', k: 'funcs', label: 'D. 功能模型', rerender: true,
       hint: '主詞元件 ＋ 功能（動詞）＋ 受詞元件。等級依受詞自動判定：目標對象＝B 基本、超系統＝Ad 附加、系統元件＝Ax 附屬。',
       cols: [
@@ -892,12 +973,12 @@ const MODULES = [
      {type: 'custom', label: 'F. 功能重要性與價值策略',
       render(data, el, ctx) {
         el.append(h('h3', null, 'F. 功能重要性等級與價值策略分析'),
-          h('p', {class: 'hint'}, '重要性＝該元件有用功能的等級分加總（B 3 分、Ad 2 分、Ax 1 分，有害不計）；價值＝重要性 ÷ 成本。以平均點畫十字分成四區。'));
+          h('p', {class: 'hint'}, '重要性＝該元件有用功能的等級分加總（B 3 分、Ad 2 分、Ax 1 分，有害不計）；價值＝重要性 ÷ 成本。以平均點畫十字分成四區。分區只是起點：第三區的便宜元件除了「提高功能」，也可以考慮合併到其他元件後刪除。'));
         const box = h('div'); el.append(box);
         ctx.computed.push(() => {
           box.innerHTML = '';
           const v = faValue(data);
-          if (!v.list.length) { box.append(h('p', {class: 'muted'}, '請先在元件模型中新增「系統元件」並填成本分數。')); return; }
+          if (!v.list.length) { box.append(h('p', {class: 'muted'}, '請先在元件模型中新增「系統元件」「人員」或「資料」並填成本分數。')); return; }
           const t = h('table', {class: 't'}, h('tr', null, ['元件', '重要性總分', '成本總分', '價值', '策略分區'].map(x => h('th', null, x))));
           v.list.forEach(x => t.append(h('tr', null, h('td', null, x.name), h('td', {class: 'auto'}, x.imp), h('td', {class: 'auto'}, x.cost), h('td', {class: 'auto'}, x.value), h('td', null, x.zone))));
           t.append(h('tr', null, h('td', null, '平均點'), h('td', {class: 'auto'}, v.ax), h('td', {class: 'auto'}, v.ay), h('td'), h('td')));
@@ -910,7 +991,8 @@ const MODULES = [
    desc: '從不利因素不斷追問「為什麼」，一層層往回找到根源。遇到自然現象、法規、人性或成本過高時停止。',
    sections: [
      {type: 'table', k: 'nodes', label: '因素清單', rerender: true,
-      hint: '「造成的結果」選擇此因素導致的上一層問題；留空代表最上層的初始問題。',
+      hint: '「造成的結果」選擇此因素導致的上一層問題；留空代表最上層的初始問題。改因素名稱時，下層的「造成的結果」會一起更新。',
+      rename: {k: 'text', apply(data, a, b) { (data.nodes || []).forEach(n => { if (n.parent === a) n.parent = b; }); }},
       cols: [
         {k: 'text', label: '不利因素'},
         {k: 'level', label: '層級', type: 'select', options: ['初始缺點', '中間缺點', '根源缺點', '關鍵缺點']},
@@ -925,15 +1007,15 @@ const MODULES = [
       rows: ccaRows}]},
   {key: 'keyprob', group: 'TRIZ 問題分析', title: '關鍵問題表',
    desc: '把關鍵缺點轉成「如何…？」的關鍵問題，列出可能方案，並檢查方案是否帶出矛盾。',
-   sections: [{type: 'table', k: 'rows', label: '關鍵問題', cols: [
+   sections: [{type: 'table', k: 'rows', label: '關鍵問題', pull: ['keyprobRows'], cols: [
      {k: 'defect', label: '關鍵缺點'}, {k: 'question', label: '關鍵問題', type: 'textarea'},
      {k: 'solution', label: '可能解決方案', type: 'textarea'}, {k: 'has', label: '有無矛盾', type: 'select', options: ['有矛盾', '無矛盾']},
      {k: 'contra', label: '矛盾描述', type: 'textarea'}]}]},
   {key: 'cem', group: 'TRIZ 問題分析', title: 'CEM 因果矩陣',
    desc: '上方列需要解決的問題並給客戶重要性；下方列所有原因（過程輸入），以 0/3/6/9 評關聯程度，用加總找出優先處理的原因。',
    sections: [
-     {type: 'table', k: 'problems', label: '需要解決的問題', rerender: true, cols: [{k: 'name', label: '問題'}, {k: 'weight', label: '對客戶的重要性（0–10）', type: 'number'}]},
-     {type: 'table', k: 'inputs', label: '過程輸入（原因）', rerender: true, cols: [{k: 'name', label: '原因'}]},
+     {type: 'table', k: 'problems', label: '需要解決的問題', rerender: true, pull: ['cemProblems'], cols: [{k: 'name', label: '問題'}, {k: 'weight', label: '對客戶的重要性（0–10）', type: 'number'}]},
+     {type: 'table', k: 'inputs', label: '過程輸入（原因）', rerender: true, pull: ['cemInputs'], cols: [{k: 'name', label: '原因'}]},
      gridSection({title: '關聯程度評分', rowsKey: 'inputs', colsKey: 'problems', cellsKey: 'cells', rowLabel: 'name', colLabel: 'name', mode: 'score', weightKey: 'weight', corner: '原因＼問題'}),
      {type: 'fields', fields: [{k: 'insight', label: '判讀結論', type: 'textarea', rows: 3, wide: true}]}]},
 
@@ -944,10 +1026,18 @@ const MODULES = [
      {k: 'problem', label: '問題分析', wide: true}, {k: 'current', label: '目前解法'}, {k: 'conflict', label: '工程矛盾（想要…又怕…）'},
      {k: 'if', label: 'IF 如果'}, {k: 'then', label: 'THEN 那麼'}, {k: 'but', label: 'BUT 但是'},
      {k: 'improve', label: '改善參數', type: 'select', options: PARAMS}, {k: 'worsen', label: '惡化參數', type: 'select', options: PARAMS},
-     {k: 'suggest', label: '矛盾矩陣建議原則（填編號，如 17,9,15）', hint: pHint('suggest')},
+     {k: 'suggest', label: '矛盾矩陣建議原則（填編號，如 17,9,15）', hint: c => {
+       const mx = matrixGet(c.improve, c.worsen), a = pHint('suggest')(c);
+       if (!paramNo(c.improve) || !paramNo(c.worsen)) return a;
+       return (a ? a + '　' : '') + (mx ? '矩陣記錄：' + mx : '矩陣記錄：尚未查過這組，查到後填入就會記住');
+     }},
      {k: 'applied', label: '應用之原則', hint: pHint('applied')},
-     {k: 'ideas', label: '產生之點子', type: 'textarea', rows: 3, wide: true}]},
-     {type: 'custom', label: '查詢', render(d, el) { el.append(h('p', {class: 'hint', style: 'margin:0'}, '矛盾矩陣可至 ', h('a', {href: 'https://www.triz40.com/TRIZ_GB.php', target: '_blank', rel: 'noopener'}, 'TRIZ40 矛盾矩陣'), ' 以改善／惡化參數查詢後，把建議原則編號填回。')); }, rows: () => []}]},
+     {k: 'ideas', label: '產生之點子', type: 'textarea', rows: 3, wide: true}],
+     onField(c, f) {
+       if ((f.k === 'improve' || f.k === 'worsen') && !String(c.suggest || '').trim()) { const mx = matrixGet(c.improve, c.worsen); if (mx) { c.suggest = mx; return true; } }
+       if (f.k === 'suggest') matrixSet(c.improve, c.worsen, c.suggest);
+     }},
+     {type: 'custom', label: '查詢', render(d, el) { el.append(h('p', {class: 'hint', style: 'margin:0'}, '選好改善與惡化參數後，查過的組合會自動帶入建議原則；沒查過的請到 ', h('a', {href: 'https://www.triz40.com/aff_Matrix_TRIZ.php', target: '_blank', rel: 'noopener'}, 'TRIZ40 矛盾矩陣'), ' 查詢，填回後系統會記住，下次（任何專案）同一組參數就不必再查。所有記錄可在「工具庫 → 矛盾矩陣記錄」檢視與修改。')); }, rows: () => []}]},
   {key: 'pc', group: 'TRIZ 解題', title: '物理矛盾',
    desc: '同一個參數同時要強又要弱。用「主詞＋動詞＋受詞＋參數＝強或弱」描述，再依分離方式取得建議原則。',
    sections: [{type: 'cards', k: 'items', label: '物理矛盾', titleKey: 'desc', fields: [
@@ -960,14 +1050,44 @@ const MODULES = [
      {k: 'ideas', label: '產生之點子（一行一個，可註明原則）', type: 'textarea', rows: 4, wide: true}]}]},
   {key: 'solutions', group: 'TRIZ 解題', title: '概念觸發解',
    desc: '把矛盾分析得到的點子整理成可畫成草圖的設計概念。',
-   sections: [{type: 'cards', k: 'items', label: '觸發解', titleKey: 'name', fields: [
+   sections: [{type: 'cards', k: 'items', label: '觸發解', titleKey: 'name', pull: ['solutionItems'], fields: [
      {k: 'name', label: '觸發解名稱'}, {k: 'principle', label: '應用原則（編號）', hint: pHint('principle')},
      {k: 'img', label: '草圖／圖片連結', wide: true}, {k: 'desc', label: '設計說明', type: 'textarea', rows: 3, wide: true}]}]},
+
+  /* ---------- 服務設計（流程、資料、隱私） ---------- */
+  {key: 'blueprint', group: '服務設計', title: '服務流程藍圖',
+   desc: '題目是流程或服務（不是實體產品）時使用：一步一列，寫出使用者做什麼、前台誰在處理、後台系統做什麼、產生哪些資料，以及痛點與改善點子。',
+   sections: [
+     {type: 'fields', fields: [{k: 'scene', label: '服務情境（誰、何時、何地）', type: 'textarea', wide: true}]},
+     {type: 'table', k: 'steps', label: '流程步驟', pull: ['blueprintPains'],
+      hint: '前台＝使用者看得到的人或裝置；後台＝使用者看不到的系統或作業。「把痛點送到因果鏈」會把痛點欄加進因果鏈分析。',
+      cols: [{k: 'step', label: '步驟'}, {k: 'user', label: '使用者動作', type: 'textarea'}, {k: 'front', label: '前台（人員／裝置）', type: 'textarea'}, {k: 'back', label: '後台（系統）', type: 'textarea'},
+        {k: 'data', label: '產生的資料'}, {k: 'time', label: '時間'}, {k: 'pain', label: '痛點', type: 'textarea'}, {k: 'idea', label: '改善點子', type: 'textarea'}]},
+     {type: 'fields', fields: [{k: 'future', label: '改善後的流程（一行一步）', type: 'textarea', rows: 5, wide: true}]}]},
+  {key: 'datamap', group: '服務設計', title: '資料欄位與流向',
+   desc: '列出系統要記錄哪些資料、從哪裡來、存到哪裡、是否為個資或敏感資料。',
+   sections: [
+     {type: 'table', k: 'fields', label: '資料欄位', cols: [
+       {k: 'name', label: '欄位'}, {k: 'desc', label: '說明'}, {k: 'source', label: '來源（誰／什麼裝置產生）'}, {k: 'dest', label: '存到哪裡'},
+       {k: 'level', label: '資料等級', type: 'select', options: ['一般', '個資', '敏感（健康等）']}, {k: 'required', label: '必填', type: 'select', options: ['必填', '選填']}]},
+     {type: 'fields', fields: [
+       {k: 'flow', label: '資料流（從哪裡到哪裡，一行一段）', type: 'textarea', rows: 4, wide: true},
+       {k: 'offline', label: '斷線或故障時的做法', type: 'textarea', wide: true}]}]},
+  {key: 'privacy', group: '服務設計', title: '隱私、同意與 AI 使用界線',
+   desc: '處理個資或健康資料時，先寫清楚目的、同意、權限與 AI 能做什麼、不能做什麼。（法規細節請再向專業確認）',
+   sections: [{type: 'fields', fields: [
+     {k: 'purpose', label: '蒐集目的', type: 'textarea', wide: true},
+     {k: 'consent', label: '告知與同意方式（誰簽、何時簽、可否撤回）', type: 'textarea', wide: true},
+     {k: 'access', label: '誰可以看、誰可以改', type: 'textarea'},
+     {k: 'retention', label: '保存期限與刪除方式', type: 'textarea'},
+     {k: 'aiDo', label: 'AI 可以做的事', type: 'textarea'},
+     {k: 'aiDont', label: 'AI 不可以做的事', type: 'textarea'},
+     {k: 'breach', label: '外洩或錯誤時的處理', type: 'textarea', wide: true}]}]},
 
   /* ---------- 設計產出 ---------- */
   {key: 'concept', group: '設計產出', title: '概念設計依據',
    desc: '把前面所有分析的結論彙整成設計條件，避免設計時遺漏。',
-   sections: [{type: 'table', k: 'rows', label: '設計依據', cols: [
+   sections: [{type: 'table', k: 'rows', label: '設計依據', pull: ['conceptRows'], cols: [
      {k: 'source', label: '依據來源', type: 'select', options: ['市售競品分析', '銀髮／使用者功能需求', '同理心地圖', '國家標準', '專利檢索', 'ISQ 條件', '價值策略分析', '解決方案解答', '其他']},
      {k: 'item', label: '項目'}, {k: 'point', label: '設計要點／可能方向', type: 'textarea'}]}]},
   {key: 'color', group: '設計產出', title: '色彩計畫',
@@ -992,7 +1112,7 @@ const MODULES = [
   {key: 'ideal', group: '設計產出', title: '理想性評估',
    desc: '用 TRIZ 理想性五項檢查每個觸發解：消除有害、保留有用、不導入新害、不複雜化、產生新效益。',
    sections: [
-     {type: 'table', k: 'rows', label: '評估表', cols: [
+     {type: 'table', k: 'rows', label: '評估表', pull: ['idealRows'], cols: [
        {k: 'name', label: '觸發解'},
        {k: 'remove', label: '消除系統有害效果', type: 'select', options: ['是', '部分', '否']},
        {k: 'keep', label: '保留系統有用效果', type: 'select', options: ['是', '部分', '否']},
@@ -1008,7 +1128,8 @@ const MODULES = [
           box.innerHTML = '';
           (data.rows || []).forEach(r => {
             const ok = r.remove === '是' && r.keep === '是' && r.newharm === '無' && r.complex === '無';
-            box.append(h('div', null, h('span', {class: 'tag ' + (ok ? '' : 'warn')}, ok ? '符合理想性' : '需留意'), r.name || '（未命名）'));
+            const plus = String(r.newbenefit || '').trim();
+            box.append(h('div', null, h('span', {class: 'tag ' + (ok ? '' : 'warn')}, ok ? (plus ? '符合理想性＋新效益' : '符合理想性') : (plus ? '需留意（有新效益）' : '需留意')), r.name || '（未命名）'));
           });
         });
       }, rows: () => []},
@@ -1050,7 +1171,8 @@ const TEMPLATES = {
   concept9: {name: '九宮格概念發想', keys: ['opp', 'empathy', 'nine', 'screen25', 'cdp', 'media']},
   market: {name: '市場與專利調查', keys: ['opp', 'empathy', 'grid', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'media']},
   triz: {name: 'TRIZ 解題', keys: ['isq', 'isq2', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal']},
-  design: {name: '設計產出', keys: ['concept', 'solutions', 'color', 'bom', 'spec', 'appeal', 'ideal', 'media']}
+  design: {name: '設計產出', keys: ['concept', 'solutions', 'color', 'bom', 'spec', 'appeal', 'ideal', 'media']},
+  service: {name: '服務／流程創新（精簡）', keys: ['opp', 'empathy', 'isq2', 'nine', 'blueprint', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'datamap', 'privacy', 'ideal', 'conclusion', 'media']}
 };
 
 /* ================= 範例專案：穩步復健鞋 ================= */
@@ -1531,6 +1653,7 @@ let db;
 function loadDB() {
   try { db = JSON.parse(localStorage.getItem(DB_KEY)); } catch (e) { db = null; }
   if (!db || !Array.isArray(db.projects)) db = {projects: [], inbox: [], inboxUpdatedAt: 0, settings: {sbUrl: '', sbKey: '', autoSync: true}};
+  db.matrix = Object.assign({}, MATRIX_SEED, db.matrix || {});
   db.settings = Object.assign({sbUrl: '', sbKey: '', autoSync: true}, db.settings || {});
   if (!db.settings.sbUrl && !db.settings.disabled) db.settings.sbUrl = DEFAULT_SB_URL;
   if (!db.settings.sbKey && !db.settings.disabled && /^(sb_|eyJ)/.test(DEFAULT_SB_KEY)) db.settings.sbKey = DEFAULT_SB_KEY;
@@ -1567,7 +1690,7 @@ async function sbFetch(path, opts = {}) {
   return txt ? JSON.parse(txt) : null;
 }
 function rowFor(id) {
-  if (id === '__inbox__') return {id, name: '收件匣', data: {inbox: db.inbox, updatedAt: db.inboxUpdatedAt || 0}, updated_at: new Date(db.inboxUpdatedAt || now()).toISOString(), deleted: false};
+  if (id === '__inbox__') return {id, name: '收件匣', data: {inbox: db.inbox, matrix: db.matrix || {}, updatedAt: db.inboxUpdatedAt || 0}, updated_at: new Date(db.inboxUpdatedAt || now()).toISOString(), deleted: false};
   const p = getProj(id); if (!p) return null;
   return {id: p.id, name: p.name, data: p, updated_at: new Date(p.updatedAt).toISOString(), deleted: !!p.deleted};
 }
@@ -1592,6 +1715,7 @@ async function pullRemote(silent) {
     (rows || []).forEach(r => {
       if (r.id === '__inbox__') {
         if ((r.data.updatedAt || 0) > (db.inboxUpdatedAt || 0)) { db.inbox = r.data.inbox || []; db.inboxUpdatedAt = r.data.updatedAt; changed++; }
+        db.matrix = Object.assign({}, db.matrix || {}, r.data.matrix || {});
         return;
       }
       const local = getProj(r.id), remote = r.data;
@@ -1668,6 +1792,11 @@ function migrate() {
     if (p.template === 'full' && !p._v10 && !p.locked) {
       p._v10 = true;
       p.modules = ALL_KEYS.filter(k => k === 'isq2' || p.modules.includes(k));
+      touch(p.id);
+    }
+    if (p.template === 'full' && !p._v11 && !p.locked) {
+      p._v11 = true;
+      p.modules = ALL_KEYS.filter(k => ['blueprint', 'datamap', 'privacy'].includes(k) || p.modules.includes(k));
       touch(p.id);
     }
     if (p.template === 'full' && !p._v9) {
@@ -1856,7 +1985,7 @@ function renderProject() {
   const mod = MOD[key];
   const data = p.m[key] || (p.m[key] = {});
   const idx = p.modules.indexOf(key);
-  const ctx = {computed: [], refresh: () => ctx.computed.forEach(fn => fn()), rerender: () => { const y = window.scrollY; render(); window.scrollTo(0, y); }};
+  const ctx = {p, computed: [], refresh: () => ctx.computed.forEach(fn => fn()), rerender: () => { const y = window.scrollY; render(); window.scrollTo(0, y); }};
   main.append(h('div', {class: 'muted', style: 'font-size:13px'}, p.name, '　／　', mod.group),
     h('h1', null, mod.title), h('p', {class: 'desc'}, mod.desc));
   if (data._note) main.append(h('p', {class: 'hint'}, '註：' + data._note));
@@ -1877,12 +2006,19 @@ function renderProject() {
       const rows = data[sec.k] || (data[sec.k] = []);
       el.append(h('h3', null, sec.label));
       if (sec.hint) el.append(h('p', {class: 'hint'}, sec.hint));
+      if (sec.pull) el.append(pullBar(sec.pull, data, ctx));
       const t = h('table', {class: 't'}, h('tr', null, h('th', null, '#'), sec.cols.map(c => h('th', null, c.label)), h('th')));
       rows.forEach((r, i) => {
         const tr = h('tr', null, h('td', {class: 'auto'}, i + 1));
         sec.cols.forEach(c => {
           if (c.type === 'auto') { tr.append(h('td', {class: 'auto'}, c.fn(r, data))); return; }
-          const ctl = fieldCtl(c.type === 'url' ? Object.assign({}, c, {type: 'text'}) : c, r, data, ev => { if (ev === 'change') sec.rerender ? ctx.rerender() : ctx.refresh(); });
+          let before = r[c.k];
+          const ctl = fieldCtl(c.type === 'url' ? Object.assign({}, c, {type: 'text'}) : c, r, data, ev => {
+            if (ev !== 'change') return;
+            if (sec.rename && sec.rename.k === c.k && before && before !== r[c.k]) { sec.rename.apply(data, before, r[c.k]); touch(); }
+            before = r[c.k];
+            sec.rerender ? ctx.rerender() : ctx.refresh();
+          });
           if (c.type === 'url') tr.append(h('td', null, h('div', {class: 'row', style: 'flex-wrap:nowrap'}, ctl, h('button', {class: 'small', onclick: () => r.url && window.open(r.url, '_blank', 'noopener')}, '開啟'))));
           else tr.append(h('td', null, ctl));
         });
@@ -1894,6 +2030,7 @@ function renderProject() {
       el.append(h('div', {class: 'tbl-wrap'}, t), h('button', {class: 'small', style: 'margin-top:8px', onclick: () => { rows.push(R({})); touch(); ctx.rerender(); }}, '新增一列'));
     } else if (sec.type === 'cards') {
       const items = data[sec.k] || (data[sec.k] = []);
+      if (sec.label && sec.pull) el.append(pullBar(sec.pull, data, ctx));
       items.forEach((c, i) => {
         const card = h('div', {class: 'card'});
         const title = h('b', null, c[sec.titleKey] || `${sec.label} ${i + 1}`);
@@ -1901,9 +2038,15 @@ function renderProject() {
           h('button', {class: 'small', onclick: () => { const cp = JSON.parse(JSON.stringify(c)); cp._id = rid(); items.splice(i + 1, 0, cp); touch(); ctx.rerender(); }}, '複製'),
           h('button', {class: 'small danger', onclick: () => { if (confirm('刪除這張卡片？')) { items.splice(i, 1); touch(); ctx.rerender(); } }}, '刪除'))));
         const g = h('div', {class: 'fields'});
+        const hints = [];
         sec.fields.forEach(f => {
           const hint = f.hint ? h('div', {class: 'fhint'}, f.hint(c)) : null;
-          const ctl = fieldCtl(f, c, data, () => { if (hint) hint.textContent = f.hint(c); if (f.k === sec.titleKey) title.textContent = c[f.k] || `${sec.label} ${i + 1}`; });
+          if (hint) hints.push(() => { hint.textContent = f.hint(c); });
+          const ctl = fieldCtl(f, c, data, ev => {
+            hints.forEach(fn => fn());
+            if (f.k === sec.titleKey) title.textContent = c[f.k] || `${sec.label} ${i + 1}`;
+            if (ev === 'change' && sec.onField && sec.onField(c, f, data)) { touch(); ctx.rerender(); }
+          });
           g.append(h('label', {class: 'f' + (f.wide ? ' wide' : '')}, h('span', null, f.label), ctl, hint));
         });
         card.append(g); el.append(card);
@@ -2043,6 +2186,23 @@ function renderLib() {
   const drawP = () => { list.innerHTML = ''; const s = q.value.trim(); list.append(refTable(['編號', '原則', '說明'], PRINCIPLES.slice(1).map((p, i) => [i + 1, p[0], p[1]]).filter(r => !s || String(r[1]).includes(s) || String(r[2]).includes(s) || String(r[0]) === s))); };
   q.addEventListener('input', drawP); drawP();
   main.append(h('div', {class: 'sec'}, h('h3', null, '四十發明原則'), q, h('div', {style: 'margin-top:8px'}, list)));
+  const mxBox = h('div');
+  const drawMx = () => {
+    mxBox.innerHTML = '';
+    const list = Object.entries(db.matrix || {}).sort((a, b) => { const [x1, y1] = a[0].split('|').map(Number), [x2, y2] = b[0].split('|').map(Number); return x1 - x2 || y1 - y2; });
+    mxBox.append(refTable(['改善參數', '惡化參數', '建議原則', ''], list.map(([k, v]) => { const [a, b] = k.split('|').map(Number);
+      return [PARAMS[a - 1], PARAMS[b - 1], v + (principleNames(v) ? '（' + principleNames(v) + '）' : ''), h('button', {class: 'small danger', onclick: () => { if (confirm('刪除這筆記錄？')) { delete db.matrix[k]; touchInbox(); drawMx(); } }}, '刪除')]; })));
+  };
+  const mi = h('select', null, PARAMS.map(x => h('option', {value: x}, x))), mw = h('select', null, PARAMS.map(x => h('option', {value: x}, x)));
+  const mv = h('input', {placeholder: '建議原則編號，如 15, 24, 10'});
+  const showCur = () => { mv.value = matrixGet(mi.value, mw.value); };
+  mi.addEventListener('change', showCur); mw.addEventListener('change', showCur);
+  drawMx();
+  main.append(h('div', {class: 'sec'}, h('h3', null, '矛盾矩陣記錄'),
+    h('p', {class: 'hint'}, '查過的格子會記在這裡，技術矛盾卡片選好參數就自動帶入，並隨雲端同步。查詢請至 ', h('a', {href: 'https://www.triz40.com/aff_Matrix_TRIZ.php', target: '_blank', rel: 'noopener'}, 'TRIZ40 矛盾矩陣'), '。預載的格子取自該網站（Source：TRIZ40 - www.triz40.com），使用前建議再核對。'),
+    h('div', {class: 'fields'}, h('label', {class: 'f'}, h('span', null, '改善參數'), mi), h('label', {class: 'f'}, h('span', null, '惡化參數'), mw), h('label', {class: 'f'}, h('span', null, '建議原則'), mv)),
+    h('div', {class: 'row', style: 'margin:8px 0'}, h('button', {class: 'small primary', onclick: () => { if (!mv.value.trim()) return; matrixSet(mi.value, mw.value, mv.value); drawMx(); }}, '儲存這一格')),
+    mxBox));
   main.append(h('div', {class: 'sec'}, h('h3', null, '39 項工程參數'), h('div', {class: 'row'}, PARAMS.map(p => h('span', {class: 'tag'}, p)))));
   main.append(h('div', {class: 'sec'}, h('h3', null, 'TRIZ 創新等級'),
     refTable(['等級', 'TRIZ 工具', '內涵', '約占'], [['第一級', '不需要', '顯而易見的改良、外觀修改', '32%'], ['第二級', '40 發明原則（技術矛盾）', '已存系統的少許改善', '45%'], ['第三級', '76 標準解、分離原則（物理矛盾）、效應', '本質內的主要改進', '18%'], ['第四級', 'ARIZ', '本質外的新觀念，從科學找答案', '4%'], ['第五級', '用不上', '新發現', '1%']])));
