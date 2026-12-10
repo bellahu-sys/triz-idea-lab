@@ -278,6 +278,30 @@ function matrixSet(a, b, v) {
   db.matrix = db.matrix || {}; if (db.matrix[k] === v) return;
   db.matrix[k] = v; touchInbox();
 }
+/* 創意問句庫：問句內容由使用者依自己手上的書輸入（書有版權，不內建），隨雲端同步 */
+const QBOOK_DEFAULT = {
+  kids50: {name: '兒童創意思考五十問', short: '五十問', author: '沙永傑', count: 50, level: '國小（1–6 年級）'},
+  teen30: {name: '青少年創意思考三十問', short: '三十問', author: '沙永傑', count: 30, level: '國中、高中'}
+};
+function qbooks() {
+  db.qbooks = db.qbooks || {};
+  Object.entries(QBOOK_DEFAULT).forEach(([k, b]) => {
+    const cur = db.qbooks[k] || (db.qbooks[k] = Object.assign({}, b, {items: []}));
+    cur.items = cur.items || [];
+    for (let i = cur.items.length; i < (cur.count || b.count); i++) cur.items.push({n: i + 1, q: '', note: '', ex: ''});
+  });
+  return db.qbooks;
+}
+function qRefNames(text) {
+  const out = [], books = qbooks();
+  const re = /(五十問|三十問)\s*第?\s*(\d+)/g; let m;
+  while ((m = re.exec(String(text || '')))) {
+    const b = Object.values(books).find(x => x.short === m[1]); const it = b && b.items[+m[2] - 1];
+    out.push(m[1] + ' 第 ' + m[2] + ' 問' + (it && it.q ? '：' + it.q : '（問句庫還沒輸入）'));
+  }
+  return out.join('；');
+}
+const qHint = k => c => { const s = qRefNames(c[k]); return s ? '對應：' + s : '寫法例：五十問 12、三十問 3（多個用逗號分開）'; };
 function principleNames(text) {
   const nums = [...new Set((String(text || '').match(/\d+/g) || []).map(Number))].filter(n => n >= 1 && n <= 40);
   return nums.map(n => n + ' ' + PRINCIPLES[n][0]).join('、');
@@ -476,7 +500,7 @@ function briefAuto(data, p) {
     scene: [g('spec').when, g('spec').where].filter(Boolean).join('；'),
     problem: g('why').problem || String(g('opp').background || '').split('\n')[0],
     features: sols.map(x => x.name + (x.desc ? '：' + x.desc : '')).join('\n'),
-    principles: nums.map(n => n + ' ' + PRINCIPLES[n][0]).join('、'),
+    principles: [nums.map(n => n + ' ' + PRINCIPLES[n][0]).join('、'), [...new Set(sols.map(x => qRefNames(x.question)).filter(Boolean))].join('；')].filter(Boolean).join('；'),
     material: [g('spec').material, color].filter(Boolean).join('；'), size: [g('spec').size, g('spec').weight].filter(Boolean).join('；'),
     appeal: (g('appeal').rows || []).map(r => r.title + (r.desc ? '：' + r.desc : '')).join('\n')
   };
@@ -652,7 +676,7 @@ const PULLS = {
     const sols = g('solutions').items || [];
     return fillEmpty(data, {
       motive: [g('opp').background, g('why').problem && '我們想解決的問題：' + g('why').problem, g('opp').purpose].filter(Boolean).join('\n'),
-      intro: [b.oneLine || g('opp').idea, ...sols.map(x => '・' + x.name + (x.principle ? '（發明原則 ' + principleNames(x.principle) + '）' : '') + (x.desc ? '：' + x.desc : ''))].filter(Boolean).join('\n'),
+      intro: [b.oneLine || g('opp').idea, ...sols.map(x => '・' + x.name + (x.principle ? '（發明原則 ' + principleNames(x.principle) + '）' : '') + (x.question ? '（創意問句 ' + qRefNames(x.question) + '）' : '') + (x.desc ? '：' + x.desc : ''))].filter(Boolean).join('\n'),
       conclusion: g('conclusion').result || ''}, {motive: 'motive', intro: 'intro', conclusion: 'conclusion'}); }},
   selFromPool: {label: '從本專案點子池帶入候選', run: (data, p) => selPull(p, poolPicked(p))},
   selFromAll: {label: '從所有點子池帶入候選', run: (data, p) => selPull(p, liveProjects().filter(x => !x.locked).flatMap(poolPicked))},
@@ -1637,11 +1661,12 @@ const MODULES = [
      {k: 'sep', label: '解法類型', type: 'select', options: Object.keys(SEPARATION),
       hint: c => c.sep ? (SEPARATION[c.sep].length ? '建議原則：' + SEPARATION[c.sep].map(n => n + ' ' + PRINCIPLES[n][0]).join('、') : '繞過矛盾：改變運作原理，無對應原則') : ''},
      {k: 'applied', label: '應用之原則（編號）', hint: pHint('applied')},
+     {k: 'question', label: '用到的創意問句', hint: qHint('question')},
      {k: 'ideas', label: '產生之點子（一行一個，可註明原則）', type: 'textarea', rows: 4, wide: true}]}]},
   {key: 'solutions', group: 'TRIZ 解題', title: '概念觸發解',
    desc: '把矛盾分析得到的點子整理成可畫成草圖的設計概念。',
    sections: [{type: 'cards', k: 'items', label: '觸發解', titleKey: 'name', pull: ['solutionItems', 'solutionsFromChain'], fields: [
-     {k: 'name', label: '觸發解名稱'}, {k: 'principle', label: '應用原則（編號）', hint: pHint('principle')},
+     {k: 'name', label: '觸發解名稱'}, {k: 'principle', label: '應用原則（編號）', hint: pHint('principle')}, {k: 'question', label: '用到的創意問句', hint: qHint('question')},
      {k: 'img', label: '草圖／圖片連結', wide: true}, {k: 'desc', label: '設計說明', type: 'textarea', rows: 3, wide: true}]}]},
 
   /* ---------- 服務設計（流程、資料、隱私） ---------- */
@@ -2302,7 +2327,7 @@ async function sbFetch(path, opts = {}) {
   return txt ? JSON.parse(txt) : null;
 }
 function rowFor(id) {
-  if (id === '__inbox__') return {id, name: '收件匣', data: {inbox: db.inbox, matrix: db.matrix || {}, thinkMethods: db.thinkMethods || [], updatedAt: db.inboxUpdatedAt || 0}, updated_at: new Date(db.inboxUpdatedAt || now()).toISOString(), deleted: false};
+  if (id === '__inbox__') return {id, name: '收件匣', data: {inbox: db.inbox, matrix: db.matrix || {}, thinkMethods: db.thinkMethods || [], qbooks: db.qbooks || {}, updatedAt: db.inboxUpdatedAt || 0}, updated_at: new Date(db.inboxUpdatedAt || now()).toISOString(), deleted: false};
   const p = getProj(id); if (!p) return null;
   return {id: p.id, name: p.name, data: p, updated_at: new Date(p.updatedAt).toISOString(), deleted: !!p.deleted};
 }
@@ -2329,6 +2354,7 @@ async function pullRemote(silent) {
         if ((r.data.updatedAt || 0) > (db.inboxUpdatedAt || 0)) { db.inbox = r.data.inbox || []; db.inboxUpdatedAt = r.data.updatedAt; changed++; }
         db.matrix = Object.assign({}, db.matrix || {}, r.data.matrix || {});
         if ((r.data.updatedAt || 0) >= (db.inboxUpdatedAt || 0) && Array.isArray(r.data.thinkMethods)) db.thinkMethods = r.data.thinkMethods;
+        if ((r.data.updatedAt || 0) >= (db.inboxUpdatedAt || 0) && r.data.qbooks && Object.keys(r.data.qbooks).length) db.qbooks = r.data.qbooks;
         return;
       }
       const local = getProj(r.id), remote = r.data;
@@ -2929,6 +2955,39 @@ function renderLib() {
   q.addEventListener('input', drawP); drawP();
   main.append(h('div', {class: 'sec'}, h('h3', null, '四十發明原則'), q, h('div', {style: 'margin-top:8px'}, list)));
   // 思考方法庫
+  // 創意問句庫
+  const qb = qbooks();
+  const qSel = h('select', {style: 'width:auto'}, Object.entries(qb).map(([k, b]) => h('option', {value: k}, b.name + '（' + b.level + '）')));
+  try { qSel.value = localStorage.getItem('triz_qbook') || 'kids50'; } catch (e) {}
+  const qBox = h('div');
+  const drawQ = () => {
+    try { localStorage.setItem('triz_qbook', qSel.value); } catch (e) {}
+    const b = qb[qSel.value]; qBox.innerHTML = '';
+    const filled = b.items.filter(x => String(x.q || '').trim()).length;
+    const paste = h('textarea', {rows: 4, placeholder: '一次貼上：一行一題，從第 1 問開始依序填入（行首的編號會自動去掉）'});
+    qBox.append(h('p', {class: 'hint'}, `${b.author}《${b.name}》，已輸入 ${filled} / ${b.items.length} 題。作品中寫「${b.short} 12」，觸發解、物理矛盾、構想書就會顯示第 12 問的內容。`),
+      paste, h('div', {class: 'row', style: 'margin:6px 0 10px'}, h('button', {class: 'small primary', onclick: () => {
+        const lines = splitLines(paste.value); if (!lines.length) return;
+        if (filled && !confirm(`要從第 1 問開始，用貼上的 ${lines.length} 行取代問句嗎？（說明與例子會保留）`)) return;
+        lines.slice(0, b.items.length).forEach((t, i) => { b.items[i].q = t; }); touchInbox(); drawQ(); }}, '依序填入')));
+    const t = h('table', {class: 't'}, h('tr', null, ['第幾問', '問句（依書輸入）', '我的說明／適合年級', '生活例子'].map(x => h('th', null, x))));
+    b.items.forEach(it => {
+      const cell = k => { const ta = h('textarea', {rows: 1}); ta.value = it[k] || ''; ta.addEventListener('input', () => { it[k] = ta.value; touchInbox(); }); return h('td', null, ta); };
+      t.append(h('tr', null, h('td', {class: 'auto'}, String(it.n)), cell('q'), cell('note'), cell('ex')));
+    });
+    qBox.append(h('div', {class: 'tbl-wrap', style: 'max-height:520px;overflow:auto'}, t));
+  };
+  qSel.addEventListener('change', drawQ); drawQ();
+  const qSec = h('div', {class: 'sec'}, h('h3', null, '創意問句庫'),
+    h('p', {class: 'hint'}, '萃思盃等比賽規定可以用「四十發明原則」或「創意思考五十問」發想。書的內容有版權，所以這裡不內建問句，請依你手上的書輸入，只在自己的資料庫使用，會隨雲端同步。'),
+    refTable(['年級', '建議使用', '帶法'], [
+      ['國小 1–2 年級', '五十問，挑最簡單的幾題', '老師念問句、孩子用畫的回答；一次 1–2 題'],
+      ['國小 3–4 年級', '五十問', '一題一題問，點子送進點子池；簡易版評分選主題'],
+      ['國小 5–6 年級', '五十問＋幾個常用發明原則', '可以參加萃思盃；開始認識「矛盾」'],
+      ['國中', '三十問＋四十發明原則', '加入問題源頭地圖、物理矛盾'],
+      ['高中', '三十問＋四十發明原則＋矛盾矩陣', '可走完整 TRIZ 流程；完整版評分']]),
+    h('div', {class: 'row', style: 'margin:10px 0'}, h('span', {class: 'muted'}, '問句書：'), qSel), qBox);
+  main.insertBefore(qSec, main.children[2] || null);
   const tmBox = h('div');
   const drawTm = () => {
     tmBox.innerHTML = '';
