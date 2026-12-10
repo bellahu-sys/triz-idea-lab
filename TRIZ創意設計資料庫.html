@@ -413,6 +413,50 @@ function poolCollectAll(p) {
 }
 const poolEntries = () => liveProjects().filter(x => !x.locked).flatMap(x => ((x.m.pool || {}).items || []).map(it => ({p: x, it})));
 
+/* ================= 設計專案串聯 ================= */
+function fillEmpty(data, src, map) {
+  let n = 0;
+  Object.entries(map).forEach(([to, from]) => { if (!String(data[to] || '').trim() && String(src[from] || '').trim()) { data[to] = src[from]; n++; } });
+  return n;
+}
+function conclusionDraft(p) {
+  const g = k => pm(p, k);
+  const bad = (g('fa').funcs || []).filter(f => ['不足', '過多', '有害'].includes(f.degree)).map(f => `${f.subj || ''}${f.verb || ''}${f.obj || ''}${f.degree}`);
+  const keys = (g('cca').nodes || []).filter(n => n.level === '關鍵缺點').map(n => n.text);
+  const tcs = (g('tc').items || []).map(x => [x.improve, x.worsen].filter(Boolean).join(' vs ')).filter(Boolean);
+  const pcs = (g('pc').items || []).map(x => x.desc).filter(Boolean);
+  const sols = (g('solutions').items || []).map(x => x.name).filter(Boolean);
+  const ideal = g('ideal').rows || [];
+  const ok = ideal.filter(r => r.remove === '是' && r.keep === '是' && r.newharm === '無' && r.complex === '無');
+  const warn = ideal.filter(r => r.newharm === '有' || r.complex === '有' || r.complex === '些許');
+  const L = [];
+  if (g('opp').idea) L.push('本設計主題：' + g('opp').idea + '。');
+  if (bad.length) L.push(`功能分析找出 ${bad.length} 項不利因素：${bad.slice(0, 6).join('、')}${bad.length > 6 ? '等' : ''}。`);
+  if (keys.length) L.push(`因果鏈分析得到關鍵缺點：${keys.join('、')}。`);
+  if (tcs.length || pcs.length) L.push(`矛盾分析：${tcs.length ? '技術矛盾 ' + tcs.join('；') : ''}${tcs.length && pcs.length ? '；' : ''}${pcs.length ? '物理矛盾「' + pcs.join('」「') + '」' : ''}。`);
+  if (sols.length) L.push(`經發明原則得到 ${sols.length} 個觸發解：${sols.join('、')}。`);
+  if (ideal.length) L.push(`理想性評估：${ok.length} / ${ideal.length} 個觸發解完全符合理想性${warn.length ? '；需留意：' + warn.map(r => r.name + (r.newharmNote ? '（' + r.newharmNote + '）' : '')).join('、') : ''}。`);
+  const N = [];
+  warn.filter(r => r.newharmNote).forEach(r => N.push('消除「' + r.name + '」帶來的新問題：' + r.newharmNote));
+  if ((g('patent').items || []).length) N.push('完成專利迴避確認');
+  if ((g('standard').rows || []).length) N.push('確認是否需符合相關標準或法規：' + (g('standard').rows || []).map(r => r.code).filter(Boolean).slice(0, 4).join('、'));
+  if (g('isq2').pTime) N.push('依專案時程推進：' + String(g('isq2').pTime).split('\n')[0]);
+  N.push('製作原型，找使用者實際試用並記錄回饋');
+  return {result: L.join('\n'), next: N.map((x, i) => (i + 1) + '. ' + x).join('\n')};
+}
+function flowStatus(p, el) {
+  const box = h('div');
+  let lastPhase = '';
+  GROUPS.filter(gp => GROUP_PHASE[gp] !== 'common').forEach(gp => {
+    const ks = p.modules.filter(k => MOD[k] && MOD[k].group === gp); if (!ks.length) return;
+    if (GROUP_PHASE[gp] !== lastPhase) { lastPhase = GROUP_PHASE[gp]; box.append(h('div', {style: 'font-weight:700;margin:10px 0 4px'}, PHASE_LABEL[lastPhase])); }
+    box.append(h('div', {style: 'margin:2px 0 2px 8px'}, h('span', {class: 'muted', style: 'display:inline-block;min-width:110px'}, gp),
+      ks.map(k => h('a', {href: '#', style: 'margin-right:6px', onclick: e => { e.preventDefault(); go('project', p.id, k); }},
+        h('span', {class: 'tag' + (hasContent(p.m[k]) ? '' : ' warn')}, MOD[k].title + (hasContent(p.m[k]) ? '' : '（未填）'))))));
+  });
+  return box;
+}
+
 /* ================= 選定設計主題 ================= */
 const SCHEMES = {
   '完整版（設計與大學課程）': {max: 5, labels: ['', '1 很低', '2 低', '3 普通', '4 高', '5 很高'], weights: true, crit: [
@@ -494,6 +538,40 @@ const PULLS = {
     (pm(p, 'solutions').items || []).forEach(x => { const t = String(x.name || '').trim(); if (!t || have.has(t)) return; have.add(t); data.rows.push(R({source: '解決方案解答', item: t, point: x.desc || ''})); n++; });
     return n;
   }},
+  isqFromOpp: {label: '從機會辨識帶入', run: (data, p) => fillEmpty(data, pm(p, 'opp'), {q1: 'background', q3: 'purpose', q4: 'scope'})},
+  isq2FromOpp: {label: '從機會辨識帶入', run: (data, p) => fillEmpty(data, pm(p, 'opp'), {sysName: 'idea', brief: 'background', purpose: 'purpose'})},
+  ccaFromFa: {label: '從功能分析的不利因素帶入', run: (data, p) => pushNew(data.nodes, 'text', (pm(p, 'fa').funcs || []).filter(f => ['不足', '過多', '有害'].includes(f.degree))
+    .map(f => `${f.subj || ''}${f.verb || ''}${f.obj || ''}${f.degree === '有害' ? '（有害）' : f.degree}`), t => R({text: t, level: '中間缺點', parent: '', stop: ''}))},
+  tcFromKeyprob: {label: '從關鍵問題表帶入「有矛盾」的問題', run: (data, p) => {
+    const have = new Set(data.items.map(x => String(x.problem || '').trim())); let n = 0;
+    (pm(p, 'keyprob').rows || []).filter(r => r.has === '有矛盾').forEach(r => { const t = [r.defect, r.question].filter(Boolean).join('：'); if (!t || have.has(t)) return; have.add(t);
+      data.items.push(R({problem: t, current: r.solution || '', conflict: r.contra || ''})); n++; });
+    return n; }},
+  pcFromKeyprob: {label: '從關鍵問題表帶入「有矛盾」的問題', run: (data, p) => pushNew(data.items, 'desc', (pm(p, 'keyprob').rows || []).filter(r => r.has === '有矛盾').map(r => r.contra || r.question), t => R({desc: t}))},
+  temFromIpc: {label: '從 IPC 技術道路圖帶入技術列', run: (data, p) => {
+    const f = pm(p, 'ipc').features || []; const code = Object.fromEntries(f.map(x => [String(x.desc || '').trim(), x.code]));
+    return pushNew(data.techs, 'name', f.map(x => x.desc), t => R({name: t, ipc: code[t] || ''})); }},
+  conceptFromAnalysis: {label: '從前面所有分析帶入設計依據', run: (data, p) => {
+    const have = new Set(data.rows.map(r => r.source + '|' + String(r.item || '').trim())); let n = 0;
+    const add = (source, item, point) => { item = String(item || '').trim(); if (!item || have.has(source + '|' + item)) return; have.add(source + '|' + item); data.rows.push(R({source, item, point: point || ''})); n++; };
+    (pm(p, 'competitor').items || []).forEach(c => add('市售競品分析', c.name, c.direction || c.derived));
+    splitLines(pm(p, 'empathy').pains).forEach(x => add('同理心地圖', x, '痛點'));
+    splitLines(pm(p, 'empathy').gains).forEach(x => add('同理心地圖', x, '期望'));
+    (pm(p, 'standard').rows || []).forEach(r => add('國家標準', [r.code, r.name].filter(Boolean).join(' '), r.apply));
+    (pm(p, 'patent').items || []).forEach(x => add('專利檢索', x.title, x.weak ? '注意迴避；缺點：' + x.weak : '注意迴避'));
+    splitLines(pm(p, 'isq').q4).forEach(x => add('ISQ 條件', x, ''));
+    ['c71', 'c72', 'c73'].forEach(k => splitLines(pm(p, 'isq2')[k]).forEach(x => add('ISQ 條件', x, '')));
+    faValue(pm(p, 'fa')).list.forEach(x => add('價值策略分析', x.name, x.zone));
+    return n; }},
+  appealFromSolutions: {label: '從概念觸發解與理想性評估帶入', run: (data, p) => {
+    const ideal = pm(p, 'ideal').rows || [];
+    const have = new Set(data.rows.map(r => String(r.title || '').trim())); let n = 0;
+    (pm(p, 'solutions').items || []).forEach(x => { const t = String(x.name || '').trim(); if (!t || have.has(t)) return; have.add(t);
+      const r = ideal.find(y => y.name === t); data.rows.push(R({title: t, desc: [x.desc, r && r.newbenefit && '新效益：' + r.newbenefit].filter(Boolean).join('；')})); n++; });
+    return n; }},
+  conclusionDraft: {label: '依前面的分析產生結論草稿', run: (data, p) => {
+    if ((String(data.result || '').trim() || String(data.next || '').trim()) && !confirm('結論或後續建議已經有內容，要用草稿取代嗎？（建議先複製保存原內容）')) return 0;
+    const d = conclusionDraft(p); data.result = d.result; data.next = d.next; return 1; }},
   selFromPool: {label: '從本專案點子池帶入候選', run: (data, p) => selPull(p, poolPicked(p))},
   selFromAll: {label: '從所有點子池帶入候選', run: (data, p) => selPull(p, liveProjects().filter(x => !x.locked).flatMap(poolPicked))},
   poolAll: {label: '從本專案所有發想工具收集點子', run: (data, p) => poolCollectAll(p)},
@@ -1060,7 +1138,7 @@ const MODULES = [
      rows: data => [['九宮格產品分析'], ['核心主題／產品', data.center || ''], ...GRID_LABELS.map((d, i) => [gridLabel(data, i), (data.cells || {})[i] || ''])]}]},
   {key: 'isq', group: '主題定義', title: 'ISQ 創新問題情境分析',
    desc: '用六個問題把模糊的困擾整理成可分析的問題（論文表 3-1-1）。',
-   sections: [{type: 'fields', fields: [
+   sections: [{type: 'fields', pull: ['isqFromOpp'], fields: [
      {k: 'q1', label: '1. 某種情況下，使用某設備或物品產生的缺點、困擾或不滿意點', type: 'textarea', wide: true},
      {k: 'q2', label: '2. 情境中的超系統與可改變的系統', type: 'textarea', wide: true},
      {k: 'q3', label: '3. 關鍵問題及改進目標（成效）', type: 'textarea', rows: 4, wide: true},
@@ -1072,7 +1150,7 @@ const MODULES = [
   {key: 'isq2', group: '主題定義', title: 'ISQ 創新情境問卷（完整版）',
    desc: '依 Ideation International 的創新情境問卷（Innovation Situation Questionnaire）九大題，以課程「空白列印版」為骨架：盡可能描述。每題附老師的填寫說明與英文原題，方便推敲出題用意。',
    sections: [
-     {type: 'fields', label: '系統名稱', fields: [
+     {type: 'fields', label: '系統名稱', pull: ['isq2FromOpp'], fields: [
        {k: 'sysName', label: '研究標的（系統名稱）', wide: true}]},
      {type: 'fields', label: '1. 簡短描述問題', en: '1. Brief description of the problem',
       hint: '填寫說明：簡單地描述有關工程系統（Engineering System）設計的目的，系統的構成，系統所產生的問題。',
@@ -1275,7 +1353,7 @@ const MODULES = [
   {key: 'tem', group: '市場與專利', title: '技術功效矩陣',
    desc: '技術列 × 功效欄，填入專利件數。空白格是技術空白點，件數多的是技術熱點。',
    sections: [
-     {type: 'table', k: 'techs', label: '技術（列）', rerender: true, cols: [{k: 'name', label: '技術特徵'}, {k: 'ipc', label: 'IPC'}]},
+     {type: 'table', k: 'techs', label: '技術（列）', rerender: true, pull: ['temFromIpc'], cols: [{k: 'name', label: '技術特徵'}, {k: 'ipc', label: 'IPC'}]},
      {type: 'table', k: 'effects', label: '功效（欄）', rerender: true, cols: [{k: 'name', label: '功效'}]},
      gridSection({title: '矩陣（專利件數）', rowsKey: 'techs', colsKey: 'effects', cellsKey: 'cells', rowLabel: 'name', colLabel: 'name', mode: 'number', corner: '技術＼功效'}),
      {type: 'fields', fields: [{k: 'insight', label: '空白點與研發方向觀察', type: 'textarea', rows: 3, wide: true}]}]},
@@ -1344,8 +1422,8 @@ const MODULES = [
   {key: 'cca', group: 'TRIZ 問題分析', title: '因果鏈分析',
    desc: '從不利因素不斷追問「為什麼」，一層層往回找到根源。遇到自然現象、法規、人性或成本過高時停止。',
    sections: [
-     {type: 'table', k: 'nodes', label: '因素清單', rerender: true,
-      hint: '「造成的結果」選擇此因素導致的上一層問題；留空代表最上層的初始問題。改因素名稱時，下層的「造成的結果」會一起更新。',
+     {type: 'table', k: 'nodes', label: '因素清單', rerender: true, pull: ['ccaFromFa'],
+      hint: '「造成的結果」選擇此因素導致的上一層問題；留空代表最上層的初始問題。可先從功能分析帶入不利因素，再一層層往下問「為什麼」。改因素名稱時，下層的「造成的結果」會一起更新。',
       rename: {k: 'text', apply(data, a, b) { (data.nodes || []).forEach(n => { if (n.parent === a) n.parent = b; }); }},
       cols: [
         {k: 'text', label: '不利因素'},
@@ -1376,7 +1454,7 @@ const MODULES = [
   /* ---------- TRIZ 解題 ---------- */
   {key: 'tc', group: 'TRIZ 解題', title: '技術矛盾',
    desc: '「如果…那麼…但是…」描述改善一個參數卻讓另一個參數惡化，轉成 39 工程參數後查矛盾矩陣，得到建議的發明原則。',
-   sections: [{type: 'cards', k: 'items', label: '技術矛盾', titleKey: 'problem', fields: [
+   sections: [{type: 'cards', k: 'items', label: '技術矛盾', titleKey: 'problem', pull: ['tcFromKeyprob'], fields: [
      {k: 'problem', label: '問題分析', wide: true}, {k: 'current', label: '目前解法'}, {k: 'conflict', label: '工程矛盾（想要…又怕…）'},
      {k: 'if', label: 'IF 如果'}, {k: 'then', label: 'THEN 那麼'}, {k: 'but', label: 'BUT 但是'},
      {k: 'improve', label: '改善參數', type: 'select', options: PARAMS}, {k: 'worsen', label: '惡化參數', type: 'select', options: PARAMS},
@@ -1394,7 +1472,7 @@ const MODULES = [
      {type: 'custom', label: '查詢', render(d, el) { el.append(h('p', {class: 'hint', style: 'margin:0'}, '選好改善與惡化參數後，查過的組合會自動帶入建議原則；沒查過的請到 ', h('a', {href: 'https://www.triz40.com/aff_Matrix_TRIZ.php', target: '_blank', rel: 'noopener'}, 'TRIZ40 矛盾矩陣'), ' 查詢，填回後系統會記住，下次（任何專案）同一組參數就不必再查。所有記錄可在「工具庫 → 矛盾矩陣記錄」檢視與修改。')); }, rows: () => []}]},
   {key: 'pc', group: 'TRIZ 解題', title: '物理矛盾',
    desc: '同一個參數同時要強又要弱。用「主詞＋動詞＋受詞＋參數＝強或弱」描述，再依分離方式取得建議原則。',
-   sections: [{type: 'cards', k: 'items', label: '物理矛盾', titleKey: 'desc', fields: [
+   sections: [{type: 'cards', k: 'items', label: '物理矛盾', titleKey: 'desc', pull: ['pcFromKeyprob'], fields: [
      {k: 'desc', label: '物理矛盾描述', wide: true},
      {k: 's', label: '主詞 S'}, {k: 'v', label: '動詞 V'}, {k: 'o', label: '受詞 O'}, {k: 'pa', label: '參數 PA'},
      {k: 'plus', label: '何時／何處要 PA＋', type: 'textarea'}, {k: 'minus', label: '何時／何處要 PA－', type: 'textarea'},
@@ -1441,7 +1519,7 @@ const MODULES = [
   /* ---------- 設計產出 ---------- */
   {key: 'concept', group: '設計產出', title: '概念設計依據',
    desc: '把前面所有分析的結論彙整成設計條件，避免設計時遺漏。',
-   sections: [{type: 'table', k: 'rows', label: '設計依據', pull: ['conceptRows'], cols: [
+   sections: [{type: 'table', k: 'rows', label: '設計依據', pull: ['conceptFromAnalysis', 'conceptRows'], cols: [
      {k: 'source', label: '依據來源', type: 'select', options: ['市售競品分析', '銀髮／使用者功能需求', '同理心地圖', '國家標準', '專利檢索', 'ISQ 條件', '價值策略分析', '解決方案解答', '其他']},
      {k: 'item', label: '項目'}, {k: 'point', label: '設計要點／可能方向', type: 'textarea'}]}]},
   {key: 'color', group: '設計產出', title: '色彩計畫',
@@ -1462,7 +1540,7 @@ const MODULES = [
      {k: 'where', label: '適用地點', type: 'textarea'}]}]},
   {key: 'appeal', group: '設計產出', title: '產品訴求',
    desc: '產品的賣點與價值主張。',
-   sections: [{type: 'table', k: 'rows', label: '訴求', cols: [{k: 'title', label: '訴求'}, {k: 'desc', label: '說明', type: 'textarea'}]}]},
+   sections: [{type: 'table', k: 'rows', label: '訴求', pull: ['appealFromSolutions'], cols: [{k: 'title', label: '訴求'}, {k: 'desc', label: '說明', type: 'textarea'}]}]},
   {key: 'ideal', group: '設計產出', title: '理想性評估',
    desc: '用 TRIZ 理想性五項檢查每個觸發解：消除有害、保留有用、不導入新害、不複雜化、產生新效益。',
    sections: [
@@ -1489,10 +1567,13 @@ const MODULES = [
       }, rows: () => []},
      {type: 'fields', fields: [{k: 'note', label: '評估說明', type: 'textarea', rows: 3, wide: true}]}]},
   {key: 'conclusion', group: '設計產出', title: '結論與後續建議',
-   desc: '整理成果、限制與下一步。',
-   sections: [{type: 'fields', fields: [
+   desc: '整理成果、限制與下一步。可以先按「依前面的分析產生結論草稿」，再自己修改。下方的流程完成度會列出還沒填的模組。',
+   sections: [{type: 'fields', pull: ['conclusionDraft'], fields: [
      {k: 'result', label: '結論', type: 'textarea', rows: 6, wide: true},
-     {k: 'next', label: '後續建議', type: 'textarea', rows: 5, wide: true}]}]},
+     {k: 'next', label: '後續建議', type: 'textarea', rows: 5, wide: true}]},
+     {type: 'custom', label: '設計流程完成度',
+      render(data, el, ctx) { el.append(h('h3', null, '設計流程完成度'), h('p', {class: 'hint'}, '點模組名稱可直接前往；標示「未填」的還沒有內容。'), ctx.p ? flowStatus(ctx.p) : null); },
+      rows: () => []}]},
 
   /* ---------- 素材 ---------- */
   {key: 'media', group: '思路與素材', title: '靈感素材',
