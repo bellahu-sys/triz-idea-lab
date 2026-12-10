@@ -283,6 +283,7 @@ table.rt td.num{color:#8a959e;width:1%;white-space:nowrap}
 
 <dialog id="dlg"></dialog>
 
+<script src="科學效應庫.js"></script>
 <script>
 "use strict";
 /* ================= 基本工具 ================= */
@@ -3364,8 +3365,10 @@ function renderKb() {
   const set = o => { Object.assign(st, o); saveUi(); render(); if ('cat' in o || 'tab' in o) window.scrollTo(0, 0); };
   main.append(h('h1', null, '參考資料庫'), h('p', {class: 'desc'}, '做設計時查詢用的參考資料。內建《1700 個機械機構動畫》第 1–3 部共 ' + I.length + ' 個機構，已翻成中文，每一個機構都附原書的圖和影片；也可以加入自己找到的書、影片、網站。收藏、筆記與自己加的資料都會隨雲端同步。'));
   const tab = (v, l) => h('button', {class: st.tab === v ? 'on' : '', onclick: () => set({tab: v})}, l);
+  const effCount = (window.KB_EFFECTS && window.KB_EFFECTS.items) ? window.KB_EFFECTS.items.length : 138;
   main.append(h('div', {class: 'toolbar'}, h('div', {class: 'tabs'},
-    tab('mech', `機構圖鑑（${I.length}）`), tab('words', '機構小辭典'), tab('mine', `我的參考資料（${kb.items.length}）`))));
+    tab('mech', `機構圖鑑（${I.length}）`), tab('effects', `科學效應庫（${effCount}）`), tab('words', '機構小辭典'), tab('mine', `我的參考資料（${kb.items.length}）`))));
+  if (st.tab === 'effects') return kbEffects();
   if (st.tab === 'words') return kbWords();
   if (st.tab === 'mine') return kbMine();
 
@@ -3458,6 +3461,133 @@ function renderKb() {
   kbRedraw = draw;
   draw();
 }
+function kbEffects() {
+  const box = h('div', {class: 'sec'});
+  main.append(box);
+  renderEffectsKb(box);
+}
+
+/* === 科學效應庫渲染與專案串聯模組 === */
+function renderEffectsKb(container) {
+  const dbEff = window.KB_EFFECTS;
+  if (!dbEff) {
+    container.innerHTML = `<div style="padding:24px;color:#b91c1c;background:#fef2f2;border-radius:8px;">
+      找不到 <b>科學效應庫.js</b>，請確認該檔案已放在與本網頁相同的資料夾中，並重新整理頁面。
+    </div>`;
+    return;
+  }
+
+  let activeCat = -1;
+  let keyword = '';
+
+  container.innerHTML = `
+    <div style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+      <div id="eff-cat-bar" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      <input id="eff-search" type="text" placeholder="搜尋效應名稱、物理原理、產品應用或原則編號..." 
+        style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;min-width:280px;max-width:100%;font-size:14px;">
+    </div>
+    <div id="eff-cat-desc" style="font-size:13px;color:#475569;margin-bottom:12px;padding:8px 12px;background:#f8fafc;border-left:3px solid #0d9488;border-radius:4px;"></div>
+    <div id="eff-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;"></div>
+  `;
+
+  const catBar = container.querySelector('#eff-cat-bar');
+  const catDesc = container.querySelector('#eff-cat-desc');
+  const listEl = container.querySelector('#eff-list');
+  const searchInput = container.querySelector('#eff-search');
+
+  function drawCats() {
+    const allBtn = `<button data-c="-1" style="padding:5px 12px;border-radius:16px;border:1px solid #0d9488;cursor:pointer;font-size:13px;background:${activeCat===-1?'#0d9488':'#fff'};color:${activeCat===-1?'#fff':'#0d9488'};">全部 (${dbEff.items.length})</button>`;
+    const catBtns = dbEff.cats.map((c, idx) => {
+      const count = dbEff.items.filter(it => it[0] === idx).length;
+      const isAct = activeCat === idx;
+      return `<button data-c="${idx}" style="padding:5px 12px;border-radius:16px;border:1px solid #0d9488;cursor:pointer;font-size:13px;background:${isAct?'#0d9488':'#fff'};color:${isAct?'#fff':'#0d9488'};">${c[0]} (${count})</button>`;
+    }).join('');
+    catBar.innerHTML = allBtn + catBtns;
+
+    catBar.querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => {
+        activeCat = parseInt(btn.dataset.c, 10);
+        drawCats();
+        drawItems();
+      };
+    });
+  }
+
+  function drawItems() {
+    catDesc.textContent = activeCat === -1 
+      ? '牛津創意 (Oxford Creativity) 科學效應庫：依功能與物理領域分類，點擊「用到專案」可直接帶入專案（靈感素材、點子池或思路紀錄）。'
+      : `【${dbEff.cats[activeCat][1]} (${dbEff.cats[activeCat][2]})】${dbEff.cats[activeCat][3]}`;
+
+    const kw = keyword.trim().toLowerCase();
+    const filtered = dbEff.items.filter(it => {
+      if (activeCat !== -1 && it[0] !== activeCat) return false;
+      if (!kw) return true;
+      const hay = `${it[1]} ${it[2]} ${it[3]} ${it[4]} ${it[5].join(',')}`.toLowerCase();
+      return hay.includes(kw);
+    });
+
+    if (!filtered.length) {
+      listEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:32px;color:#64748b;">找不到符合「${keyword}」的科學效應。</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((it) => {
+      const catTag = dbEff.cats[it[0]][0];
+      const badges = it[5].map(p => `<span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:600;">原則 #${p}</span>`).join(' ');
+      return `
+        <div style="border:1px solid #e2e8f0;border-radius:8px;padding:14px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">
+              <div>
+                <div style="font-weight:700;font-size:15px;color:#0f172a;">${it[2]}</div>
+                <div style="font-size:12px;color:#64748b;font-family:sans-serif;">${it[1]}</div>
+              </div>
+              <span style="background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:12px;font-size:11px;white-space:nowrap;">${catTag}</span>
+            </div>
+            <p style="font-size:13px;color:#334155;line-height:1.55;margin:8px 0;">${it[3]}</p>
+            <div style="font-size:12px;color:#475569;background:#f8fafc;padding:6px 8px;border-radius:6px;margin-bottom:10px;">
+              <b>應用範例：</b>${it[4]}
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px dashed #e2e8f0;">
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">${badges}</div>
+            <button onclick="applyEffectToProject('${it[2].replace(/'/g,"\\'")}', '${it[1].replace(/'/g,"\\'")}', '${it[3].replace(/'/g,"\\'")}', '${it[4].replace(/'/g,"\\'")}')" 
+              style="background:#0d9488;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:12px;cursor:pointer;white-space:nowrap;">
+              + 用到專案
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  searchInput.oninput = (e) => {
+    keyword = e.target.value;
+    drawItems();
+  };
+
+  drawCats();
+  drawItems();
+}
+
+function applyEffectToProject(zhName, enName, principle, apps) {
+  const title = `科學效應：${zhName}（${enName}）`;
+  const detail = `原理：${principle}\n參考應用：${apps}`;
+  if (typeof kbSendDlg === 'function' && liveProjects().filter(p => !p.locked).length) {
+    kbSendDlg(title, '', detail);
+    return;
+  }
+  const text = `【科學效應】${zhName} (${enName})\n・原理：${principle}\n・參考應用：${apps}\n`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      alert(`已將「${zhName}」複製到剪貼簿，可直接貼入任何專案欄位！`);
+    });
+  } else {
+    copyText(text);
+    alert(`已將「${zhName}」複製到剪貼簿！`);
+  }
+}
+
 function kbWords() {
   main.append(h('div', {class: 'sec'}, h('h3', null, '機構小辭典'),
     h('p', {class: 'hint'}, '機構圖鑑裡常出現的名詞，用生活中的東西說明。看影片時遇到不懂的詞，先查這裡。'),
