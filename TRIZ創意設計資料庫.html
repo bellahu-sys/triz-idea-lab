@@ -355,7 +355,7 @@ function chainSpawnProject(p) {
   const c = pm(p, 'chain');
   const name = String(c.concept || c.chosen || '').trim();
   if (!name) { alert('請先在「E. 選定方向」填寫選定的方向或產品概念。'); return; }
-  const np = {id: rid(), name: name.length > 30 ? name.slice(0, 30) + '…' : name, template: 'trizDesign', kind: 'design', modules: ALL_KEYS.filter(k => DESIGN_KEYS.includes(k) || k === 'why' || k === 'chain'), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true};
+  const np = {id: rid(), name: name.length > 30 ? name.slice(0, 30) + '…' : name, template: 'trizDesign', kind: 'design', modules: ALL_KEYS.filter(k => DESIGN_KEYS.includes(k) || k === 'why' || k === 'chain'), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true};
   np.m.chain = JSON.parse(JSON.stringify(c));
   np.m.why = {original: c.chosen || '', func: c.problem || '', reframed: c.concept || ''};
   np.m.opp = {idea: c.concept || c.chosen || '', target: c.who || '', background: [c.problem, c.reason].filter(Boolean).join('\n'), scope: c.market || ''};
@@ -413,6 +413,47 @@ function poolCollectAll(p) {
 }
 const poolEntries = () => liveProjects().filter(x => !x.locked).flatMap(x => ((x.m.pool || {}).items || []).map(it => ({p: x, it})));
 
+/* ================= 選定設計主題 ================= */
+const SCHEMES = {
+  '完整版（設計與大學課程）': {max: 5, labels: ['', '1 很低', '2 低', '3 普通', '4 高', '5 很高'], weights: true, crit: [
+    ['imp', '重要性', '對使用者有多重要（安全、健康、生活品質）'], ['freq', '發生頻率', '多常發生、多少人遇到'], ['feas', '可行性', '技術上做得出來嗎'],
+    ['market', '市場性', '有人願意買、願意用嗎'], ['novel', '創新性', '市面上還沒有，或明顯更好'], ['self', '自己做得到', '現有的能力、時間、經費夠不夠']]},
+  '簡易版（長輩、孩子的課堂）': {max: 3, labels: ['', '1 一點點', '2 普通', '3 很多'], weights: false, crit: [
+    ['like', '喜不喜歡', '我自己喜不喜歡這個點子'], ['can', '做不做得到', '我們做得出來嗎'], ['help', '能幫助別人嗎', '做出來可以幫到身邊的人嗎']]}
+};
+const schemeOf = d => SCHEMES[d.scheme] || SCHEMES['完整版（設計與大學課程）'];
+function candTotal(d, c) {
+  const sc = schemeOf(d), w = d.weights || {};
+  return sc.crit.reduce((t, [k]) => t + (+((c.scores || {})[k] || 0)) * (sc.weights ? (+(w[k] ?? 1) || 0) : 1), 0);
+}
+function selPull(p, entries) {
+  const d = ensureMod(p, 'select'); d.cands = d.cands || [];
+  const have = new Set(d.cands.map(c => String(c.text || '').trim()));
+  let n = 0;
+  entries.forEach(({p: x, it}) => { const t = String(it.text || '').trim(); if (!t || have.has(t)) return; have.add(t);
+    d.cands.push(R({text: t, detail: it.detail || '', source: it.source || '', poolProj: x.id, poolId: it._id, scores: {}, note: ''})); n++; });
+  return n;
+}
+const poolPicked = x => ((x.m.pool || {}).items || []).filter(it => ['候選', '選定'].includes(it.status)).map(it => ({p: x, it}));
+function chooseTopic(p, c) {
+  const src = getProj(c.poolProj) || p;
+  const copyKeys = ['why', 'chain', 'empathy'].filter(k => hasContent(src.m[k]));
+  const name = c.text.length > 30 ? c.text.slice(0, 30) + '…' : c.text;
+  const np = {id: rid(), name, template: 'trizDesign', kind: 'design', modules: ALL_KEYS.filter(k => DESIGN_KEYS.includes(k) || copyKeys.includes(k)), m: {}, createdAt: now(), updatedAt: now(),
+    _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true};
+  copyKeys.forEach(k => { np.m[k] = JSON.parse(JSON.stringify(src.m[k])); });
+  np.m.opp = {idea: c.text, target: (src.m.empathy || {}).who || '', background: [c.detail, c.source && '來源：' + src.name + '／' + c.source].filter(Boolean).join('\n')};
+  const d = p.m.select || {}, sc = schemeOf(d);
+  np.m.insight = {items: [R({title: '設計主題來源：' + c.text, date: new Date().toLocaleDateString('zh-TW'), status: '已採用', method: '',
+    trigger: '在「' + p.name + '」的「選定設計主題」評分後選出', finding: sc.crit.map(([k, l]) => l + ' ' + ((c.scores || {})[k] || '-')).join('、') + '；總分 ' + candTotal(d, c),
+    decision: [d.decision, c.note].filter(Boolean).join('\n'), extend: ''})]};
+  db.projects.push(np); touch(np.id);
+  c.designId = np.id; c.designName = np.name; touch(p.id);
+  const it = ((src.m.pool || {}).items || []).find(x => x._id === c.poolId);
+  if (it) { it.status = '選定'; it.designId = np.id; touch(src.id); }
+  if (confirm(`已建立設計專案「${np.name}」，並帶入${copyKeys.length ? '發想內容（' + copyKeys.map(k => MOD[k].title).join('、') + '）、' : ''}主題來源與評分紀錄。要現在打開嗎？`)) openProject(np.id); else render();
+}
+
 /* ================= 前後模組帶入 ================= */
 const pm = (p, k) => (p.m || {})[k] || {};
 const ccaBy = (p, levels) => (pm(p, 'cca').nodes || []).filter(n => n.text && levels.includes(n.level)).map(n => n.text);
@@ -453,6 +494,8 @@ const PULLS = {
     (pm(p, 'solutions').items || []).forEach(x => { const t = String(x.name || '').trim(); if (!t || have.has(t)) return; have.add(t); data.rows.push(R({source: '解決方案解答', item: t, point: x.desc || ''})); n++; });
     return n;
   }},
+  selFromPool: {label: '從本專案點子池帶入候選', run: (data, p) => selPull(p, poolPicked(p))},
+  selFromAll: {label: '從所有點子池帶入候選', run: (data, p) => selPull(p, liveProjects().filter(x => !x.locked).flatMap(poolPicked))},
   poolAll: {label: '從本專案所有發想工具收集點子', run: (data, p) => poolCollectAll(p)},
   ...Object.fromEntries(Object.entries(POOL_SOURCES).map(([k, src]) => ['pool_' + k, {label: '送進點子池', run: (data, p) => poolAdd(p, src.fn(p.m[k] || {}))}])),
   chainGeneric: {label: '帶入通用的六個階段', run: data => data.stages.length ? 0 : CHAIN_GENERIC.map(([stage, what]) => data.stages.push(R({stage, what, need: '', weak: ''}))).length},
@@ -906,6 +949,56 @@ const MODULES = [
      cols: [{k: 'text', label: '點子／問題機會', type: 'textarea'}, {k: 'type', label: '類型', type: 'select', options: POOL_TYPES},
        {k: 'detail', label: '說明', type: 'textarea'}, {k: 'source', label: '來源'}, {k: 'tags', label: '標籤'},
        {k: 'status', label: '狀態', type: 'select', options: POOL_STATUS}]}]},
+  {key: 'select', group: '點子池', title: '選定設計主題',
+   desc: '發想與設計之間的關卡：把點子池裡標成「候選」或「選定」的點子拿來評分，選出一個設計主題，一鍵建立設計專案，進入 TRIZ 流程。評分有兩個版本：完整版給設計與大學課程用；簡易版只有三個問題，適合長輩與孩子的課堂。',
+   sections: [
+     {type: 'fields', label: 'A. 評分方式', rerenderOnChange: true, fields: [
+       {k: 'scheme', label: '評分版本', type: 'select', options: Object.keys(SCHEMES)},
+       {k: 'who', label: '誰一起評（選填）'}, {k: 'date', label: '日期'}]},
+     {type: 'custom', label: 'B. 候選點子評分',
+      render(data, el, ctx) {
+        data.cands = data.cands || [];
+        const sc = schemeOf(data);
+        if (!data.scheme) data.scheme = Object.keys(SCHEMES)[0];
+        el.append(h('h3', null, 'B. 候選點子評分'),
+          h('p', {class: 'hint'}, sc.weights ? '每一項 1–5 分；上方「權重」可依這次的重點調整（例如重要性設 2，代表算兩倍）。總分越高排越前面。' : '每一項選「一點點、普通、很多」。三個問題都可以一起討論後再選。'),
+          pullBar(['selFromPool', 'selFromAll'], data, ctx));
+        if (!data.cands.length) { el.append(h('p', {class: 'muted'}, '還沒有候選點子。先到「點子池」把想評的點子狀態改成「候選」，再按上方按鈕帶入。')); return; }
+        const w = data.weights || (data.weights = {});
+        const t = h('table', {class: 't'});
+        t.append(h('tr', null, h('th', null, '名次'), h('th', null, '點子'), sc.crit.map(([k, l, tip]) => h('th', {title: tip}, l, h('div', {class: 'muted', style: 'font-weight:400;font-size:11px;white-space:normal;min-width:90px'}, tip))), h('th', null, '總分'), h('th', null, '備註')));
+        if (sc.weights) t.append(h('tr', null, h('td', {class: 'auto'}, ''), h('td', {class: 'auto'}, '權重'), sc.crit.map(([k]) => {
+          const inp = h('input', {type: 'number', value: w[k] ?? 1, min: 0, max: 5, style: 'width:60px'});
+          inp.addEventListener('change', () => { w[k] = inp.value; touch(); ctx.rerender(); });
+          return h('td', null, inp); }), h('td', {colspan: 2}, '')));
+        const ranked = data.cands.slice().sort((a, b) => candTotal(data, b) - candTotal(data, a));
+        const top = ranked.length ? candTotal(data, ranked[0]) : 0;
+        ranked.forEach((c, i) => {
+          c.scores = c.scores || {};
+          const tot = candTotal(data, c);
+          const note = h('textarea', {rows: 2}); note.value = c.note || ''; note.addEventListener('input', () => { c.note = note.value; touch(); });
+          t.append(h('tr', null, h('td', {class: 'auto'}, String(i + 1)),
+            h('td', {style: 'min-width:220px'}, h('div', null, c.text), c.source ? h('div', {class: 'muted', style: 'font-size:12px'}, c.source) : null,
+              h('div', {class: 'row noprint', style: 'margin-top:6px;gap:6px'},
+              c.designId && getProj(c.designId) && !getProj(c.designId).deleted
+                ? h('button', {class: 'small keep', onclick: () => openProject(c.designId)}, '打開設計專案')
+                : h('button', {class: 'small primary', onclick: () => { if (!ctx.p || ctx.p.locked) return; chooseTopic(ctx.p, c); }}, '選定，建立設計專案'),
+              h('button', {class: 'small danger', onclick: () => { if (confirm('從評分表移除？（點子池裡的點子不受影響）')) { data.cands = data.cands.filter(x => x !== c); touch(); ctx.rerender(); } }}, '移除'))),
+            sc.crit.map(([k]) => {
+              const sel = h('select', null, h('option', {value: ''}, '—'), sc.labels.slice(1).map((lb, j) => h('option', {value: String(j + 1)}, lb)));
+              sel.value = c.scores[k] || '';
+              sel.addEventListener('change', () => { c.scores[k] = sel.value; touch(); ctx.rerender(); });
+              return h('td', null, sel); }),
+            h('td', {class: 'auto', style: 'font-weight:700'}, String(tot), tot && tot === top ? h('div', null, h('span', {class: 'tag'}, '最高')) : null),
+            h('td', null, note)));
+        });
+        el.append(h('div', {class: 'tbl-wrap'}, t));
+      },
+      rows: data => { const sc = schemeOf(data); return [['候選點子評分（' + (data.scheme || '') + '）'], ['點子', ...sc.crit.map(x => x[1]), '總分', '備註', '已建立設計專案'],
+        ...(data.cands || []).slice().sort((a, b) => candTotal(data, b) - candTotal(data, a)).map(c => [c.text, ...sc.crit.map(([k]) => (c.scores || {})[k] || ''), candTotal(data, c), c.note || '', c.designName || ''])]; }},
+     {type: 'fields', label: 'C. 決定', fields: [
+       {k: 'decision', label: '選定的主題與理由', type: 'textarea', rows: 3, wide: true},
+       {k: 'notChosen', label: '沒選上的點子之後怎麼處理', type: 'textarea', wide: true}]}]},
   {key: 'insight', group: '思路與素材', title: '思路紀錄',
    desc: '把思考過程留下來：在什麼情況下、用了哪個思考方法、問了什麼問題、發現什麼、因此改變了什麼決定，以及還可以延伸到哪裡。每個專案都有；所有專案的紀錄可以在「工具庫 → 思考方法庫」依方法彙整查看。',
    sections: [{type: 'cards', k: 'items', label: '思路', titleKey: 'title', fields: [
@@ -1429,12 +1522,12 @@ const PAPER_ORIG_KEYS = ['opp', 'empathy', 'grid', 'isq', 'swot', 'cluster', 'co
 const DESIGN_KEYS = ['opp', 'isq', 'isq2', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'insight', 'media'];
 const TEMPLATES = {
   /* 發想專案：一個題材一個，目的是產生點子 */
-  idea: {kind: 'idea', name: '發想專案（全部發想工具）', keys: ['why', 'chain', 'empathy', 'grid', 'nine', 'screen25', 'cdp', 'swot', 'pool', 'insight', 'media']},
-  front: {kind: 'idea', name: '前置思考（問題本質＋源頭地圖）', keys: ['why', 'chain', 'pool', 'insight', 'media']},
-  chainT: {kind: 'idea', name: '問題源頭地圖', keys: ['chain', 'pool', 'insight', 'media']},
-  why: {kind: 'idea', name: '問題本質釐清', keys: ['why', 'pool', 'insight', 'media']},
-  concept9: {kind: 'idea', name: '九宮格發想', keys: ['empathy', 'nine', 'screen25', 'cdp', 'pool', 'insight', 'media']},
-  quick: {kind: 'idea', name: '快速點子', keys: ['empathy', 'grid', 'chain', 'pool', 'insight', 'media']},
+  idea: {kind: 'idea', name: '發想專案（全部發想工具）', keys: ['why', 'chain', 'empathy', 'grid', 'nine', 'screen25', 'cdp', 'swot', 'pool', 'select', 'insight', 'media']},
+  front: {kind: 'idea', name: '前置思考（問題本質＋源頭地圖）', keys: ['why', 'chain', 'pool', 'select', 'insight', 'media']},
+  chainT: {kind: 'idea', name: '問題源頭地圖', keys: ['chain', 'pool', 'select', 'insight', 'media']},
+  why: {kind: 'idea', name: '問題本質釐清', keys: ['why', 'pool', 'select', 'insight', 'media']},
+  concept9: {kind: 'idea', name: '九宮格發想', keys: ['empathy', 'nine', 'screen25', 'cdp', 'pool', 'select', 'insight', 'media']},
+  quick: {kind: 'idea', name: '快速點子', keys: ['empathy', 'grid', 'chain', 'pool', 'select', 'insight', 'media']},
   insight: {kind: 'idea', name: '思路紀錄', keys: ['insight']},
   /* 設計專案：選定一個主題後，走 TRIZ 流程到產出 */
   trizDesign: {kind: 'design', name: '設計專案（TRIZ 設計全流程）', keys: DESIGN_KEYS},
@@ -2076,6 +2169,10 @@ function migrate() {
       const ideaMods = ['why', 'chain', 'empathy', 'grid', 'nine', 'screen25', 'cdp', 'swot'];
       if (!p.modules.includes('pool') && (projKind(p) === 'idea' || p.modules.some(k => ideaMods.includes(k)))) { p.modules = ALL_KEYS.filter(k => k === 'pool' || p.modules.includes(k)); touch(p.id); }
     }
+    if (!p._v16 && !p.locked) {
+      p._v16 = true;
+      if (p.modules.includes('pool') && !p.modules.includes('select')) { p.modules = ALL_KEYS.filter(k => k === 'select' || p.modules.includes(k)); touch(p.id); }
+    }
     if (['full', 'service'].includes(p.template) && !p._v14 && !p.locked) {
       p._v14 = true;
       if (!p.modules.includes('chain')) { p.modules = ALL_KEYS.filter(k => k === 'chain' || p.modules.includes(k)); touch(p.id); }
@@ -2240,7 +2337,8 @@ function renderPool() {
       st.addEventListener('change', () => { it.status = st.value; touch(x.id); });
       const tg = h('input', {value: it.tags || ''}); tg.addEventListener('input', () => { it.tags = tg.value; touch(x.id); });
       t.append(h('tr', null, h('td', null, it.text), h('td', {class: 'auto'}, it.type || ''), h('td', {style: 'font-size:13px;color:var(--sub)'}, it.detail || ''),
-        h('td', null, h('a', {href: '#', onclick: e => { e.preventDefault(); go('project', x.id, 'pool'); }}, x.name)), h('td', {style: 'font-size:13px'}, it.source || ''), h('td', null, tg), h('td', null, st)));
+        h('td', null, h('a', {href: '#', onclick: e => { e.preventDefault(); go('project', x.id, 'pool'); }}, x.name),
+          it.designId && getProj(it.designId) && !getProj(it.designId).deleted ? h('div', {style: 'font-size:12px'}, '→ ', h('a', {href: '#', onclick: e => { e.preventDefault(); openProject(it.designId); }}, getProj(it.designId).name)) : null), h('td', {style: 'font-size:13px'}, it.source || ''), h('td', null, tg), h('td', null, st)));
     });
     box.append(h('div', {class: 'tbl-wrap'}, t));
   };
@@ -2313,7 +2411,7 @@ function newProjectDlg(kind) {
   openDlg('新增' + KIND_LABEL[kind], h('div', null, h('label', {class: 'f'}, h('span', null, kind === 'idea' ? '題材名稱' : '設計主題'), name), h('p', {class: 'muted', style: 'margin:12px 0 4px'}, '選擇模板（之後可在「模組設定」增減）'), tplBox), () => {
     if (!name.value.trim()) { name.focus(); return false; }
     const tpl = tplBox.querySelector('input:checked').value;
-    const p = {id: rid(), name: name.value.trim(), template: tpl, kind, modules: ALL_KEYS.filter(k => TEMPLATES[tpl].keys.includes(k)), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true};
+    const p = {id: rid(), name: name.value.trim(), template: tpl, kind, modules: ALL_KEYS.filter(k => TEMPLATES[tpl].keys.includes(k)), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true};
     db.projects.push(p); touch(p.id); openProject(p.id);
   }, '建立');
   setTimeout(() => name.focus(), 50);
@@ -2385,7 +2483,7 @@ function renderProject() {
       const g = h('div', {class: 'fields'});
       sec.fields.forEach(f => {
         const hint = f.hint ? h('div', {class: 'fhint'}, f.hint(data)) : null;
-        const ctl = fieldCtl(f, data, data, ev => { if (hint) hint.textContent = f.hint(data); if (ev === 'change') ctx.refresh(); });
+        const ctl = fieldCtl(f, data, data, ev => { if (hint) hint.textContent = f.hint(data); if (ev === 'change') sec.rerenderOnChange ? ctx.rerender() : ctx.refresh(); });
         g.append(h('label', {class: 'f' + (f.wide ? ' wide' : '')}, h('span', null, f.label), ctl, hint, f.note ? h('div', {class: 'fex'}, '說明：' + f.note) : null, f.ex ? h('div', {class: 'fex'}, '例：' + f.ex) : null, f.en ? h('div', {class: 'fex fen2'}, '原題：' + f.en) : null));
       });
       el.append(g);
