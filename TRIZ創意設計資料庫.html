@@ -355,7 +355,7 @@ function chainSpawnProject(p) {
   const c = pm(p, 'chain');
   const name = String(c.concept || c.chosen || '').trim();
   if (!name) { alert('請先在「E. 選定方向」填寫選定的方向或產品概念。'); return; }
-  const np = {id: rid(), name: name.length > 30 ? name.slice(0, 30) + '…' : name, template: 'trizDesign', kind: 'design', modules: ALL_KEYS.filter(k => DESIGN_KEYS.includes(k) || k === 'why' || k === 'chain'), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true};
+  const np = {id: rid(), name: name.length > 30 ? name.slice(0, 30) + '…' : name, template: 'trizDesign', kind: 'design', modules: ALL_KEYS.filter(k => DESIGN_KEYS.includes(k) || k === 'why' || k === 'chain'), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true};
   np.m.chain = JSON.parse(JSON.stringify(c));
   np.m.why = {original: c.chosen || '', func: c.problem || '', reframed: c.concept || ''};
   np.m.opp = {idea: c.concept || c.chosen || '', target: c.who || '', background: [c.problem, c.reason].filter(Boolean).join('\n'), scope: c.market || ''};
@@ -403,6 +403,8 @@ const POOL_SOURCES = {
     const blanks = filled ? techs.flatMap(t => effs.filter(e => String(cells[t._id + '|' + e._id] ?? '').trim() === '' || +cells[t._id + '|' + e._id] === 0)
       .map(e => PI(`以「${t.name}」達成「${e.name}」`, '問題機會', '技術功效矩陣／技術空白點', t.ipc ? 'IPC ' + t.ipc : ''))) : [];
     return [...splitLines(d.insight).map(x => PI(x, '點子', '技術功效矩陣／研發方向觀察')), ...blanks]; }},
+  scan: {label: '市場缺口掃描', fn: d => (d.rows || []).flatMap(r => splitLines(r.gap).map(x => PI(x, '問題機會', '市場缺口掃描／' + (r.name || ''), [r.solves && '現有：' + r.solves, r.misses && '缺點：' + r.misses].filter(Boolean).join('；'))))},
+  cluster: {label: '關鍵字聚類分析', fn: d => splitLines(d.insight).map(x => PI(x, '問題機會', '關鍵字聚類分析／觀察'))},
   swot: {label: 'SWOT', fn: d => [['so', 'SO 策略'], ['wo', 'WO 策略'], ['st', 'ST 策略'], ['wt', 'WT 策略']].flatMap(([k, l]) => splitLines(d[k]).map(x => PI(x, '點子', 'SWOT／' + l)))},
   insight: {label: '思路紀錄', fn: d => (d.items || []).flatMap(it => splitLines(it.extend).map(x => PI(x, '問題機會', '思路紀錄／延伸：' + (it.title || ''))))}
 };
@@ -487,10 +489,10 @@ function selPull(p, entries) {
 const poolPicked = x => ((x.m.pool || {}).items || []).filter(it => ['候選', '選定'].includes(it.status)).map(it => ({p: x, it}));
 function chooseTopic(p, c) {
   const src = getProj(c.poolProj) || p;
-  const copyKeys = ['why', 'chain', 'empathy', 'ipc', 'tem'].filter(k => hasContent(src.m[k]));
+  const copyKeys = ['why', 'chain', 'empathy', 'scan', 'cluster', 'ipc', 'tem'].filter(k => hasContent(src.m[k]));
   const name = c.text.length > 30 ? c.text.slice(0, 30) + '…' : c.text;
   const np = {id: rid(), name, template: 'trizDesign', kind: 'design', modules: ALL_KEYS.filter(k => DESIGN_KEYS.includes(k) || copyKeys.includes(k)), m: {}, createdAt: now(), updatedAt: now(),
-    _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true};
+    _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true};
   copyKeys.forEach(k => { np.m[k] = JSON.parse(JSON.stringify(src.m[k])); });
   np.m.opp = {idea: c.text, target: (src.m.empathy || {}).who || '', background: [c.detail, c.source && '來源：' + src.name + '／' + c.source].filter(Boolean).join('\n')};
   const d = p.m.select || {}, sc = schemeOf(d);
@@ -557,6 +559,11 @@ const PULLS = {
   temFromIpc: {label: '從 IPC 技術道路圖帶入技術列', run: (data, p) => {
     const f = pm(p, 'ipc').features || []; const code = Object.fromEntries(f.map(x => [String(x.desc || '').trim(), x.code]));
     return pushNew(data.techs, 'name', f.map(x => x.desc), t => R({name: t, ipc: code[t] || ''})); }},
+  competitorFromScan: {label: '從市場缺口掃描帶入', run: (data, p) => {
+    const have = new Set(data.items.map(x => String(x.name || '').trim())); let n = 0;
+    (pm(p, 'scan').rows || []).forEach(r => { const t = String(r.name || '').trim(); if (!t || have.has(t)) return; have.add(t);
+      data.items.push(R({name: t, price: r.price || '', url: r.url || '', solves: r.solves || '', derived: r.misses || '', direction: r.gap || ''})); n++; });
+    return n; }},
   conceptFromAnalysis: {label: '從前面所有分析帶入設計依據', run: (data, p) => {
     const have = new Set(data.rows.map(r => r.source + '|' + String(r.item || '').trim())); let n = 0;
     const add = (source, item, point) => { item = String(item || '').trim(); if (!item || have.has(source + '|' + item)) return; have.add(source + '|' + item); data.rows.push(R({source, item, point: point || ''})); n++; };
@@ -1326,17 +1333,23 @@ const MODULES = [
      {k: 'o', label: '機會 O', type: 'textarea', rows: 4}, {k: 't', label: '威脅 T', type: 'textarea', rows: 4},
      {k: 'so', label: 'SO 策略（用優勢抓機會）', type: 'textarea', rows: 3}, {k: 'wo', label: 'WO 策略（借機會補劣勢）', type: 'textarea', rows: 3},
      {k: 'st', label: 'ST 策略（用優勢擋威脅）', type: 'textarea', rows: 3}, {k: 'wt', label: 'WT 策略（減少劣勢避開威脅）', type: 'textarea', rows: 3}]}]},
-  {key: 'cluster', group: '市場與專利', title: '關鍵字聚類分析',
-   desc: '用論文或資料庫的關鍵字檢索，觀察不同組合下的關注焦點。',
+  {key: 'cluster', group: '機會掃描', title: '關鍵字聚類分析',
+   desc: '用論文或資料庫的關鍵字檢索，觀察不同組合下的關注焦點；研究少、關注多的地方，可能就是設計機會。觀察與結論可以送進點子池。',
    sections: [
      {type: 'fields', fields: [{k: 'source', label: '檢索來源'}, {k: 'date', label: '檢索日期'}, {k: 'expand', label: '字詞擴展', wide: true}]},
      {type: 'table', k: 'rows', label: '檢索結果', cols: [
        {k: 'query', label: '檢索式'}, {k: 'count', label: '筆數', type: 'number'},
        {k: 'top', label: '前五關鍵詞（次數）', type: 'textarea'}, {k: 'cluster', label: '聚類關鍵詞', type: 'textarea'}]},
-     {type: 'fields', fields: [{k: 'insight', label: '觀察與結論', type: 'textarea', rows: 4, wide: true}]}]},
+     {type: 'fields', pull: ['pool_cluster'], fields: [{k: 'insight', label: '觀察與結論（一行一點）', type: 'textarea', rows: 4, wide: true}]}]},
+  {key: 'scan', group: '機會掃描', title: '市場缺口掃描',
+   desc: '發想階段的競品瀏覽：先廣泛看市面上有哪些商品，各自解決了什麼、還沒解決什麼，找出市場缺口。不必寫得很細；選定主題後，到設計階段的「市售競品分析」再深入分析。缺口可以送進點子池。',
+   sections: [{type: 'table', k: 'rows', label: '市售商品', pull: ['pool_scan'],
+     hint: '一列一個商品或一類做法。「缺口」寫市面上還沒有人解決好的地方，一行一個。',
+     cols: [{k: 'name', label: '商品或做法'}, {k: 'price', label: '價格帶'}, {k: 'solves', label: '解決了什麼', type: 'textarea'},
+       {k: 'misses', label: '還沒解決／缺點', type: 'textarea'}, {k: 'gap', label: '缺口（可以做的方向）', type: 'textarea'}, {k: 'url', label: '連結', type: 'url'}]}]},
   {key: 'competitor', group: '市場與專利', title: '市售競品分析',
-   desc: '每項競品一張卡：解決了什麼、衍生什麼問題、可能的解決方向（論文表 2-2-3～2-2-6）。',
-   sections: [{type: 'cards', k: 'items', label: '競品', titleKey: 'name', fields: [
+   desc: '選定主題後的深入分析：每項競品一張卡，解決了什麼、衍生什麼問題、可能的解決方向（論文表 2-2-3～2-2-6）。可以先從發想階段的「市場缺口掃描」帶入，再補規格、技術特徵等細節。',
+   sections: [{type: 'cards', k: 'items', label: '競品', titleKey: 'name', pull: ['competitorFromScan'], fields: [
      {k: 'name', label: '商品名稱'}, {k: 'price', label: '售價'}, {k: 'url', label: '圖片／來源網址', wide: true},
      {k: 'spec', label: '商品規格', type: 'textarea'}, {k: 'ipc', label: '技術特徵（IPC）', type: 'textarea'},
      {k: 'related', label: '與本創作相關之處', type: 'textarea'}, {k: 'solves', label: '解決問題', type: 'textarea'},
@@ -1606,10 +1619,10 @@ function gridLabel(data, i) { return (data.labels && data.labels[i] != null) ? d
 const MOD = Object.fromEntries(MODULES.map(m => [m.key, m]));
 const ALL_KEYS = GROUPS.flatMap(g => MODULES.filter(m => m.group === g).map(m => m.key));
 const PAPER_ORIG_KEYS = ['opp', 'empathy', 'grid', 'isq', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'media'];
-const DESIGN_KEYS = ['opp', 'isq', 'isq2', 'cluster', 'competitor', 'standard', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'insight', 'media'];
+const DESIGN_KEYS = ['opp', 'isq', 'isq2', 'competitor', 'standard', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'insight', 'media'];
 const TEMPLATES = {
   /* 發想專案：一個題材一個，目的是產生點子 */
-  idea: {kind: 'idea', name: '發想專案（全部發想工具）', keys: ['why', 'chain', 'empathy', 'grid', 'nine', 'screen25', 'cdp', 'swot', 'ipc', 'tem', 'pool', 'select', 'insight', 'media']},
+  idea: {kind: 'idea', name: '發想專案（全部發想工具）', keys: ['why', 'chain', 'empathy', 'grid', 'nine', 'screen25', 'cdp', 'swot', 'scan', 'cluster', 'ipc', 'tem', 'pool', 'select', 'insight', 'media']},
   front: {kind: 'idea', name: '前置思考（問題本質＋源頭地圖）', keys: ['why', 'chain', 'pool', 'select', 'insight', 'media']},
   chainT: {kind: 'idea', name: '問題源頭地圖', keys: ['chain', 'pool', 'select', 'insight', 'media']},
   why: {kind: 'idea', name: '問題本質釐清', keys: ['why', 'pool', 'select', 'insight', 'media']},
@@ -1620,7 +1633,7 @@ const TEMPLATES = {
   trizDesign: {kind: 'design', name: '設計專案（TRIZ 設計全流程）', keys: DESIGN_KEYS},
   service: {kind: 'design', name: '服務／流程創新（精簡）', keys: ['why', 'chain', 'opp', 'empathy', 'isq2', 'nine', 'blueprint', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'datamap', 'privacy', 'ideal', 'conclusion', 'insight', 'media']},
   isqT: {kind: 'design', name: 'ISQ 創新情境問卷', keys: ['isq2', 'nine', 'insight', 'media']},
-  market: {kind: 'design', name: '市場與專利調查', keys: ['opp', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'insight', 'media']},
+  market: {kind: 'design', name: '市場與專利調查', keys: ['opp', 'swot', 'scan', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'insight', 'media']},
   triz: {kind: 'design', name: 'TRIZ 解題', keys: ['isq', 'isq2', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal', 'insight']},
   design: {kind: 'design', name: '設計產出', keys: ['concept', 'solutions', 'color', 'bom', 'spec', 'appeal', 'ideal', 'insight', 'media']},
   full: {kind: 'design', name: '完整流程（發想＋設計全部模組）', keys: ALL_KEYS},
@@ -2253,8 +2266,12 @@ function migrate() {
     }
     if (!p._v15 && !p.locked) {
       p._v15 = true;
-      const ideaMods = ['why', 'chain', 'empathy', 'grid', 'nine', 'screen25', 'cdp', 'swot', 'tem'];
+      const ideaMods = ['why', 'chain', 'empathy', 'grid', 'nine', 'screen25', 'cdp', 'swot', 'scan', 'cluster', 'tem'];
       if (!p.modules.includes('pool') && (projKind(p) === 'idea' || p.modules.some(k => ideaMods.includes(k)))) { p.modules = ALL_KEYS.filter(k => k === 'pool' || p.modules.includes(k)); touch(p.id); }
+    }
+    if (!p._v17 && !p.locked) {
+      p._v17 = true;
+      if (projKind(p) === 'idea' && p.modules.includes('pool') && !p.modules.includes('scan')) { p.modules = ALL_KEYS.filter(k => k === 'scan' || p.modules.includes(k)); touch(p.id); }
     }
     if (!p._v16 && !p.locked) {
       p._v16 = true;
@@ -2498,7 +2515,7 @@ function newProjectDlg(kind) {
   openDlg('新增' + KIND_LABEL[kind], h('div', null, h('label', {class: 'f'}, h('span', null, kind === 'idea' ? '題材名稱' : '設計主題'), name), h('p', {class: 'muted', style: 'margin:12px 0 4px'}, '選擇模板（之後可在「模組設定」增減）'), tplBox), () => {
     if (!name.value.trim()) { name.focus(); return false; }
     const tpl = tplBox.querySelector('input:checked').value;
-    const p = {id: rid(), name: name.value.trim(), template: tpl, kind, modules: ALL_KEYS.filter(k => TEMPLATES[tpl].keys.includes(k)), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true};
+    const p = {id: rid(), name: name.value.trim(), template: tpl, kind, modules: ALL_KEYS.filter(k => TEMPLATES[tpl].keys.includes(k)), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true};
     db.projects.push(p); touch(p.id); openProject(p.id);
   }, '建立');
   setTimeout(() => name.focus(), 50);
