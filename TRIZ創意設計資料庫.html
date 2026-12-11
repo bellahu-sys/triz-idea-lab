@@ -2457,7 +2457,83 @@ function buildLongTermCareIssuesRef() {
     refGroup: '服務設計與流程改善（講義與案例）'
   };
 }
-const REF_BUILDERS = [buildContestRef, buildPaperRef, buildLongTermCareDiningRef, buildLongTermCareIssuesRef, buildNineExample, buildNineCollabExample, buildCdpExample, buildIsqMotoV1, buildIsqMotoV2, buildIsqMotoFinal, buildIsqShoe, buildIsqTreadmill];
+/* 來源：台灣各項發明展與創意競賽.pdf（《創新發明原理與應用》PART 6：6.01 台灣各項發明展及創意競賽、6.02 國際各項發明展、6.03 國際各項設計展） */
+function buildExhibitionsRef() {
+  const m = {};
+
+  m.contest = {
+    cname: '台灣與國際各項發明展、創意競賽及設計展總覽（PART 6 參考名錄）',
+    organizer: '整理自《創新發明原理與應用》PART 6（含經濟部智慧財產局、外貿協會、中技社、中華創意發展協會、東元科技文教基金會、工研院、WIIPA、TIPA、台灣創意設計中心等）',
+    url: 'https://www.tipo.gov.tw/',
+    eligible: '依各競賽簡章規定（涵蓋大專院校、碩博士論文、社會人士、企業研發團隊及國小至高中青少年組如 IEYI、U19、IYIE）',
+    rule: '1. 本範本彙整台灣 17 項發明展與創意競賽、國際 20 項發明展及國際 13 項設計展之舉辦地點、獎金獎勵、主辦單位與報名／展覽月份。
+2. 實際報名截止日與展覽日期每年可能依主辦單位公告微調，參賽前請務必確認當年度最新簡章。',
+    judge: '依各展覽與競賽性質分為：書面初審、實體作品／海報展示、現場簡報評審（部分國際展採台灣代表團統一報名或網路競賽評選）。',
+    dates: '【全年重點時程概覽】
+・1～3 月：俄羅斯阿基米德、瑞士日內瓦、新加坡發明展；iF 設計獎頒獎；有庠科技發明獎、世界發明大賽、IYIE 展覽
+・4～6 月：法國巴黎、馬來西亞 ITEX、美國匹茲堡、義大利發明展；宜蘭童玩發明競賽、U19 評選、新一代設計展
+・7～9 月：中技社科技獎、IEYI 台灣選拔賽、東元科技獎；台中盃創意大獎、台北國際發明展、烏克蘭發明展、IDEA 設計獎
+・10～12 月：總統文化獎、Good Idea 環保大賽、伽利略衛星創新大賽、i-Star、IIIC 海報賽；東京、倫敦、紐倫堡、世界華人、波蘭、中國、INOVA、科威特、比利時、首爾發明展；金點設計獎、台北設計獎',
+    prize: '台灣高額獎金代表：上銀科技碩博士論文獎（總獎金 1,000 萬）、總統文化獎（每位 100 萬）、宜蘭童玩發明競賽／台中盃創意大獎／Good Idea 環保大賽（總獎金均高達百萬元）、東元科技獎（每件 10～40 萬）、有庠科技發明獎（每件 20 萬）。',
+    score: [
+      R({item: '創意新穎性與專利潛力', weight: '30', how: '具備差異化技術特徵，建議參賽前完成專利檢索與佈局', evidence: '專利檢索紀錄、技術功效矩陣', self: ''}),
+      R({item: '可實現性與原型完整度', weight: '30', how: '具備實體模型、3D 機構展示或可運作原型', evidence: '構造與運作原理、BOM 表、原型照片／影片', self: ''}),
+      R({item: '市場性與商業化價值', weight: '20', how: '明確目標客群、成本結構與商品化定位', evidence: '市售競品分析、產品規格與訴求', self: ''}),
+      R({item: '設計表現與簡報海報溝通', weight: '20', how: '清楚呈現問題痛點、TRIZ 解題邏輯與預期效益', evidence: '設計表現與 AI 素材（海報、簡報、分鏡腳本）', self: ''})
+    ],
+    docs: [
+      R({item: '1. 台灣各項發明展與創意競賽（共 17 項）', note: '國家發明創作獎、宜蘭童玩發明競賽、中技社科技獎、IEYI台灣選拔賽、東元科技獎、U19全國創意競賽、台中盃創意大獎、總統文化獎、Good Idea環保大賽、台北國際發明展、伽利略衛星創新大賽、i-Star國家創新發明大賽、有庠科技發明獎、世界發明大賽、IYIE國際青少年發明競賽、上銀科技碩博士論文獎、IIIC國際創新發明海報競賽', done: '完成'}),
+      R({item: '2. 國際各項發明展與創意競賽（共 20 項）', note: '俄羅斯阿基米德、瑞士日內瓦、新加坡、法國巴黎、馬來西亞ITEX、美國匹茲堡、義大利、澳門、烏克蘭、日本東京、英國倫敦、德國紐倫堡、世界華人、波蘭華沙、中國發明展、國際英才網路競賽、克羅埃西亞INOVA、科威特中東、比利時布魯塞爾、韓國首爾', done: '完成'}),
+      R({item: '3. 國際各項設計展資訊（共 13 項）', note: '新一代設計展(YODEX)、red dot紅點、iF設計獎、G-Mark、IDEA、GPDA金點設計獎、世界設計大展、台灣設計大展、台北設計獎、台灣文博會、CDA中國設計獎(紅棉獎)、中國設計紅星獎、韓國好設計獎(GD)', done: '完成'})
+    ],
+    plan: [
+      R({date: '每年 1～3 月', todo: '上半年展覽報名期（日內瓦、阿基米德、巴黎、ITEX、中技社科技獎、東元科技獎、U19）', who: '參賽團隊／指導老師', ok: ''}),
+      R({date: '每年 4～6 月', todo: '暑期與秋季大展報名期（國家發明創作獎、台北國際發明展、IEYI 選拔賽、台中盃、伽利略衛星創新大賽）', who: '參賽團隊／指導老師', ok: ''}),
+      R({date: '每年 7～10 月', todo: '年底與隔年獎項報名期（Good Idea 環保大賽、i-Star、世界發明大賽、IIIC 海報賽、東京／紐倫堡／首爾展、金點設計獎）', who: '參賽團隊／指導老師', ok: ''}),
+      R({date: '每年 11～12 月', todo: '跨年度獎項報名期（有庠科技發明獎、IYIE 國際青少年發明競賽）', who: '參賽團隊／指導老師', ok: ''})
+    ],
+    _note: '原文結構化整理自「台灣各項發明展與創意競賽.pdf」（《創新發明原理與應用》PART 6：6.01～6.03），完整明細已整理在下方「參考資源與名錄（靈感素材）」及同步匯出的 Excel 總表中。'
+  };
+
+  m.media = {
+    rows: [
+      R({title: '【台灣 01】國家發明創作獎｜經濟部智慧財產局（02-27380007）', url: 'https://www.tipo.gov.tw/', note: '報名：約 5～6 月｜展出：約 9～10 月（於台北國際發明暨技術交易展中展出）', date: '9～10月'}),
+      R({title: '【台灣 02】宜蘭國際童玩節－創意童玩發明競賽｜宜蘭縣政府文化局（03-9322440）', url: 'http://www.ilccb.gov.tw/ch', note: '報名：約 5～6 月｜展覽：約 6 月｜獎金：競賽總獎金高達百萬元', date: '6月'}),
+      R({title: '【台灣 03】中技社科技獎｜財團法人中技社（02-27049805）', url: 'http://www.ctci.org.tw/', note: '報名：每年 2～4 月｜頒獎：每年 7 月｜領域：綠色產業、綠色創新、能源資源、環境保護（科技研究組／科技創意組獎學金）', date: '7月'}),
+      R({title: '【台灣 04】IEYI 台灣區世界青少年發明展（選拔賽）｜中華創意發展協會（02-23515052 / 02-77343402）', url: 'http://www.ieyiun.org/', note: '報名：約 5～6 月｜展覽：約 7～8 月｜各縣市輪辦，獲選國家代表隊可獲補助出國參加 IEYI 世界青少年發明展', date: '7～8月'}),
+      R({title: '【台灣 05】東元科技獎（東元科技創意競賽）｜東元科技文教基金會（02-25422338）', url: 'http://www.tecofound.org.tw', note: '報名：每年 3 月｜競賽：約 8 月｜獎金：每件得獎作品 10～40 萬元', date: '8月'}),
+      R({title: '【台灣 06】U19 全國創意競賽｜工業技術研究院（03-5919089）', url: '', note: '報名：約 3～4 月｜評選：約 6 月（全國北、中、南展出，獲獎作品可參加展覽）', date: '6月'}),
+      R({title: '【台灣 07】台中盃創意大獎｜台中市政府（04-23323456 轉 6454 / tc_cup@asia.edu.tw）', url: '', note: '報名：約 6～7 月｜公布：9 月｜地點：台中市｜獎金：競賽總獎金高達百萬元', date: '9月'}),
+      R({title: '【台灣 08】總統文化獎（創意獎）｜中華文化總會（02-23964256）', url: 'http://www.gacc.org.tw/', note: '報名：每年 3～5 月｜頒獎：約 10～11 月｜獎金：每位得獎者 100 萬元', date: '10～11月'}),
+      R({title: '【台灣 09】「Good Idea!」環保創意發明大賽｜環保署專案工作小組', url: '', note: '報名：約 8 月｜展覽：約 10～11 月｜獎金：競賽總獎金高達百萬元', date: '10～11月'}),
+      R({title: '【台灣 10】台北國際發明暨技術交易展｜經濟部智慧財產局、外貿協會（02-27380007）', url: '', note: '報名：約 5～6 月｜展覽：約 9～10 月｜頒發金、銀、銅牌獎及獎狀', date: '9～10月'}),
+      R({title: '【台灣 11】伽利略衛星創新大賽（台灣區競賽）｜工研院、中華民國工業設計協會', url: 'http://galileo.itri.org.tw', note: '報名：約 4～6 月｜決賽：約 11 月｜地點：新竹市，得獎後可參加全球競賽（www.galileo-masters.com）', date: '11月'}),
+      R({title: '【台灣 12】i-Star 國家創新發明大賽｜中央大學、龍華科大', url: 'http://www.iic.ncu.edu.tw/', note: '報名：約 8～11 月｜展覽：約 11 月｜地點：桃園｜總獎金新台幣十萬元', date: '11月'}),
+      R({title: '【台灣 13】有庠科技發明獎｜徐有庠先生紀念基金會（02-27338000 分機 84073）', url: 'http://www.feg.com.tw/', note: '報名：約 11～12 月｜頒獎：隔年約 1～2 月｜地點：台北市｜每件得獎作品獲中英文獎狀、獎座及獎金 20 萬元', date: '1～2月'}),
+      R({title: '【台灣 14】世界發明大賽｜世界發明智慧財產聯盟總會 WIIPA（02-77305848 / wiipa@tiipa.org）', url: '', note: '報名：約 9～10 月｜展覽：隔年約 1 月｜地點：大台中國際會展中心（台中市烏日區）', date: '1月'}),
+      R({title: '【台灣 15】IYIE 國際青少年發明競賽博覽會｜WIIPA、台灣發明智慧財產協會（06-5979566 轉 7914）', url: 'http://www.feu.edu.tw/2012IYIE/', note: '報名：約 12 月｜展覽：隔年約 2 月｜地點：台南市', date: '2月'}),
+      R({title: '【台灣 16】上銀科技碩博士論文獎｜上銀科技、中國機械工程學會（04-23594510）', url: 'http://www.hiwin.com.tw', note: '報名：每年 3～8 月｜頒獎：隔年約 3 月｜總額獎金達新台幣一千萬元', date: '3月'}),
+      R({title: '【台灣 17】IIIC 國際創新發明海報競賽｜中華創新發明學會、台灣國際發明得獎協會（02-27782688）', url: 'http://www.ch580.org/', note: '報名：約 9～11 月｜展覽：每年約 12 月｜地點：台北市', date: '12月'}),
+      R({title: '【國際發明展 01–20 彙整】莫斯科、日內瓦、新加坡、巴黎、馬來西亞ITEX、匹茲堡、義大利、澳門、烏克蘭、東京、倫敦、紐倫堡、世界華人、波蘭、中國、國際英才網路競賽、克羅埃西亞INOVA、科威特、比利時、首爾', url: 'http://www.ch580.org/', note: '依展覽月份排序（3月～12月），台灣報名窗口涵蓋中華創新發明學會、台灣發明協會(02-28572040)、台灣傑出發明人協會(02-22451663)、台灣發明智慧財產協會(02-26548410)、台北市發明人協會(02-27353090)', date: '3～12月'}),
+      R({title: '【國際設計展 01–13 彙整】新一代設計展、red dot紅點、iF、G-Mark、IDEA、GPDA金點設計獎、世界設計大展、台灣設計大展、台北設計獎、台灣文博會、CDA紅棉獎、中國設計紅星獎、韓國好設計獎GD', url: 'http://www.goldenpin.org.tw/', note: '台灣設計展與金點／台北設計獎主要由台灣創意設計中心執行', date: '2～12月'})
+    ]
+  };
+
+  return {
+    id: 'ref-contest-exhibitions-tw-intl',
+    name: '比賽簡章：台灣與國際各項發明展及創意競賽一覽（PART 6）',
+    template: 'design',
+    kind: 'design',
+    modules: ['contest', 'media'],
+    m,
+    createdAt: EX_T0,
+    updatedAt: EX_T0,
+    example: true,
+    locked: true,
+    refGroup: '比賽簡章'
+  };
+}
+const REF_BUILDERS = [buildContestRef, buildExhibitionsRef, buildPaperRef, buildLongTermCareDiningRef, buildLongTermCareIssuesRef, buildNineExample, buildNineCollabExample, buildCdpExample, buildIsqMotoV1, buildIsqMotoV2, buildIsqMotoFinal, buildIsqShoe, buildIsqTreadmill];
 function seedRefs() {
   // 上一版自動加入、未被修改過的九宮格範例，改由鎖定的參考原版取代
   OLD_EX_IDS.forEach(id => { const o = getProj(id); if (o && !o.deleted && o.updatedAt === EX_T0) { o.deleted = true; dirty.add(id); } });
