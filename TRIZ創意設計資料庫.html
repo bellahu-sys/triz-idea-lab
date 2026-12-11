@@ -2288,7 +2288,87 @@ function buildPaperRef() {
   const p = buildExample();
   return Object.assign(p, {id: 'ref-paper-shoe', name: '參考：穩步復健鞋（論文案例）', createdAt: EX_T0, updatedAt: EX_T0, locked: true});
 }
-const REF_BUILDERS = [buildContestRef, buildPaperRef, buildNineExample, buildNineCollabExample, buildCdpExample, buildIsqMotoV1, buildIsqMotoV2, buildIsqMotoFinal, buildIsqShoe, buildIsqTreadmill];
+/* 來源：運用PDCA循環提升長照護機構住民用餐滿意度.pdf（嘉義長庚紀念醫院附設長期照護機構護理之家案例） */
+function buildLongTermCareDiningRef() {
+  const m = {};
+  m.opp = {
+    idea: '運用服務藍圖與 PDCA 循環，建立個人化供餐服務系統，提升長照護理之家住民熱量攝取與用餐滿意度',
+    target: '65 歲以上住宿型長期照護機構（護理之家）住民（具咀嚼不易、吞嚥困難特性）',
+    background: '嘉義長庚紀念醫院附設長期照護機構護理之家設立於 2011 年 10 月，多數住民為 65 歲以上長者。為顧及年長者不易咀嚼及吞嚥困難的飲食攝取特性，大部分長照機構三餐提供固定餐點，住民飲食受限無法自由選擇餐點且多以軟食為主，影響熱量攝取與滿意度（參考文獻：Mahoney, Zulli & Walton, 2009）。',
+    purpose: '1. 繪製住宿型機構供餐服務藍圖，盤點前台、後台、實體證據與對外互動界線\n2. 找出供餐服務中的關鍵轉折點（問題點）與改善理由\n3. 設定定量化關鍵目標指標（KGI）：6 個月內提升住民用餐滿意度 5%\n4. 透過「影響力 × 時間 × 輕鬆度」計劃可視化矩陣排定改善優先度（A/B/C 級）',
+    scope: '住宿型長期照護護理之家供餐流程（資訊收集、送餐、領餐、用餐、收拾善後、成效評估），並結合 PDCA 品質管理循環。',
+    terms: [
+      R({term: 'KGI（Key Goal Indicator）', meaning: '關鍵目標指標（目標定量化）：決定明確目標達成日並將目標具體量化，本案設定為「6 個月內增加用餐滿意度 5%」。'}),
+      R({term: '對外互動界線（Line of Interaction）', meaning: '服務藍圖中區隔「住民（顧客）行動」與「照服員／護理師／營養師（前台）行動」的接觸介面。'}),
+      R({term: '計劃可視化矩陣', meaning: '針對思考課題列出具體行動，依「影響（A/B/C/D）」「時間」「輕鬆度（A/B）」評估出執行「優先度（A/B/C）」。'})
+    ],
+    _note: '原文結構化整理自「運用PDCA循環提升長照護機構住民用餐滿意度.pdf」（含手寫課堂筆記與麥當勞服務藍圖對照範例）'
+  };
+
+  m.blueprint = {
+    scene: '住宿型長期照護機構（嘉義長庚附設護理之家）每日三餐供餐與營養追蹤流程；涉及住民、照服員、護理師、營養師與廚房支援單位。',
+    steps: [
+      R({step: '1. 資訊收集', user: '依住民習慣與身體狀況回饋飲食需求', front: '營養師：評估狀況、調整食譜、設計菜單', back: '支持過程：營養評估單建檔與系統記錄', data: '營養評估單、個別化菜單', time: '入住與定期評估', pain: '固定軟食菜單缺乏個人化自由選擇空間', idea: '建立可選餐食與質地軟硬度分級機制'}),
+      R({step: '2. 送餐準備', user: '（等待送餐）', front: '照服員：手部酒精清潔、協助備餐與環境準備', back: '廚房（後台）：協助備料、烹調；廚房支援單位：推出餐車、內部清潔', data: '備餐清單、感控清潔紀錄', time: '餐前準備時段', pain: '備餐與餐車推出動線需確保衛生與保溫', idea: '標準化感控清潔與餐車分區配置'}),
+      R({step: '3. 領餐與確認', user: '住民就座、領餐', front: '照服員：確認住民身份後，將餐車上的餐食置於住民桌前', back: '餐車定位與餐點核對', data: '實體證據：餐盤、餐車、住民身份標示', time: '開餐時段', pain: '餐食外觀單一（軟食糊狀），難以引起食慾', idea: '客製化餐盤設計、保持食材原樣（塑形軟食）'}),
+      R({step: '4. 用餐過程（關鍵轉折點）', user: '住民用餐', front: '照服員：確認住民身份、協助住民用餐、觀察住民用餐狀況、語氣溫柔誘導住民吃飯並告知菜色', back: '護理師與照服員人力支援調度', data: '實體證據：餐具、輔助進食工具；進食狀況觀察紀錄', time: '用餐中（約 30–45 分鐘）', pain: '住民吞嚥咀嚼困難、食慾低落、無法自由選餐；若無溫柔誘導與說明易拒食或吃不完', idea: '照服員溫柔語氣誘導並介紹菜色、營造用餐氣氛、搭配假牙與吞嚥訓練'}),
+      R({step: '5. 收拾善後', user: '結束用餐', front: '照服員：協助餐後清潔、記錄進食量與客訴反應', back: '廚房與支援單位：回收餐車、餐具清洗與廚餘處理', data: '進食剩餘量紀錄、客訴反應紀錄', time: '餐後時段', pain: '僅記錄客訴較被動，缺乏系統化滿意度即時回饋', idea: '建立簡易餐後滿意度調查與回饋機制'}),
+      R({step: '6. 成效評估（PDCA 查核與行動）', user: '定期量測體重與回饋滿意度', front: '護理師：監測體重有無增減 5%、彙整滿意度調查與總報告', back: '跨團隊（醫師、護理師、營養師、照服員）品管檢討與年度計畫統計', data: '實體證據：體重追蹤表（±5% 警戒）、滿意度總報告', time: '每月／每季／6 個月 KGI 檢核', pain: '若未達 KGI（滿意度提升 5%），需快速找出真正問題並調整供餐策略', idea: '依 PDCA（Plan-Do-Check-Act）滾動修正菜單，邀請住民共同參與設計菜單'})
+    ],
+    future: '1. 入住評估時納入個人飲食偏好與咀嚼能力分級（可調硬度軟食＋保持食材原樣）\n2. 供餐前由照服員手部清潔並核對身份，營造溫馨用餐環境與客製化餐盤\n3. 用餐中照服員以溫柔語氣介紹菜色並誘導進食，觀察吞嚥狀況\n4. 餐後收集滿意度回饋，護理師追蹤體重變化（±5% 預警），每 6 個月檢核 KGI（滿意度提升 5%）並滾動調整菜單'
+  };
+
+  m.keyprob = {
+    rows: [
+      R({defect: '【轉折點 1】用餐過程中住民食慾與進食意願低落（固定軟食、無法自由選餐）', question: '如何在兼顧長者咀嚼與吞嚥安全的前提下，讓住民保有餐點選擇權並提升進食意願？', solution: '1. 提供可調硬度與保持食材原貌的個人化軟食\n2. 照服員送餐時主動告知菜色並以溫柔語氣誘導進食\n3. 邀請住民參與設計符合情境的菜單', has: '有矛盾', contra: '餐點要「軟爛好吞嚥」，同時又要「保持食材原樣與口感」以引起食慾（可用空間／條件分離與食品塑形技術解決）'}),
+      R({defect: '【轉折點 2】成效評估與餐後回饋不足（難以及時掌握不滿意原因）', question: '如何在不增加照服員過重文書負擔下，收集長輩的用餐滿意度回饋？', solution: '設計簡易滿意度調查工具，並結合護理師每月體重增減 5% 指標進行交叉追蹤', has: '無矛盾', contra: ''}),
+      R({defect: '【講義對照範例：麥當勞服務藍圖】顧客不確定點餐／兒童干擾／缺反饋', question: '如何針對服務藍圖中的關鍵接觸點設計對應服務？', solution: '1. 看不到店面→路口設醒目路標\n2. 不確定點什麼→顯目位置介紹食物＋服務員認真介紹\n3. 兒童干擾用餐→接待員組織遊戲與參觀製作\n4. 得不到反饋→贈送小禮物並邀請加入會員俱樂部', has: '無矛盾', contra: ''})
+    ]
+  };
+
+  m.pool = {
+    items: [
+      R({text: '提供可自由選擇的個人化餐點（依咀嚼能力調整軟硬度）', type: '點子', detail: '解決固定軟食導致熱量攝取不足與滿意度低的問題', source: '長照供餐 PDCA 講義／改善點子', tags: '長照,供餐,個人化', status: '選定'}),
+      R({text: '保持食材原樣（塑形軟食）與客製化餐盤設計', type: '點子', detail: '讓吞嚥困難長輩也能從視覺辨識菜色，提升進食尊嚴與食慾', source: '長照供餐 PDCA 講義／改善點子', tags: '長照,餐具,視覺', status: '候選'}),
+      R({text: '照服員送餐時主動告知菜色並以溫柔語氣誘導進食', type: '點子', detail: '強化服務藍圖中「對外互動界線」的前台服務品質', source: '長照供餐 PDCA 講義／轉折點分析', tags: '長照,照護技巧,互動', status: '選定'}),
+      R({text: '邀請住民共同參與設計符合節慶與情境的菜單', type: '點子', detail: '增加住民參與感與期待感，結合懷舊飲食記憶', source: '長照供餐 PDCA 講義／改善點子', tags: '長照,賦能,懷舊', status: '候選'}),
+      R({text: '營造溫馨用餐氣氛並結合假牙與吞嚥機能訓練', type: '點子', detail: '從環境超系統與生理機能雙管齊下改善進食', source: '長照供餐 PDCA 講義／改善點子', tags: '長照,吞嚥訓練,環境', status: '新點子'}),
+      R({text: '住民因咀嚼吞嚥困難只能吃固定軟食，無法自由選擇導致滿意度與熱量攝取受限', type: '問題機會', detail: '嘉義長庚護理之家 65 歲以上住民核心供餐痛點', source: '長照供餐 PDCA 講義／背景目的', tags: '長照,問題機會', status: '選定'})
+    ]
+  };
+
+  m.insight = {
+    items: [
+      R({
+        title: 'KGI 目標定量化與計劃可視化矩陣（影響力 × 時間 × 輕鬆度）',
+        date: '2026-12-11',
+        status: '已採用',
+        method: '閉環檢查',
+        trigger: '選定服務藍圖轉折點後，進入 PDCA 循環的 Plan（計畫）階段',
+        before: '只寫「提升長輩用餐滿意度」，缺乏時間期限與量化標準，難以檢核成效。',
+        question: '要如何把改善目標定量化（KGI），並在有限人力時間下排定行動優先順序？',
+        finding: '1. KGI 設定三要素：決定目標達成日、定量化、具體化 → 設定「6 個月內增加用餐滿意度 5%」。\n2. 計劃可視化矩陣評估維度：針對課題列出行動方案，分別評估「影響（A/B/C/D）」「時間（10m / 1hr / 2hr / 10hr）」「輕鬆度（A/B）」，綜合得出「優先度（A / B / C）」，先執行高影響、短時間、高輕鬆度的 A 級方案（如：標竿案例分析、內部模擬演練回饋、消除不必要流程浪費）。',
+        decision: '納入範本庫作為「服務設計（服務流程藍圖）」與「長照／大學服務創新教學」標準對照範例。',
+        extend: '可搭配資料庫中的「服務流程藍圖」與「價值策略分析」，將醫院品管圈（QCC / PDCA）方法轉化為教學教案。'
+      })
+    ]
+  };
+
+  return {
+    id: 'ref-service-ltc-dining',
+    name: '參考：長照機構住民用餐滿意度改善（服務藍圖＋PDCA）',
+    template: 'service',
+    kind: 'design',
+    modules: ['opp', 'blueprint', 'keyprob', 'pool', 'insight'],
+    m,
+    createdAt: EX_T0,
+    updatedAt: EX_T0,
+    example: true,
+    locked: true,
+    refGroup: '服務設計與流程改善（講義與案例）'
+  };
+}
+const REF_BUILDERS = [buildContestRef, buildPaperRef, buildLongTermCareDiningRef, buildNineExample, buildNineCollabExample, buildCdpExample, buildIsqMotoV1, buildIsqMotoV2, buildIsqMotoFinal, buildIsqShoe, buildIsqTreadmill];
 function seedRefs() {
   // 上一版自動加入、未被修改過的九宮格範例，改由鎖定的參考原版取代
   OLD_EX_IDS.forEach(id => { const o = getProj(id); if (o && !o.deleted && o.updatedAt === EX_T0) { o.deleted = true; dirty.add(id); } });
@@ -2456,7 +2536,7 @@ function loadDB() {
   if (!db.settings.sbKey && !db.settings.disabled && /^(sb_|eyJ)/.test(DEFAULT_SB_KEY)) db.settings.sbKey = DEFAULT_SB_KEY;
   db.inbox = db.inbox || [];
   if (!db.projects.length && !db.seeded && !sbReady()) { db.projects.push(buildExample()); db.seeded = true; saveLocal(); }
-  if (!sbReady()) seedRefs();
+  seedRefs();
 }
 let saveTimer = null, syncTimer = null;
 const dirty = new Set();
