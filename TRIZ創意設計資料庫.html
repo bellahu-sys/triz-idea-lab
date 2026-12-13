@@ -3072,7 +3072,9 @@ function buildSystemDevHandoffPrompt(opts) {
   const lockedCnt = liveProjects().filter(p => p.locked).length;
   const userCnt = liveProjects().filter(p => !p.locked).length;
   const out = [];
-  out.push(`【TRIZ 創意設計資料庫・系統改版 AI 交接包（${APP_VERSION}）】`);
+  out.push(`【TRIZ 創意設計資料庫・三合一 AI 交接包（${APP_VERSION}）】`);
+  out.push('> 【給 AI 的總指令】請先閱讀這份交接包，並直接依下方「本次修改／新增需求」協助修改（若本次需求留空，請先等我說要改什麼）。改完後請務必：① 有連 GitHub 就直接上傳到 `bellahu-sys/triz-idea-lab`，沒連就給我完整可下載的新版檔案；② 最後照文末格式自動寫出 3 行「改版交接日誌」給我複製貼回網頁。全程請用白話繁體中文回覆。');
+  out.push('');
   out.push(`產生時間：${fmtTime(now())}`);
   out.push(`目前開啟畫面：${viewName}${curP ? '（專案：' + curP.name + (state.mod && MOD[state.mod] ? '／' + MOD[state.mod].title : '') + '）' : ''}`);
   out.push(`資料庫現況：使用者專案 ${userCnt} 個｜鎖定老師範本 ${lockedCnt} 份｜點子池 ${poolEntries().length} 則｜收件匣 ${db.inbox.length} 則｜矩陣快取 ${Object.keys(db.matrix || {}).length} 格`);
@@ -3208,7 +3210,11 @@ function openSystemAiHubDlg(initialTab) {
     if (tab === 'dev') {
       rebuildDev();
       bodyBox.append(
-        h('p', {class: 'hint', style: 'margin:6px 0 10px'}, '專門用來請 Claude / Gemini / Meta ', h('b', null, '修改這個資料庫本身的功能、介面、點子池、參考資料或工具庫'), '。預設三個全包（系統架構＋改版日誌＋跨專案摘要），下載一個 .md 就能交接！'),
+        h('div', {style: 'background:#f4faf9;border:1px solid #cce6e2;border-radius:6px;padding:8px 12px;margin:4px 0 10px;font-size:12.5px;line-height:1.65;color:#1e293b'},
+          h('div', {style: 'font-weight:700;color:var(--accent);margin-bottom:2px'}, '📌 換 AI 改資料庫 3 步驟（指令已自動寫在 .md 裡，直接丟檔就行）'),
+          h('div', null, '① ', h('b', null, '丟給 AI'), '：按下方「下載 .md」丟給 Claude／Gemini／Meta（沒連 GitHub 的 AI 再多附網頁檔）。'),
+          h('div', null, '② ', h('b', null, '更新雲端'), '：有連 GitHub 請它直接上傳；沒連就把下載的新檔到 ', h('a', {href: 'https://github.com/bellahu-sys/triz-idea-lab', target: '_blank', rel: 'noopener'}, 'GitHub 專案頁'), ' 按 Add file → Upload files → Commit changes 覆蓋。'),
+          h('div', null, '③ ', h('b', null, '貼回日誌'), '：把 AI 最後給的 3 行摘要，貼到上方「', h('b', null, '2. 改版交接日誌'), '」按儲存即完成交接！')),
         h('div', {class: 'fields'},
           h('label', {class: 'f wide'}, h('span', null, '這次要修改的功能範圍（選填）'), areaIn),
           h('label', {class: 'f wide'}, h('span', null, '想修改或新增的需求說明（選填）'), reqIn)),
