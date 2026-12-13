@@ -295,6 +295,39 @@ table.rt td.num{color:#8a959e;width:1%;white-space:nowrap}
 dialog.wide-dlg{width:min(760px,95vw)}
 .ai-meta{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12.5px;color:var(--sub);margin:6px 0}
 .ai-prompt-box{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55;background:#f8fafb;min-height:230px}
+/* ---- 專案專屬點子池 × 多點子方案版本（v3.5） ---- */
+.vbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:13px}
+.vbar-lbl{font-size:12px;color:var(--sub);font-weight:600;margin-right:2px}
+.vpill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:16px;border:1px solid var(--line);background:#f9fafb;color:var(--ink);cursor:pointer;font-size:12.5px;max-width:260px;transition:border-color .15s,background .15s}
+.vpill:hover{border-color:var(--accent);background:#f2faf8}
+.vpill.on{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:600}
+.vpill.on .vstat{background:rgba(255,255,255,.22);color:#fff;border-color:transparent}
+.vpill .vname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vbar-act{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.vbar-act select{width:auto;padding:3px 8px;font-size:12px;height:28px}
+.vstat{display:inline-block;font-size:11px;padding:1px 6px;border-radius:10px;font-weight:600;white-space:nowrap;border:1px solid transparent}
+.vs-active{background:#e0f2fe;color:#0369a1;border-color:#bae6fd}
+.vs-main{background:#dcfce7;color:#15803d;border-color:#bbf7d0}
+.vs-backup{background:#fef3c7;color:#b45309;border-color:#fde68a}
+.vs-blocked{background:#fee2e2;color:#b91c1c;border-color:#fecaca}
+.vs-final{background:#ede9fe;color:#6d28d9;border-color:#ddd6fe}
+.vchip-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.vchip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:2px 7px;border-radius:12px;border:1px solid #cce6e2;background:#f4faf9;color:var(--accent);cursor:pointer;text-decoration:none}
+.vchip:hover{background:var(--accent-soft);border-color:var(--accent)}
+.wtoc tr.row-child td{background:#fafcfd}
+.wtoc tr.row-child:hover td{background:#f1f8f7}
+.wtoc tr.row-child td.no{color:var(--sub);font-size:12px}
+.wtoc tr.row-child td.pname{padding-left:24px;font-weight:500}
+.wtoc-tree{color:#94a3b8;margin-right:5px;font-weight:700}
+.wtoc-tog{display:inline-flex;align-items:center;gap:3px;font-size:11px;padding:1px 6px;margin-left:6px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:var(--sub);cursor:pointer;vertical-align:middle}
+.wtoc-tog:hover{border-color:var(--accent);color:var(--accent)}
+.wtoc-pool-pill{display:inline-block;font-size:11px;padding:1px 6px;margin-left:6px;border-radius:10px;background:#fef9c3;color:#854d0e;border:1px solid #fde047;cursor:pointer;vertical-align:middle;font-weight:500}
+.wtoc-pool-pill:hover{background:#fef08a}
+.pool-batch{position:sticky;top:52px;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:10px 12px;margin:0 0 14px;box-shadow:0 2px 6px rgba(15,118,110,.08)}
+.pool-grp{background:#fff;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:14px;overflow:hidden}
+.pool-grp-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#f8fafc;border-bottom:1px solid var(--line);padding:9px 12px}
+.pool-grp-h b{font-size:14.5px;color:var(--ink)}
+.pool-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:13px;color:#92400e}
 @media (max-width:960px){.stage-bar,.flow-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:560px){.stage-bar,.flow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{
@@ -317,7 +350,7 @@ dialog.wide-dlg{width:min(760px,95vw)}
   <span class="brand" id="brand">TRIZ 創意設計資料庫</span>
   <span id="syncState">本機</span>
   <button class="small" id="btnHome">專案</button>
-  <button class="small" id="btnPool">點子池</button>
+  <button class="small" id="btnPool" title="依專案檢視所有點子，並將散落點子歸戶回原專案">點子歸戶</button>
   <button class="small" id="btnRefs">範本庫</button>
   <button class="small" id="btnLib">工具庫</button>
   <button class="small" id="btnKb">參考資料</button>
@@ -342,7 +375,7 @@ dialog.wide-dlg{width:min(760px,95vw)}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v3.4';
+const APP_VERSION = 'v3.5';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -543,14 +576,7 @@ function chainSpawnProject(p) {
   const c = pm(p, 'chain');
   const name = String(c.concept || c.chosen || '').trim();
   if (!name) { alert('請先在「E. 選定方向」填寫選定的方向或產品概念。'); return; }
-  const np = {id: rid(), name: name.length > 30 ? name.slice(0, 30) + '…' : name, template: 'trizDesign', kind: 'design', modules: ALL_KEYS.filter(k => DESIGN_KEYS.includes(k) || k === 'why' || k === 'chain'), m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true};
-  np.m.chain = JSON.parse(JSON.stringify(c));
-  np.m.why = {original: c.chosen || '', func: c.problem || '', reframed: c.concept || ''};
-  np.m.opp = {idea: c.concept || c.chosen || '', target: c.who || '', background: [c.problem, c.reason].filter(Boolean).join('\n'), scope: c.market || ''};
-  chainToSolutions(np); chainToInsight(np);
-  np.m.insight.items.push(R({title: '本專案由「' + p.name + '」的問題源頭地圖產生', date: new Date().toLocaleDateString('zh-TW'), status: '已採用', method: '問題源頭地圖', finding: c.reason || '', decision: '以「' + name + '」為設計題目，接著做九宮格、ISQ、功能分析與矛盾解題'}));
-  db.projects.push(np); touch(np.id);
-  if (confirm(`已建立新專案「${np.name}」，並帶入源頭地圖、選定的點子與思路紀錄。要現在打開嗎？`)) openProject(np.id); else render();
+  spawnVariantDlg(p, {fromChain: true, defaultName: name, defaultDetail: [c.problem, c.reason].filter(Boolean).join('\n'), defaultSource: '問題源頭地圖／選定方向'});
 }
 function chainMatrix(c) {
   const stages = (c.stages || []).filter(st => st.stage);
@@ -566,9 +592,239 @@ function chainMatrix(c) {
   return h('div', {class: 'tbl-wrap'}, t);
 }
 
-/* ================= 點子池 ================= */
+/* ================= 點子池與多方案版本（v3.5） ================= */
 const POOL_STATUS = ['新點子', '候選', '選定', '擱置'];
 const POOL_TYPES = ['點子', '問題機會'];
+const VER_STATUS = ['推進中', '主方案', '備案', '現實受限（保留參考）', '已定案'];
+const VER_STATUS_SHORT = {'推進中': '推進中', '主方案': '主方案', '備案': '備案', '現實受限（保留參考）': '現實受限', '已定案': '已定案'};
+const VER_STATUS_CLS = {'推進中': 'vs-active', '主方案': 'vs-main', '備案': 'vs-backup', '現實受限（保留參考）': 'vs-blocked', '已定案': 'vs-final'};
+const VER_STATUS_ORD = {'已定案': 0, '主方案': 1, '推進中': 2, '備案': 3, '現實受限（保留參考）': 4};
+function verBadge(status, shortText) {
+  const st = status || '推進中';
+  return h('span', {class: 'vstat ' + (VER_STATUS_CLS[st] || 'vs-active'), title: st}, shortText ? (VER_STATUS_SHORT[st] || st) : st);
+}
+function isVariant(p) {
+  if (!p || !p.parentId || p.locked) return false;
+  const par = getProj(p.parentId);
+  return !!(par && !par.deleted && par.id !== p.id);
+}
+function rootOf(p) {
+  let curP = p;
+  const seen = new Set();
+  while (curP && curP.parentId && !seen.has(curP.id)) {
+    seen.add(curP.id);
+    const par = getProj(curP.parentId);
+    if (!par || par.deleted) break;
+    curP = par;
+  }
+  return curP;
+}
+function rootProjects() {
+  return liveProjects().filter(p => !p.locked && !isVariant(p));
+}
+function variantsOf(root) {
+  if (!root) return [];
+  return liveProjects()
+    .filter(x => !x.locked && x.parentId === root.id && x.id !== root.id)
+    .sort((a, b) => ((VER_STATUS_ORD[a.verStatus || '推進中'] ?? 2) - (VER_STATUS_ORD[b.verStatus || '推進中'] ?? 2)) || (b.updatedAt - a.updatedAt));
+}
+function variantsOfIdea(root, it) {
+  if (!root || !it) return [];
+  return variantsOf(root).filter(v => (it._id && v.sourcePoolId === it._id) || (it.designId && v.id === it.designId));
+}
+function openRootPool(p) {
+  const root = rootOf(p);
+  if (!root) return;
+  if (!root.locked) ensureMod(root, 'pool');
+  go('project', root.id, 'pool');
+}
+function createQuickRootProj(name, tplKey) {
+  const tpl = TEMPLATES[tplKey] ? tplKey : 'product6';
+  const kind = (TEMPLATES[tpl] && TEMPLATES[tpl].kind) || 'design';
+  const mods = tpl === 'paperOrig' ? PAPER_ORIG_KEYS.slice() : ALL_KEYS.filter(k => TEMPLATES[tpl].keys.includes(k));
+  const np = {id: rid(), name: name.trim(), template: tpl, kind, modules: mods, m: {}, createdAt: now(), updatedAt: now(),
+    _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true};
+  db.projects.push(np); touch(np.id);
+  return np;
+}
+function movePoolItems(pairs, targetProj) {
+  if (!targetProj || targetProj.locked) return {moved: 0, skipped: 0};
+  const dstRoot = rootOf(targetProj);
+  const dstPool = ensureMod(dstRoot, 'pool'); dstPool.items = dstPool.items || [];
+  const have = new Set(dstPool.items.map(x => String(x.text || '').trim()));
+  const touched = new Set();
+  let moved = 0, skipped = 0;
+  pairs.forEach(({p: src, it}) => {
+    if (!src || !it || src.locked) return;
+    if (src.id === dstRoot.id) { skipped++; return; }
+    const txt = String(it.text || '').trim();
+    const srcItems = (src.m.pool && src.m.pool.items) || [];
+    const idx = srcItems.indexOf(it);
+    if (idx < 0) return;
+    const copy = JSON.parse(JSON.stringify(it));
+    if (!copy._id) copy._id = rid();
+    if (!txt || !have.has(txt)) {
+      dstPool.items.push(copy);
+      if (txt) have.add(txt);
+      moved++;
+    } else {
+      skipped++;
+    }
+    srcItems.splice(idx, 1);
+    touched.add(src.id); touched.add(dstRoot.id);
+    // 若此點子曾衍生過方案版本，一併將該方案歸屬到新母專案底下
+    const srcRoot = rootOf(src);
+    variantsOfIdea(srcRoot, it).forEach(v => {
+      if (v.id !== dstRoot.id) { v.parentId = dstRoot.id; touched.add(v.id); }
+    });
+  });
+  touched.forEach(id => touch(id));
+  return {moved, skipped};
+}
+function movePoolItemDlg(fromProj, item, onDone) {
+  const roots = rootProjects().filter(x => x.id !== rootOf(fromProj).id);
+  const sel = h('select', null,
+    roots.map(x => h('option', {value: x.id}, `${x.name}（現有 ${((x.m.pool || {}).items || []).length} 則點子）`)),
+    h('option', {value: '__new__'}, '＋ 新建一個專案並歸戶進去…'));
+  const newName = h('input', {placeholder: '輸入新專案名稱（例：血壓計）', style: 'display:none;margin-top:8px'});
+  const toggleNew = () => { newName.style.display = sel.value === '__new__' ? '' : 'none'; if (sel.value === '__new__') newName.focus(); };
+  sel.addEventListener('change', toggleNew);
+  if (!roots.length) { sel.value = '__new__'; toggleNew(); }
+  openDlg('將點子歸戶到指定專案', h('div', null,
+    h('p', {class: 'hint', style: 'margin-top:0'}, '點子內容：「' + compactText(item.text, 60) + '」'),
+    h('label', {class: 'f'}, h('span', null, '歸戶目標專案'), sel),
+    newName,
+    h('p', {class: 'hint', style: 'margin-top:8px'}, '搬移後，這則點子會從「' + fromProj.name + '」移至目標專案的專屬點子池（若已開過方案版本，也會一併歸屬過去）。')), () => {
+    let target = null;
+    if (sel.value === '__new__') {
+      if (!newName.value.trim()) { newName.focus(); return false; }
+      target = createQuickRootProj(newName.value.trim(), 'product6');
+    } else {
+      target = getProj(sel.value);
+    }
+    if (!target) return false;
+    const res = movePoolItems([{p: fromProj, it: item}], target);
+    setSync(res.moved ? `已將點子歸戶至「${target.name}」` : `目標專案已有相同點子，已移除重複項`);
+    if (onDone) onDone(target); else render();
+  }, '確認歸戶');
+}
+function spawnVariantDlg(srcProj, opts) {
+  opts = opts || {};
+  const root = rootOf(srcProj);
+  if (!root || root.locked) return;
+  const poolItems = ((root.m.pool || {}).items || []).filter(x => String(x.text || '').trim());
+  const fixedItem = opts.item || (opts.cand && opts.cand.poolId ? poolItems.find(x => x._id === opts.cand.poolId) : null);
+  const showPicker = !fixedItem && !opts.cand && !opts.fromChain;
+  let pickedItem = fixedItem || null;
+  const initText = (fixedItem && fixedItem.text) || (opts.cand && opts.cand.text) || opts.defaultName || '';
+  const mkName = t => { const s = String(t || '').trim(); return s.length > 32 ? s.slice(0, 32) + '…' : s; };
+  const nameIn = h('input', {value: mkName(initText), placeholder: '例：無袖帶光學版、單手省力氣囊版…'});
+  const newIdeaIn = h('textarea', {rows: 2, placeholder: '輸入這版方案對應的新點子（會同步收進本專案的點子池）'});
+  const newIdeaWrap = h('label', {class: 'f', style: 'display:none;margin-top:8px'}, h('span', null, '新點子內容'), newIdeaIn);
+  let pickSel = null;
+  if (showPicker) {
+    const ord = {'候選': 0, '選定': 1, '新點子': 2, '擱置': 3};
+    const sorted = poolItems.slice().sort((a, b) => (ord[a.status] ?? 2) - (ord[b.status] ?? 2));
+    pickSel = h('select', null,
+      sorted.map(it => {
+        const vs = variantsOfIdea(root, it);
+        const tag = `[${it.status || '新點子'}] ${compactText(it.text, 44)}${vs.length ? `（已有 ${vs.length} 版）` : ''}`;
+        return h('option', {value: it._id}, tag);
+      }),
+      h('option', {value: '__custom__'}, '＋ 直接輸入一個新點子（並同步存進本專案點子池）'));
+    const syncPick = () => {
+      if (pickSel.value === '__custom__') {
+        pickedItem = null;
+        newIdeaWrap.style.display = '';
+        if (!nameIn.value.trim()) nameIn.focus();
+      } else {
+        pickedItem = poolItems.find(x => x._id === pickSel.value) || null;
+        newIdeaWrap.style.display = 'none';
+        if (pickedItem) nameIn.value = mkName(pickedItem.text);
+      }
+    };
+    pickSel.addEventListener('change', syncPick);
+    if (!sorted.length) pickSel.value = '__custom__';
+    syncPick();
+  }
+  const tplEntries = Object.entries(TEMPLATES).filter(([k, t]) => t.kind === 'design');
+  const tplSel = h('select', null, tplEntries.map(([k, t]) => h('option', {value: k}, `${t.name}（${t.keys.length} 個模組）`)));
+  tplSel.value = opts.defaultTpl && TEMPLATES[opts.defaultTpl] ? opts.defaultTpl : 'trizDesign';
+  const stSel = h('select', null, VER_STATUS.map(s => h('option', {value: s}, s)));
+  stSel.value = '推進中';
+  const copyCtx = h('input', {type: 'checkbox', checked: true});
+  const body = h('div', null,
+    h('p', {class: 'hint', style: 'margin-top:0'}, `此方案將隸屬於母專案「${root.name}」，可隨時透過頂部方案列切回母專案點子池改挑其他備案。`),
+    showPicker ? h('label', {class: 'f', style: 'margin-bottom:8px'}, h('span', null, '從本專案點子池選擇要展開的點子'), pickSel) : null,
+    showPicker ? newIdeaWrap : null,
+    h('div', {class: 'fields', style: 'margin-top:8px'},
+      h('label', {class: 'f wide'}, h('span', null, '方案版本名稱'), nameIn),
+      h('label', {class: 'f wide'}, h('span', null, '套用設計分析模版（不同方案可套用不同模版）'), tplSel),
+      h('label', {class: 'f'}, h('span', null, '方案狀態'), stSel)),
+    h('label', {style: 'display:block;margin-top:10px;font-size:13px'}, copyCtx, ' 帶入母專案的前段脈絡（問題本質、同理心地圖、源頭地圖、市場掃描等已有內容）'));
+  openDlg(`在「${root.name}」下套用模版開新方案`, body, () => {
+    const vName = nameIn.value.trim();
+    if (!vName) { nameIn.focus(); return false; }
+    if (showPicker && pickSel.value === '__custom__') {
+      const ideaTxt = newIdeaIn.value.trim() || vName;
+      const pool = ensureMod(root, 'pool'); pool.items = pool.items || [];
+      pickedItem = R({text: ideaTxt, type: '點子', source: '開方案時新增', detail: '', tags: '', status: '選定', date: new Date().toLocaleDateString('zh-TW')});
+      pool.items.push(pickedItem);
+    }
+    const tpl = tplSel.value;
+    const copyKeys = copyCtx.checked ? ['why', 'chain', 'empathy', 'scan', 'cluster', 'ipc', 'tem'].filter(k => hasContent(root.m[k])) : [];
+    const baseKeys = TEMPLATES[tpl] ? TEMPLATES[tpl].keys : DESIGN_CORE_KEYS;
+    const mods = tpl === 'paperOrig' ? PAPER_ORIG_KEYS.slice() : ALL_KEYS.filter(k => baseKeys.includes(k) || copyKeys.includes(k));
+    const np = {
+      id: rid(), name: vName, template: tpl, kind: 'design',
+      parentId: root.id, sourcePoolId: pickedItem ? pickedItem._id : '', verStatus: stSel.value,
+      modules: mods, m: {}, createdAt: now(), updatedAt: now(),
+      _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true
+    };
+    copyKeys.forEach(k => { np.m[k] = JSON.parse(JSON.stringify(root.m[k])); });
+    const ideaText = (pickedItem && pickedItem.text) || (opts.cand && opts.cand.text) || opts.defaultName || vName;
+    const ideaDetail = (pickedItem && pickedItem.detail) || (opts.cand && opts.cand.detail) || opts.defaultDetail || '';
+    const ideaSource = (pickedItem && pickedItem.source) || (opts.cand && opts.cand.source) || opts.defaultSource || '本專案點子池';
+    if (opts.fromChain) {
+      const c = pm(srcProj, 'chain');
+      np.m.chain = JSON.parse(JSON.stringify(c));
+      np.m.why = np.m.why || {original: c.chosen || '', func: c.problem || '', reframed: c.concept || ''};
+      np.m.opp = {idea: ideaText, target: c.who || (root.m.empathy || {}).who || '', background: ideaDetail, scope: c.market || ''};
+      chainToSolutions(np); chainToInsight(np);
+    } else {
+      np.m.opp = {
+        idea: ideaText,
+        target: (root.m.empathy || {}).who || (root.m.opp || {}).target || '',
+        background: [ideaDetail, '母專案：' + root.name + (ideaSource ? '／' + ideaSource : '')].filter(Boolean).join('\n')
+      };
+    }
+    np.m.insight = np.m.insight || {items: []};
+    np.m.insight.items = np.m.insight.items || [];
+    if (opts.cand) {
+      const d = (srcProj.m && srcProj.m.select) || {}, sc = schemeOf(d);
+      np.m.insight.items.push(R({
+        title: '方案版本來源：' + ideaText, date: new Date().toLocaleDateString('zh-TW'), status: '已採用', method: '',
+        trigger: '從母專案「' + root.name + '」的選定設計主題開立方案',
+        finding: sc.crit.map(([k, l]) => l + ' ' + ((opts.cand.scores || {})[k] || '-')).join('、') + '；總分 ' + candTotal(d, opts.cand),
+        decision: [d.decision, opts.cand.note].filter(Boolean).join('\n'), extend: ''
+      }));
+      opts.cand.designId = np.id; opts.cand.designName = np.name; touch(srcProj.id);
+    } else {
+      np.m.insight.items.push(R({
+        title: '方案版本來源：' + ideaText, date: new Date().toLocaleDateString('zh-TW'), status: '已採用', method: '',
+        trigger: '從母專案「' + root.name + '」點子池套用「' + (TEMPLATES[tpl] ? TEMPLATES[tpl].name.split('（')[0] : tpl) + '」開立',
+        finding: ideaDetail, decision: '若此方案在 TRIZ 或模型驗證階段現實受限，可標記狀態並切回母專案點子池改開其他方案。', extend: ''
+      }));
+    }
+    if (pickedItem) {
+      pickedItem.status = '選定';
+      if (!pickedItem.designId) pickedItem.designId = np.id;
+    }
+    db.projects.push(np); touch(np.id); touch(root.id);
+    openProject(np.id);
+  }, '建立並打開方案');
+  setTimeout(() => nameIn.focus(), 50);
+}
 const splitLines = v => String(v || '').split('\n').map(x => x.replace(/^\s*(\d+[.、)）]|[-・•])\s*/, '').trim()).filter(x => x.length > 1);
 const PI = (text, type, source, detail) => ({text, type, source, detail: detail || ''});
 const POOL_SOURCES = {
@@ -750,21 +1006,9 @@ function selPull(p, entries) {
 const poolPicked = x => ((x.m.pool || {}).items || []).filter(it => ['候選', '選定'].includes(it.status)).map(it => ({p: x, it}));
 function chooseTopic(p, c) {
   const src = getProj(c.poolProj) || p;
-  const copyKeys = ['why', 'chain', 'empathy', 'scan', 'cluster', 'ipc', 'tem'].filter(k => hasContent(src.m[k]));
-  const name = c.text.length > 30 ? c.text.slice(0, 30) + '…' : c.text;
-  const np = {id: rid(), name, template: 'trizDesign', kind: 'design', modules: ALL_KEYS.filter(k => DESIGN_CORE_KEYS.includes(k) || copyKeys.includes(k)), m: {}, createdAt: now(), updatedAt: now(),
-    _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true};
-  copyKeys.forEach(k => { np.m[k] = JSON.parse(JSON.stringify(src.m[k])); });
-  np.m.opp = {idea: c.text, target: (src.m.empathy || {}).who || '', background: [c.detail, c.source && '來源：' + src.name + '／' + c.source].filter(Boolean).join('\n')};
-  const d = p.m.select || {}, sc = schemeOf(d);
-  np.m.insight = {items: [R({title: '設計主題來源：' + c.text, date: new Date().toLocaleDateString('zh-TW'), status: '已採用', method: '',
-    trigger: '在「' + p.name + '」的「選定設計主題」評分後選出', finding: sc.crit.map(([k, l]) => l + ' ' + ((c.scores || {})[k] || '-')).join('、') + '；總分 ' + candTotal(d, c),
-    decision: [d.decision, c.note].filter(Boolean).join('\n'), extend: ''})]};
-  db.projects.push(np); touch(np.id);
-  c.designId = np.id; c.designName = np.name; touch(p.id);
-  const it = ((src.m.pool || {}).items || []).find(x => x._id === c.poolId);
-  if (it) { it.status = '選定'; it.designId = np.id; touch(src.id); }
-  if (confirm(`已建立設計專案「${np.name}」，並帶入${copyKeys.length ? '發想內容（' + copyKeys.map(k => MOD[k].title).join('、') + '）、' : ''}主題來源與評分紀錄。要現在打開嗎？`)) openProject(np.id); else render();
+  const root = rootOf(src);
+  const it = ((root.m.pool || {}).items || []).find(x => x._id === c.poolId) || ((src.m.pool || {}).items || []).find(x => x._id === c.poolId);
+  spawnVariantDlg(p, {cand: c, item: it || null});
 }
 
 /* ================= 前後模組帶入 ================= */
@@ -865,8 +1109,8 @@ const PULLS = {
       motive: [g('opp').background, g('why').problem && '我們想解決的問題：' + g('why').problem, g('opp').purpose].filter(Boolean).join('\n'),
       intro: [b.oneLine || g('opp').idea, ...sols.map(x => '・' + x.name + (x.principle ? '（發明原則 ' + principleNames(x.principle) + '）' : '') + (x.question ? '（創意問句 ' + qRefNames(x.question) + '）' : '') + (x.desc ? '：' + x.desc : ''))].filter(Boolean).join('\n'),
       conclusion: g('conclusion').result || ''}, {motive: 'motive', intro: 'intro', conclusion: 'conclusion'}); }},
-  selFromPool: {label: '從本專案點子池帶入候選', run: (data, p) => selPull(p, poolPicked(p))},
-  selFromAll: {label: '從所有點子池帶入候選', run: (data, p) => selPull(p, liveProjects().filter(x => !x.locked).flatMap(poolPicked))},
+  selFromPool: {label: '從本專案點子池帶入候選', run: (data, p) => selPull(p, poolPicked(rootOf(p)))},
+  selFromAll: {label: '（進階）從其他專案點子池帶入', run: (data, p) => selPull(p, liveProjects().filter(x => !x.locked).flatMap(poolPicked))},
   poolAll: {label: '從本專案所有發想工具收集點子', run: (data, p) => poolCollectAll(p)},
   ...Object.fromEntries(Object.entries(POOL_SOURCES).map(([k, src]) => ['pool_' + k, {label: '送進點子池', run: (data, p) => poolAdd(p, src.fn(p.m[k] || {}))}])),
   chainGeneric: {label: '帶入通用的六個階段', run: data => data.stages.length ? 0 : CHAIN_GENERIC.map(([stage, what]) => data.stages.push(R({stage, what, need: '', weak: ''}))).length},
@@ -1388,18 +1632,108 @@ const MODULES = [
         el.append(h('h3', null, 'F. 串聯到其他模組'),
           h('p', {class: 'hint'}, '把地圖產生的點子帶到後面的模版繼續做，直到產出設計。已經帶過的項目不會重複。'),
           pullBar(['chainToWhy', 'chainToSolutions', 'chainToInsight'], data, ctx),
-          h('div', {class: 'row noprint'}, h('button', {class: 'primary', onclick: () => { if (!ctx.p || ctx.p.locked) return; chainSpawnProject(ctx.p); }}, '以選定方向建立新設計專案')),
-          h('p', {class: 'hint', style: 'margin-top:8px'}, '新專案使用完整流程模板，會帶入：源頭地圖、產品概念（機會辨識）、選定的新點子（概念觸發解）與一則思路紀錄。'));
+          h('div', {class: 'row noprint'}, h('button', {class: 'primary', onclick: () => { if (!ctx.p || ctx.p.locked) return; chainSpawnProject(ctx.p); }}, '以選定方向套用模版開新方案')),
+          h('p', {class: 'hint', style: 'margin-top:8px'}, '會掛在目前母專案底下成為一個「方案版本」，可自選設計模版，並帶入源頭地圖、產品概念、選定的新點子與思路紀錄。'));
       }, read: false, rows: () => []}]},
-  {key: 'pool', group: '② 發想與選題', title: '點子池',
-   desc: '發想階段的終點：把各個發想工具產生的點子與問題機會集中在這裡。按上方按鈕可一次收集本專案所有發想工具的內容（已收過的不會重複），也可以自己新增。所有發想專案的點子池可以在右上角「點子池」一起看。',
-   sections: [{type: 'table', k: 'items', label: '點子', pull: ['poolAll'], rerender: true,
-     hint: '類型：「點子」是解決方法，「問題機會」是值得解決的問題或需求。狀態：新點子 → 候選 → 選定（下一步會用來建立設計專案）；暫不考慮的標「擱置」。',
-     cols: [{k: 'text', label: '點子／問題機會', type: 'textarea'}, {k: 'type', label: '類型', type: 'select', options: POOL_TYPES},
-       {k: 'detail', label: '說明', type: 'textarea'}, {k: 'source', label: '來源'}, {k: 'tags', label: '標籤'},
-       {k: 'status', label: '狀態', type: 'select', options: POOL_STATUS}]}]},
+  {key: 'pool', group: '② 發想與選題', title: '點子池（本專案專屬）',
+   desc: '本專案專屬的創意發想彈藥庫：在這個問題情境下想到的點子越多越好！可隨時從任何一則點子「套用模版開方案」；若某個方案做到一半現實無法成型，隨時回來挑下一個點子再開新方案，全部留在同一個專案裡不散落。',
+   sections: [{type: 'custom', label: '本專案點子清單',
+     render(data, el, ctx) {
+       data.items = data.items || [];
+       const p = ctx.p, root = rootOf(p), isVar = isVariant(p);
+       el.append(h('h3', null, '本專案點子清單', h('span', {class: 'muted', style: 'font-size:12.5px;font-weight:400;margin-left:8px'}, `共 ${data.items.length} 則`)));
+       if (isVar && root) {
+         el.append(h('div', {class: 'pool-banner noprint'},
+           h('div', null, '💡 目前您在子方案「', h('b', null, p.name), '」內。所有備案點子建議集中在母專案「', h('b', null, root.name), '」的點子池統一管理，隨時切換不同方案。'),
+           h('div', {class: 'row'},
+             h('button', {class: 'small primary keep', onclick: () => openRootPool(p)}, `📁 回到母專案點子池（${((root.m.pool || {}).items || []).length} 則）`),
+             data.items.length ? h('button', {class: 'small keep', onclick: () => {
+               const pairs = data.items.slice().map(it => ({p, it}));
+               const res = movePoolItems(pairs, root);
+               setSync(`已將 ${res.moved} 則點子歸回母專案「${root.name}」`);
+               openRootPool(p);
+             }}, `📦 將這 ${data.items.length} 則併回母專案`) : null)));
+       }
+       el.append(h('p', {class: 'hint'}, '類型：「點子」是解決方法，「問題機會」是值得解決的需求。點任一列的「🚀 開方案」即可直接套用設計模版長出獨立方案版本；若點子放錯專案，按「📦 歸戶」即可搬回正確專案。'),
+         pullBar(['poolAll'], data, ctx));
+       const fState = ui.projPoolFilter || (ui.projPoolFilter = {});
+       const curSt = fState[p.id + '_st'] || '';
+       const curQ = fState[p.id + '_q'] || '';
+       const qIn = h('input', {type: 'search', placeholder: '篩選本專案點子…', value: curQ, style: 'width:200px'});
+       const cntBy = st => st ? data.items.filter(x => (x.status || '新點子') === st).length : data.items.length;
+       const tabBar = h('div', {class: 'tabs'},
+         ['', ...POOL_STATUS].map(st => h('button', {class: curSt === st ? 'on' : '', onclick: () => { fState[p.id + '_st'] = st; saveUi(); ctx.rerender(); }}, `${st || '全部'}（${cntBy(st)}）`)));
+       const tblHost = h('div');
+       const drawRows = () => {
+         tblHost.innerHTML = '';
+         const q = qIn.value.trim().toLowerCase();
+         const list = data.items.filter(r => (!curSt || (r.status || '新點子') === curSt)
+           && (!q || [r.text, r.detail, r.source, r.tags].some(v => String(v || '').toLowerCase().includes(q))));
+         if (!list.length) {
+           tblHost.append(h('p', {class: 'muted', style: 'margin:10px 0'}, data.items.length ? '目前篩選條件下沒有符合的點子。' : '這個專案的點子池還是空的。按上方「從本專案所有發想工具收集點子」或下方「＋ 新增點子」開始累積點子！'));
+           return;
+         }
+         const t = h('table', {class: 't'},
+           h('tr', null, ['#', '點子／問題機會（含已展開方案）', '類型', '說明', '來源', '標籤', '狀態', '操作'].map(x => h('th', null, x))));
+         list.forEach((r) => {
+           const realIdx = data.items.indexOf(r);
+           const txt = fieldCtl({k: 'text', type: 'textarea', rows: 2}, r, data, () => {});
+           const typ = fieldCtl({k: 'type', type: 'select', options: POOL_TYPES}, r, data, () => {});
+           const det = fieldCtl({k: 'detail', type: 'textarea', rows: 2}, r, data, () => {});
+           const src = fieldCtl({k: 'source', type: 'text'}, r, data, () => {});
+           const tag = fieldCtl({k: 'tags', type: 'text'}, r, data, () => {});
+           const st = fieldCtl({k: 'status', type: 'select', options: POOL_STATUS}, r, data, ev => { if (ev === 'change') ctx.rerender(); });
+           const spawned = variantsOfIdea(root, r);
+           const chips = spawned.length ? h('div', {class: 'vchip-row noprint'},
+             spawned.map(v => h('a', {class: 'vchip', href: '#', title: `打開方案：${v.name}（${v.verStatus || '推進中'}）`, onclick: e => { e.preventDefault(); openProject(v.id); }},
+               '🔹 ', compactText(v.name, 18), ' ', verBadge(v.verStatus, true)))) : null;
+           t.append(h('tr', null,
+             h('td', {class: 'auto'}, String(realIdx + 1)),
+             h('td', {style: 'min-width:210px'}, txt, chips),
+             h('td', {style: 'min-width:90px'}, typ),
+             h('td', {style: 'min-width:170px'}, det),
+             h('td', {style: 'min-width:110px'}, src),
+             h('td', {style: 'min-width:95px'}, tag),
+             h('td', {style: 'min-width:92px'}, st),
+             h('td', {class: 'ops'},
+               h('div', {style: 'display:flex;flex-direction:column;gap:4px;min-width:86px'},
+                 h('button', {class: 'small primary', title: '以此點子套用設計分析模版，建立一個方案版本', onclick: () => { if (!p || p.locked) return; spawnVariantDlg(root, {item: r}); }}, spawned.length ? '🚀 再開一版' : '🚀 開方案'),
+                 h('div', {class: 'row', style: 'gap:4px'},
+                   h('button', {class: 'small', title: '把這則點子搬移歸戶到其他專案', onclick: () => { if (!p || p.locked) return; movePoolItemDlg(p, r, () => ctx.rerender()); }}, '歸戶'),
+                   h('button', {class: 'small', title: '上移', onclick: () => { if (realIdx > 0) { [data.items[realIdx - 1], data.items[realIdx]] = [data.items[realIdx], data.items[realIdx - 1]]; touch(); ctx.rerender(); } }}, '↑'),
+                   h('button', {class: 'small danger', title: '刪除', onclick: () => { if (confirm('刪除這則點子？')) { data.items.splice(realIdx, 1); touch(); ctx.rerender(); } }}, '刪'))))));
+         });
+         tblHost.append(h('div', {class: 'tbl-wrap'}, t));
+       };
+       qIn.addEventListener('input', () => { fState[p.id + '_q'] = qIn.value; saveUi(); drawRows(); });
+       el.append(h('div', {class: 'row noprint', style: 'margin-bottom:8px;justify-content:space-between'},
+         h('div', {class: 'row'}, tabBar, qIn),
+         h('button', {class: 'primary', onclick: () => {
+           data.items.push(R({text: '', type: '點子', detail: '', source: '手動新增', tags: '', status: '新點子', date: new Date().toLocaleDateString('zh-TW')}));
+           touch(); ctx.rerender();
+         }}, '＋ 新增點子')));
+       el.append(tblHost);
+       drawRows();
+     },
+     read(data, p) {
+       const items = (data.items || []).filter(r => filledV(r.text) || filledV(r.detail));
+       if (!items.length) return null;
+       const root = rootOf(p);
+       return h('div', {class: 'tbl-wrap'}, h('table', {class: 'rt'},
+         h('tr', null, ['#', '點子／問題機會', '類型', '說明', '來源', '狀態', '已展開方案'].map(x => h('th', null, x))),
+         items.map((r, i) => {
+           const vs = variantsOfIdea(root, r);
+           return h('tr', null,
+             h('td', {class: 'num'}, String(i + 1)),
+             h('td', null, r.text || ''), h('td', null, r.type || ''), h('td', null, r.detail || ''),
+             h('td', null, r.source || ''), h('td', null, r.status || ''),
+             h('td', null, vs.map(v => `${v.name}（${v.verStatus || '推進中'}）`).join('、')));
+         })));
+     },
+     rows: data => [['本專案點子池'], ['點子／問題機會', '類型', '說明', '來源', '標籤', '狀態'],
+       ...(data.items || []).map(r => [r.text || '', r.type || '', r.detail || '', r.source || '', r.tags || '', r.status || ''])]}]},
   {key: 'select', group: '② 發想與選題', title: '選定設計主題',
-   desc: '發想與設計之間的關卡：把點子池裡標成「候選」或「選定」的點子拿來評分，選出一個設計主題，一鍵建立設計專案，進入 TRIZ 流程。評分有兩個版本：完整版給設計與大學課程用；簡易版只有三個問題，適合長輩與孩子的課堂。',
+   desc: '發想與設計之間的關卡：把本專案點子池裡標成「候選」或「選定」的點子拿來評分，挑選最值得先做的方向，一鍵套用設計模版開立方案版本（同一專案可展開多個方案版本對照）。評分有兩個版本：完整版與簡易版。',
    sections: [
      {type: 'fields', label: 'A. 評分方式', rerenderOnChange: true, fields: [
        {k: 'scheme', label: '評分版本', type: 'select', options: Object.keys(SCHEMES)},
@@ -1422,17 +1756,22 @@ const MODULES = [
           return h('td', null, inp); }), h('td', {colspan: 2}, '')));
         const ranked = data.cands.slice().sort((a, b) => candTotal(data, b) - candTotal(data, a));
         const top = ranked.length ? candTotal(data, ranked[0]) : 0;
+        const root = rootOf(ctx.p);
         ranked.forEach((c, i) => {
           c.scores = c.scores || {};
           const tot = candTotal(data, c);
           const note = h('textarea', {rows: 2}); note.value = c.note || ''; note.addEventListener('input', () => { c.note = note.value; touch(); });
+          const poolIt = ((root.m.pool || {}).items || []).find(x => x._id === c.poolId);
+          const linkedMap = new Map();
+          if (poolIt) variantsOfIdea(root, poolIt).forEach(v => linkedMap.set(v.id, v));
+          if (c.designId && getProj(c.designId) && !getProj(c.designId).deleted) linkedMap.set(c.designId, getProj(c.designId));
+          const linked = [...linkedMap.values()];
           t.append(h('tr', null, h('td', {class: 'auto'}, String(i + 1)),
             h('td', {style: 'min-width:220px'}, h('div', null, c.text), c.source ? h('div', {class: 'muted', style: 'font-size:12px'}, c.source) : null,
+              linked.length ? h('div', {class: 'vchip-row noprint'}, linked.map(v => h('a', {class: 'vchip', href: '#', onclick: e => { e.preventDefault(); openProject(v.id); }}, '🔹 ', compactText(v.name, 18), ' ', verBadge(v.verStatus, true)))) : null,
               h('div', {class: 'row noprint', style: 'margin-top:6px;gap:6px'},
-              c.designId && getProj(c.designId) && !getProj(c.designId).deleted
-                ? h('button', {class: 'small keep', onclick: () => openProject(c.designId)}, '打開設計專案')
-                : h('button', {class: 'small primary', onclick: () => { if (!ctx.p || ctx.p.locked) return; chooseTopic(ctx.p, c); }}, '選定，建立設計專案'),
-              h('button', {class: 'small danger', onclick: () => { if (confirm('從評分表移除？（點子池裡的點子不受影響）')) { data.cands = data.cands.filter(x => x !== c); touch(); ctx.rerender(); } }}, '移除'))),
+                h('button', {class: 'small primary', onclick: () => { if (!ctx.p || ctx.p.locked) return; chooseTopic(ctx.p, c); }}, linked.length ? '＋ 再開一版方案' : '🚀 套用模版開方案'),
+                h('button', {class: 'small danger', onclick: () => { if (confirm('從評分表移除？（點子池裡的點子不受影響）')) { data.cands = data.cands.filter(x => x !== c); touch(); ctx.rerender(); } }}, '移除'))),
             sc.crit.map(([k]) => {
               const sel = h('select', null, h('option', {value: ''}, '—'), sc.labels.slice(1).map((lb, j) => h('option', {value: String(j + 1)}, lb)));
               sel.value = c.scores[k] || '';
@@ -1443,7 +1782,7 @@ const MODULES = [
         });
         el.append(h('div', {class: 'tbl-wrap'}, t));
       },
-      rows: data => { const sc = schemeOf(data); return [['候選點子評分（' + (data.scheme || '') + '）'], ['點子', ...sc.crit.map(x => x[1]), '總分', '備註', '已建立設計專案'],
+      rows: data => { const sc = schemeOf(data); return [['候選點子評分（' + (data.scheme || '') + '）'], ['點子', ...sc.crit.map(x => x[1]), '總分', '備註', '已建立方案'],
         ...(data.cands || []).slice().sort((a, b) => candTotal(data, b) - candTotal(data, a)).map(c => [c.text, ...sc.crit.map(([k]) => (c.scores || {})[k] || ''), candTotal(data, c), c.note || '', c.designName || ''])]; }},
      {type: 'fields', label: 'C. 決定', fields: [
        {k: 'decision', label: '選定的主題與理由', type: 'textarea', rows: 3, wide: true},
@@ -2450,6 +2789,24 @@ function migrate() {
         touch(p.id);
       }
     }
+    if (!p._v21 && !p.locked) {
+      p._v21 = true;
+      const root = rootOf(p);
+      ((p.m.pool || {}).items || []).forEach(it => {
+        if (!it.designId) return;
+        const ch = getProj(it.designId);
+        if (ch && !ch.deleted && !ch.locked && !ch.parentId && ch.id !== root.id) {
+          ch.parentId = root.id; ch.sourcePoolId = it._id || ''; ch.verStatus = ch.verStatus || '推進中'; touch(ch.id);
+        }
+      });
+      ((p.m.select || {}).cands || []).forEach(c => {
+        if (!c.designId) return;
+        const ch = getProj(c.designId);
+        if (ch && !ch.deleted && !ch.locked && !ch.parentId && ch.id !== root.id) {
+          ch.parentId = root.id; ch.sourcePoolId = c.poolId || ''; ch.verStatus = ch.verStatus || '推進中'; touch(ch.id);
+        }
+      });
+    }
   });
 }
 function render() {
@@ -2476,7 +2833,7 @@ function renderSide() {
   if (!p || p.deleted || !P_VIEWS.includes(state.view)) {
     // 首頁等畫面：只放導覽、釘選與最近開啟，專案清單統一在右側「專案總覽」找
     const nav = (v, label) => h('a', {class: 'item' + (state.view === v ? ' on' : ''), onclick: () => go(v)}, label);
-    side.append(h('div', {class: 'grp'}, '導覽'), nav('home', '專案總覽'), nav('pool', '點子池'), nav('refs', '範本庫'), nav('lib', 'TRIZ 工具庫'), nav('kb', '參考資料庫'), nav('settings', '設定與備份'),
+    side.append(h('div', {class: 'grp'}, '導覽'), nav('home', '專案總覽'), nav('pool', '點子歸戶總管'), nav('refs', '範本庫'), nav('lib', 'TRIZ 工具庫'), nav('kb', '參考資料庫'), nav('settings', '設定與備份'),
       h('a', {class: 'item', style: 'color:var(--accent);font-weight:600', onclick: () => openSystemAiHubDlg()}, '🤖 AI 交接中心（改版／全域）'));
     const live = id => { const x = getProj(id); return x && !x.deleted ? x : null; };
     const pins = (db.pins || []).map(live).filter(Boolean);
@@ -2492,9 +2849,11 @@ function renderSide() {
     return;
   }
   const mode = ['read', 'report'].includes(state.view) ? 'read' : 'project';
+  const par = isVariant(p) ? rootOf(p) : null;
   side.append(h('div', {class: 'proj'},
     h('a', {class: 'back', onclick: () => go('home')}, '← 回到專案總覽'),
-    h('b', null, p.name),
+    par ? h('a', {class: 'back', style: 'color:var(--accent);font-weight:600', onclick: () => openRootPool(p)}, `↑ 母專案：${compactText(par.name, 16)}（點子池）`) : null,
+    h('b', null, p.name, par ? ' ' : null, par ? verBadge(p.verStatus, true) : null),
     h('div', {class: 'seg'},
       h('button', {class: state.view === 'project' ? 'on' : '', onclick: () => go('project', p.id, state.mod)}, '編輯'),
       h('button', {class: state.view === 'read' ? 'on' : '', onclick: () => go('read', p.id, state.mod)}, '閱讀')),
@@ -2584,7 +2943,7 @@ function exportProjectsWordToc(sections) {
     const body = sec.list.map((p, i) => {
       const done = p.modules.filter(k => hasContent(p.m[k])).length;
       const st = projStageInfo(p);
-      return `<tr>
+      const pRow = `<tr>
         <td style="text-align:center;border:1px solid #64748b;padding:6px;">${i + 1}</td>
         <td style="font-weight:bold;border:1px solid #64748b;padding:6px;">${escXml(p.name)}</td>
         <td style="border:1px solid #64748b;padding:6px;">${escXml(st.label)}</td>
@@ -2592,17 +2951,31 @@ function exportProjectsWordToc(sections) {
         <td style="text-align:center;border:1px solid #64748b;padding:6px;">${done} / ${p.modules.length}</td>
         <td style="text-align:center;border:1px solid #64748b;padding:6px;">${escXml(fmtTime(p.updatedAt).split(' ')[0])}</td>
       </tr>`;
+      const cRows = variantsOf(p).map((v, j) => {
+        const vDone = v.modules.filter(k => hasContent(v.m[k])).length;
+        const vSt = projStageInfo(v);
+        return `<tr style="background:#f8fafc;">
+          <td style="text-align:center;border:1px solid #94a3b8;padding:5px;color:#475569;">${i + 1}-${j + 1}</td>
+          <td style="border:1px solid #94a3b8;padding:5px 5px 5px 18px;">└ ${escXml(v.name)}【${escXml(v.verStatus || '推進中')}】</td>
+          <td style="border:1px solid #94a3b8;padding:5px;">${escXml(vSt.label)}</td>
+          <td style="border:1px solid #94a3b8;padding:5px;">${escXml(projSummary(v))}</td>
+          <td style="text-align:center;border:1px solid #94a3b8;padding:5px;">${vDone} / ${v.modules.length}</td>
+          <td style="text-align:center;border:1px solid #94a3b8;padding:5px;">${escXml(fmtTime(v.updatedAt).split(' ')[0])}</td>
+        </tr>`;
+      }).join('');
+      return pRow + cRows;
     }).join('');
     return head + body;
   }).join('');
-  const doc = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="zh-Hant"><head><meta charset="UTF-8"><title>TRIZ 專案目錄</title><style>body{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:11pt;color:#111}h1{font-size:16pt;margin:0 0 4px}p{font-size:9.5pt;color:#555;margin:0 0 12px}table{border-collapse:collapse;width:100%;font-size:10pt}th{background:#0f766e;color:#fff;border:1px solid #0f766e;padding:7px 8px;text-align:left}</style></head><body><h1>TRIZ 創意設計資料庫 — 專案目錄</h1><p>匯出日期：${today}</p><table><thead><tr><th style="width:42px;text-align:center;">項次</th><th style="width:22%;">專案名稱</th><th style="width:15%;">目前階段</th><th>主題摘要</th><th style="width:10%;text-align:center;">完成度</th><th style="width:13%;text-align:center;">最後更新</th></tr></thead><tbody>${rowsHtml}</tbody></table></body></html>`;
+  const doc = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="zh-Hant"><head><meta charset="UTF-8"><title>TRIZ 專案目錄</title><style>body{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:11pt;color:#111}h1{font-size:16pt;margin:0 0 4px}p{font-size:9.5pt;color:#555;margin:0 0 12px}table{border-collapse:collapse;width:100%;font-size:10pt}th{background:#0f766e;color:#fff;border:1px solid #0f766e;padding:7px 8px;text-align:left}</style></head><body><h1>TRIZ 創意設計資料庫 — 專案目錄</h1><p>匯出日期：${today}</p><table><thead><tr><th style="width:48px;text-align:center;">項次</th><th style="width:24%;">專案名稱／方案版本</th><th style="width:15%;">目前階段</th><th>主題摘要</th><th style="width:10%;text-align:center;">完成度</th><th style="width:12%;text-align:center;">最後更新</th></tr></thead><tbody>${rowsHtml}</tbody></table></body></html>`;
   download('TRIZ專案目錄_' + new Date().toISOString().slice(0, 10) + '.doc', '\ufeff' + doc, 'application/msword');
 }
 function renderHome() {
   if (!ui.v31Toc) { ui.layout = 'toc'; ui.v31Toc = true; saveUi(); }
   const curLay = ui.layout === 'card' ? 'card' : 'toc';
+  const collapsedMap = ui.collapsedParents || (ui.collapsedParents = {});
   main.append(h('h1', null, '產品設計專案總覽'),
-    h('p', {class: 'desc'}, '依「① 問題情境 → ② 發想選題 → ③ 定義盤點 → ④ TRIZ 解題收斂 → ⑤ 結構模型 → ⑥ 平面視覺」6 大階段推進產品設計；老師的講義與作業範本全部鎖定保留在右上角「範本庫」。'));
+    h('p', {class: 'desc'}, '每個專案都保有自己的專屬「點子池」，並可在同一專案下展開多個「點子方案版本」（各自套用不同設計模版、若現實受限可隨時回點子池換備案）。老師範本全部鎖定保留在右上角「範本庫」。'));
   // 產品設計 6 大階段使用指南（預設收合，讓下方專案目錄表一眼看到）
   const guideWrap = h('details', {class: 'home-flow'});
   if (ui.guideOpen === true) guideWrap.open = true;
@@ -2615,9 +2988,9 @@ function renderHome() {
         h('div', null, s.goal),
         h('div', {class: 'fc-out'}, '產出：' + s.output)))));
   main.append(guideWrap);
-  const all = liveProjects().filter(p => !p.locked);
-  const count = kd => all.filter(p => kd === 'all' || projKind(p) === kd).length;
-  const search = h('input', {type: 'search', placeholder: '搜尋專案名稱、主題摘要或階段…', value: ui.q || ''});
+  const roots = rootProjects();
+  const count = kd => roots.filter(p => kd === 'all' || projKind(p) === kd).length;
+  const search = h('input', {type: 'search', placeholder: '搜尋專案名稱、方案版本、主題摘要或點子…', value: ui.q || ''});
   const sortSel = h('select', null, [['updated', '最近更新'], ['created', '最近建立'], ['name', '名稱'], ['progress', '完成度']].map(([v, l]) => h('option', {value: v}, '排序：' + l)));
   sortSel.value = ui.sort || 'updated';
   const tabBtn = (v, l) => h('button', {class: ui.tab === v ? 'on' : '', onclick: () => { ui.tab = v; saveUi(); render(); }}, `${l}（${count(v)}）`);
@@ -2633,27 +3006,34 @@ function renderHome() {
         h('button', {onclick: () => newProjectDlg('idea', 'ideaCore')}, '新增發想專案（①～②）'),
         h('button', {onclick: () => newProjectDlg('design', 'trizDesign')}, '新增設計專案（③～⑥）')),
       h('div', {class: 'row'},
+        h('button', {class: 'small', title: '整理過去散落於不同專案或 OneNote 點子庫的點子，批次歸戶回原本的專案', onclick: () => go('pool')}, '📦 點子歸戶總管'),
         h('button', {class: 'small', title: '把您 OneNote 裡的彩妝取色筆、PM2.5森呼吸口罩、銀髮長照點子庫、居家創意點子庫一鍵匯入（已存在會自動跳過，不覆蓋舊資料）', onclick: importOneNoteBundle}, '📥 匯入 OneNote 題目與點子'),
         h('button', {class: 'small', onclick: () => exportProjectsWordToc(lastSections)}, '📄 匯出 Word 目錄 (.doc)'))));
   const body = h('div'); main.append(body);
   const progress = p => p.modules.length ? p.modules.filter(k => hasContent(p.m[k])).length / p.modules.length : 0;
-  const sorters = {updated: (a, b) => b.updatedAt - a.updatedAt, created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0),
+  const latestUpdate = p => Math.max(p.updatedAt || 0, ...variantsOf(p).map(v => v.updatedAt || 0));
+  const sorters = {updated: (a, b) => latestUpdate(b) - latestUpdate(a), created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0),
     name: (a, b) => a.name.localeCompare(b.name, 'zh-Hant'), progress: (a, b) => progress(b) - progress(a)};
   const pinBtn = p => h('button', {class: 'pin', title: isPinned(p.id) ? '取消釘選' : '釘選到最上面', onclick: e => { e.stopPropagation(); togglePin(p.id); }}, isPinned(p.id) ? '取消釘選' : '釘選');
   const cardOf = p => {
     const done = p.modules.filter(k => hasContent(p.m[k])).length;
+    const poolCnt = ((p.m.pool || {}).items || []).length;
+    const vars = variantsOf(p);
     return h('div', {class: 'pcard' + (isPinned(p.id) ? ' pinned' : ''), onclick: () => openProject(p.id)}, pinBtn(p),
       h('b', null, p.name),
-      h('div', {class: 'muted', style: 'font-size:13px'}, KIND_LABEL[projKind(p)], '・', projStageInfo(p).label),
-      h('div', {class: 'muted', style: 'font-size:13px'}, '更新 ', fmtTime(p.updatedAt)),
-      h('div', {class: 'muted', style: 'font-size:13px'}, `已填 ${done} / ${p.modules.length} 個模組`),
-      h('div', {class: 'bar'}, h('i', {style: `width:${progress(p) * 100}%`})));
+      h('div', {class: 'muted', style: 'font-size:13px'}, KIND_LABEL[projKind(p)], '・', projStageInfo(p).label,
+        poolCnt ? h('span', {class: 'wtoc-pool-pill', title: '打開本專案點子池', onclick: e => { e.stopPropagation(); openRootPool(p); }}, `💡 ${poolCnt} 點子`) : null),
+      h('div', {class: 'muted', style: 'font-size:13px'}, '更新 ', fmtTime(p.updatedAt), `・已填 ${done}/${p.modules.length}`),
+      h('div', {class: 'bar'}, h('i', {style: `width:${progress(p) * 100}%`})),
+      vars.length ? h('div', {class: 'vchip-row', style: 'margin-top:8px'},
+        vars.map(v => h('a', {class: 'vchip', href: '#', onclick: e => { e.preventDefault(); e.stopPropagation(); openProject(v.id); }},
+          '🔹 ', compactText(v.name, 15), ' ', verBadge(v.verStatus, true)))) : null);
   };
-  const renderWordToc = sections => {
+  const renderWordToc = (sections, q) => {
     const t = h('table', {class: 'wtoc'},
       h('thead', null, h('tr', null,
         h('th', {class: 'c'}, '項次'),
-        h('th', null, '專案名稱'),
+        h('th', null, '專案名稱／方案版本'),
         h('th', null, '目前進度階段'),
         h('th', null, '主題摘要（一句話）'),
         h('th', {class: 'c'}, '完成度'),
@@ -2661,8 +3041,9 @@ function renderHome() {
         h('th', {class: 'c'}, '操作'))));
     const tb = h('tbody');
     sections.forEach(sec => {
+      const totalVars = sec.list.reduce((n, p) => n + variantsOf(p).length, 0);
       tb.append(h('tr', {class: 'wtoc-sec'},
-        h('td', {colspan: 7}, sec.title, h('span', {class: 'cnt'}, `共 ${sec.list.length} 項` + (sec.desc ? '｜' + sec.desc : '')))));
+        h('td', {colspan: 7}, sec.title, h('span', {class: 'cnt'}, `共 ${sec.list.length} 個母專案${totalVars ? `（含 ${totalVars} 個方案版本）` : ''}` + (sec.desc ? '｜' + sec.desc : '')))));
       if (!sec.list.length) {
         tb.append(h('tr', null, h('td', {colspan: 7, class: 'muted c', style: 'padding:12px'}, ui.q ? '沒有符合搜尋的專案。' : '目前尚無專案。')));
         return;
@@ -2671,15 +3052,39 @@ function renderHome() {
         const done = p.modules.filter(k => hasContent(p.m[k])).length;
         const st = projStageInfo(p);
         const dt = fmtTime(p.updatedAt);
+        const poolCnt = ((p.m.pool || {}).items || []).length;
+        const vars = variantsOf(p);
+        const isCol = !q && !!collapsedMap[p.id];
         tb.append(h('tr', {class: 'row-p', onclick: () => openProject(p.id)},
           h('td', {class: 'no'}, String(idx + 1)),
-          h('td', {class: 'pname'}, isPinned(p.id) ? h('span', {class: 'p-pin'}, '釘選') : null, p.name),
+          h('td', {class: 'pname'},
+            isPinned(p.id) ? h('span', {class: 'p-pin'}, '釘選') : null,
+            p.name,
+            poolCnt ? h('span', {class: 'wtoc-pool-pill', title: `打開「${p.name}」的專屬點子池`, onclick: e => { e.stopPropagation(); openRootPool(p); }}, `💡 ${poolCnt}`) : null,
+            vars.length ? h('button', {class: 'wtoc-tog', title: isCol ? '展開此專案底下的方案版本' : '收合方案版本', onclick: e => { e.stopPropagation(); collapsedMap[p.id] = !collapsedMap[p.id]; saveUi(); draw(); }}, `${isCol ? '▸' : '▾'} ${vars.length} 方案`) : null),
           h('td', {class: 'pstage'}, h('span', {class: 'tag' + (st.has ? '' : ' warn')}, st.label)),
           h('td', {class: 'psumm'}, projSummary(p)),
           h('td', {class: 'pprog'}, h('span', {class: 'bar'}, h('i', {style: `width:${progress(p) * 100}%`})), `${done}/${p.modules.length}`),
           h('td', {class: 'pdate', title: dt}, dt.split(' ')[0]),
           h('td', {class: 'pops'},
-            h('button', {class: 'small', onclick: e => { e.stopPropagation(); togglePin(p.id); }}, isPinned(p.id) ? '取消釘選' : '釘選'))));
+            h('div', {class: 'row', style: 'justify-content:center;gap:4px'},
+              h('button', {class: 'small', title: '從本專案點子池套用模版開新方案版本', onclick: e => { e.stopPropagation(); spawnVariantDlg(p); }}, '+方案'),
+              h('button', {class: 'small', onclick: e => { e.stopPropagation(); togglePin(p.id); }}, isPinned(p.id) ? '取消釘選' : '釘選')))));
+        if (vars.length && !isCol) {
+          vars.forEach((v, vi) => {
+            const vDone = v.modules.filter(k => hasContent(v.m[k])).length;
+            const vSt = projStageInfo(v);
+            const vDt = fmtTime(v.updatedAt);
+            tb.append(h('tr', {class: 'row-p row-child', onclick: () => openProject(v.id)},
+              h('td', {class: 'no'}, `${idx + 1}-${vi + 1}`),
+              h('td', {class: 'pname'}, h('span', {class: 'wtoc-tree'}, '└'), v.name, ' ', verBadge(v.verStatus, true)),
+              h('td', {class: 'pstage'}, h('span', {class: 'tag' + (vSt.has ? '' : ' warn')}, vSt.label)),
+              h('td', {class: 'psumm'}, projSummary(v)),
+              h('td', {class: 'pprog'}, h('span', {class: 'bar'}, h('i', {style: `width:${progress(v) * 100}%`})), `${vDone}/${v.modules.length}`),
+              h('td', {class: 'pdate', title: vDt}, vDt.split(' ')[0]),
+              h('td', {class: 'pops'}, h('span', {class: 'muted', style: 'font-size:11.5px'}, (TEMPLATES[v.template] || {}).name ? (TEMPLATES[v.template].name.split('（')[0].replace(/^★\s*/, '')) : '方案'))));
+          });
+        }
       });
     });
     t.append(tb);
@@ -2693,24 +3098,29 @@ function renderHome() {
     else wrap.append(h('div', {class: 'projects'}, list.map(cardOf)));
     return wrap;
   };
+  const matchProj = (p, q) => {
+    if (!q) return true;
+    const poolTxt = ((p.m.pool || {}).items || []).map(it => it.text || '').join(' ');
+    if ((p.name + ' ' + projSummary(p) + ' ' + projStageInfo(p).label + ' ' + poolTxt).toLowerCase().includes(q)) return true;
+    return variantsOf(p).some(v => (v.name + ' ' + projSummary(v) + ' ' + (v.verStatus || '')).toLowerCase().includes(q));
+  };
   const draw = () => {
     body.innerHTML = '';
     const q = (ui.q || '').trim().toLowerCase();
-    const list = all.filter(p => (ui.tab === 'all' || projKind(p) === ui.tab)
-      && (!q || (p.name + ' ' + projSummary(p) + ' ' + projStageInfo(p).label).toLowerCase().includes(q)))
+    const list = roots.filter(p => (ui.tab === 'all' || projKind(p) === ui.tab) && matchProj(p, q))
       .sort(sorters[ui.sort] || sorters.updated);
     const pinned = list.filter(p => isPinned(p.id)), rest = list.filter(p => !isPinned(p.id));
     const sections = [];
     if (pinned.length) sections.push({title: '★ 釘選專案', list: pinned, desc: '常用專案固定置頂'});
     if (ui.tab === 'all' && !q) {
-      sections.push({title: '一、發想專案', list: rest.filter(p => projKind(p) === 'idea'), desc: '題材探索（階段 ①～②）：產生點子與選題'});
-      sections.push({title: '二、設計專案', list: rest.filter(p => projKind(p) === 'design'), desc: '產品設計主線（階段 ③～⑥）：TRIZ 解題 → 模型 → 平面'});
+      sections.push({title: '一、發想專案與題材庫', list: rest.filter(p => projKind(p) === 'idea'), desc: '題材探索（階段 ①～②）：累積專屬點子池並展開方案版本'});
+      sections.push({title: '二、產品設計專案', list: rest.filter(p => projKind(p) === 'design'), desc: '產品設計主線（階段 ①～⑥）：含專屬點子池與旗下各點子方案版本'});
     } else {
       const label = q ? `搜尋結果「${ui.q.trim()}」` : (ui.tab === 'idea' ? '發想專案' : '設計專案');
       sections.push({title: pinned.length ? '其他專案' : label, list: rest, desc: ''});
     }
     lastSections = sections;
-    if (curLay === 'toc') body.append(renderWordToc(sections));
+    if (curLay === 'toc') body.append(renderWordToc(sections, q));
     else sections.forEach(sec => body.append(blockCard(sec.title, sec.list, sec.desc)));
   };
   search.addEventListener('input', () => { ui.q = search.value; saveUi(); draw(); });
@@ -2720,17 +3130,24 @@ function renderHome() {
   // 靈感收件匣（可收合）
   const inboxWrap = h('details', {class: 'inbox'}); if (db.inbox.length) inboxWrap.open = true;
   inboxWrap.append(h('summary', null, `靈感收件匣（${db.inbox.length}）`),
-    h('p', {class: 'desc'}, '隨手記下的想法與連結先放這裡，之後再移入專案的「靈感素材」。右下角「記錄靈感」隨時可用。'));
+    h('p', {class: 'desc'}, '隨手記下的想法與連結先放這裡，之後可直接移入指定專案的「專屬點子池」或「靈感素材」。右下角「記錄靈感」隨時可用。'));
   main.append(inboxWrap);
   const box = h('div', {class: 'sec'});
   if (!db.inbox.length) box.append(h('p', {class: 'muted', style: 'margin:0'}, '收件匣是空的。'));
   db.inbox.slice().reverse().forEach(it => {
-    const sel = h('select', {style: 'width:auto'}, h('option', {value: ''}, '移入專案…'), liveProjects().filter(p => !p.locked).map(p => h('option', {value: p.id}, p.name)));
+    const destKind = h('select', {style: 'width:auto'},
+      h('option', {value: 'pool'}, '存到該專案點子池'),
+      h('option', {value: 'media'}, '存到該專案靈感素材'));
+    const sel = h('select', {style: 'width:auto'}, h('option', {value: ''}, '移入專案…'), roots.map(p => h('option', {value: p.id}, p.name)));
     sel.addEventListener('change', () => {
       const p = getProj(sel.value); if (!p) return;
-      if (!p.modules.includes('media')) p.modules.push('media');
-      p.m.media = p.m.media || {}; p.m.media.rows = p.m.media.rows || [];
-      p.m.media.rows.push(R({title: it.text, url: it.url, note: it.note || '', date: new Date(it.at).toLocaleDateString('zh-TW')}));
+      if (destKind.value === 'pool') {
+        poolAdd(p, [PI(it.text || it.url, '點子', '靈感收件匣', [it.note, it.url].filter(Boolean).join('\n'))]);
+      } else {
+        if (!p.modules.includes('media')) p.modules.push('media');
+        p.m.media = p.m.media || {}; p.m.media.rows = p.m.media.rows || [];
+        p.m.media.rows.push(R({title: it.text, url: it.url, note: it.note || '', date: new Date(it.at).toLocaleDateString('zh-TW')}));
+      }
       db.inbox = db.inbox.filter(x => x !== it);
       touch(p.id); touchInbox(); render();
     });
@@ -2738,12 +3155,12 @@ function renderHome() {
       h('div', {class: 'card-h'}, h('b', null, it.text || '（無標題）'), h('span', {class: 'muted', style: 'font-size:12px'}, fmtTime(it.at))),
       it.url ? h('div', null, h('span', {class: 'tag'}, platformOf(it.url)), h('a', {href: it.url, target: '_blank', rel: 'noopener'}, it.url)) : null,
       it.note ? h('div', {class: 'muted'}, it.note) : null,
-      h('div', {class: 'row', style: 'margin-top:6px'}, sel, h('button', {class: 'small danger', onclick: () => { if (confirm('刪除這則靈感？')) { db.inbox = db.inbox.filter(x => x !== it); touchInbox(); render(); } }}, '刪除'))));
+      h('div', {class: 'row', style: 'margin-top:6px'}, destKind, sel, h('button', {class: 'small danger', onclick: () => { if (confirm('刪除這則靈感？')) { db.inbox = db.inbox.filter(x => x !== it); touchInbox(); render(); } }}, '刪除'))));
   });
   inboxWrap.append(box);
 }
 
-/* ---------- 點子池（跨專案） ---------- */
+/* ---------- 點子歸戶總管（依專案分組，不再混成一鍋） ---------- */
 function importOneNoteBundle() {
   const b = window.ONENOTE_IMPORT_BUNDLE;
   if (!b || !Array.isArray(b.projects) || !b.projects.length) {
@@ -2761,56 +3178,149 @@ function importOneNoteBundle() {
     if (exists) { skipped++; return; }
     const cp = JSON.parse(JSON.stringify(src));
     cp.createdAt = cp.updatedAt = now();
-    Object.assign(cp, {_v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true});
+    Object.assign(cp, {_v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true});
     db.projects.push(cp);
     touch(cp.id);
     added++;
   });
   if (added) {
     setSync(`已匯入 ${added} 個 OneNote 專案／點子庫`);
-    alert(`匯入完成！新增 ${added} 個項目${skipped ? `（略過 ${skipped} 個已存在）` : ''}。\n您現在可在首頁「Word 目錄表」查看主力專案，或到「點子池」篩選 34 則產品點子！`);
+    alert(`匯入完成！新增 ${added} 個項目${skipped ? `（略過 ${skipped} 個已存在）` : ''}。\n您現在可在首頁查看主力專案，或到「點子歸戶總管」把 34 則點子歸戶到對應專案！`);
   } else {
     alert('這 4 個 OneNote 專案與點子庫都已經匯入過了，沒有重複新增。');
   }
   render();
 }
 function renderPool() {
-  main.append(h('h1', null, '點子池'), h('p', {class: 'desc'}, '所有專案的點子與問題機會集中在這裡，可以跨題材比較、篩選、改狀態。要把某個專案的發想內容收進來，打開該專案的「點子池」按「從本專案所有發想工具收集點子」，或按下面的按鈕一次收集全部。'));
-  const fP = h('select', {style: 'width:auto'}), fT = h('select', {style: 'width:auto'}), fS = h('select', {style: 'width:auto'}), fQ = h('input', {placeholder: '搜尋文字', style: 'width:200px'});
+  main.append(
+    h('h1', null, '點子歸戶總管（依專案分組）'),
+    h('p', {class: 'desc'}, '不同問題情境的點子不再混在同一池子裡養土！這裡依「所屬專案」分組檢視，方便您搜尋特定主題（例如「血壓計」）並批次勾選，一鍵把散落各處的點子歸戶回原本的專案點子池，再從該專案裡展開多個方案版本。'));
+  const fP = h('select', {style: 'width:auto'}), fT = h('select', {style: 'width:auto'}), fS = h('select', {style: 'width:auto'}), fQ = h('input', {type: 'search', placeholder: '搜尋關鍵字（例：血壓計、長者）…', style: 'width:240px'});
   const fill = (sel, first, list) => { sel.append(h('option', {value: ''}, first), ...list.map(x => h('option', {value: x}, x))); };
-  const projs = liveProjects().filter(x => !x.locked && ((x.m.pool || {}).items || []).length);
-  fill(fP, '全部專案', projs.map(x => x.name)); fill(fT, '全部類型', POOL_TYPES); fill(fS, '全部狀態', POOL_STATUS);
+  const projsWithPool = liveProjects().filter(x => !x.locked && ((x.m.pool || {}).items || []).length);
+  fill(fP, '全部專案', projsWithPool.map(x => x.name)); fill(fT, '全部類型', POOL_TYPES); fill(fS, '全部狀態', POOL_STATUS);
   try { const f = JSON.parse(localStorage.getItem('triz_pool_filter') || '{}'); fP.value = f.p || ''; fT.value = f.t || ''; fS.value = f.s || ''; fQ.value = f.q || ''; } catch (e) {}
+
+  // 批次歸戶工具列
+  const selectedKeys = new Set(); // key = p.id + '|' + it._id
+  let lastFiltered = [];
+  const roots = rootProjects();
+  const targetSel = h('select', {style: 'width:auto;max-width:260px'},
+    h('option', {value: ''}, '選擇歸戶目標專案…'),
+    roots.map(r => h('option', {value: r.id}, `${r.name}（現有 ${((r.m.pool || {}).items || []).length} 則）`)),
+    h('option', {value: '__new__'}, '＋ 新建專案並歸戶進去…'));
+  const newTargetIn = h('input', {placeholder: '輸入新專案名稱（例：血壓計）', style: 'width:190px;display:none'});
+  targetSel.addEventListener('change', () => {
+    newTargetIn.style.display = targetSel.value === '__new__' ? '' : 'none';
+    if (targetSel.value === '__new__') newTargetIn.focus();
+  });
+  const selStat = h('span', {style: 'font-weight:700;color:var(--accent)'}, '已勾選 0 則');
+  const moveBtn = h('button', {class: 'small primary', disabled: true}, '📦 批次歸戶');
+  const updateBatchUi = () => {
+    const n = selectedKeys.size;
+    selStat.textContent = `已勾選 ${n} 則`;
+    moveBtn.disabled = n === 0;
+    moveBtn.textContent = n ? `📦 將這 ${n} 則歸戶到目標專案` : '📦 批次歸戶';
+  };
+  moveBtn.onclick = () => {
+    if (!selectedKeys.size) return;
+    let dst = null;
+    if (targetSel.value === '__new__') {
+      if (!newTargetIn.value.trim()) { alert('請先輸入要新建的專案名稱。'); newTargetIn.focus(); return; }
+      dst = createQuickRootProj(newTargetIn.value.trim(), 'product6');
+    } else if (targetSel.value) {
+      dst = getProj(targetSel.value);
+    } else {
+      alert('請先選擇要歸戶進去的目標專案（或選「＋ 新建專案」）。'); targetSel.focus(); return;
+    }
+    if (!dst) return;
+    const pairs = poolEntries().filter(({p: x, it}) => selectedKeys.has(x.id + '|' + (it._id || it.text)));
+    const res = movePoolItems(pairs, dst);
+    selectedKeys.clear();
+    setSync(`已歸戶 ${res.moved} 則點子至「${dst.name}」${res.skipped ? `（略過 ${res.skipped} 則重複或原專案項目）` : ''}`);
+    if (confirm(`歸戶完成！共移入 ${res.moved} 則點子至「${dst.name}」的專屬點子池。\n\n要現在打開「${dst.name}」的點子池查看嗎？`)) openRootPool(dst);
+    else render();
+  };
+  const batchBar = h('div', {class: 'pool-batch noprint'},
+    selStat,
+    h('button', {class: 'small', onclick: () => { lastFiltered.forEach(({p: x, it}) => selectedKeys.add(x.id + '|' + (it._id || it.text))); draw(); }}, '全選篩選結果'),
+    h('button', {class: 'small', onclick: () => { selectedKeys.clear(); draw(); }}, '取消全選'),
+    h('span', {class: 'muted'}, '→'),
+    targetSel, newTargetIn, moveBtn);
+
   const box = h('div'), count = h('span', {class: 'muted'});
   const draw = () => {
     try { localStorage.setItem('triz_pool_filter', JSON.stringify({p: fP.value, t: fT.value, s: fS.value, q: fQ.value})); } catch (e) {}
     box.innerHTML = '';
-    const q = fQ.value.trim();
+    const q = fQ.value.trim().toLowerCase();
     const list = poolEntries().filter(({p: x, it}) => (!fP.value || x.name === fP.value) && (!fT.value || it.type === fT.value) && (!fS.value || it.status === fS.value)
-      && (!q || [it.text, it.detail, it.tags, it.source].some(v => String(v || '').includes(q))));
+      && (!q || [it.text, it.detail, it.tags, it.source, x.name].some(v => String(v || '').toLowerCase().includes(q))));
+    lastFiltered = list;
     const order = {'選定': 0, '候選': 1, '新點子': 2, '擱置': 3};
-    list.sort((a, b) => (order[a.it.status] ?? 2) - (order[b.it.status] ?? 2));
     count.textContent = `共 ${list.length} 則`;
+    updateBatchUi();
     if (!list.length) { box.append(h('p', {class: 'muted'}, '沒有符合的點子。')); return; }
-    const t = h('table', {class: 't'}, h('tr', null, ['點子／問題機會', '類型', '說明', '專案', '來源', '標籤', '狀態'].map(x => h('th', null, x))));
-    list.forEach(({p: x, it}) => {
-      const st = h('select', null, POOL_STATUS.map(v => h('option', {value: v}, v))); st.value = it.status || '新點子';
-      st.addEventListener('change', () => { it.status = st.value; touch(x.id); });
-      const tg = h('input', {value: it.tags || ''}); tg.addEventListener('input', () => { it.tags = tg.value; touch(x.id); });
-      t.append(h('tr', null, h('td', null, it.text), h('td', {class: 'auto'}, it.type || ''), h('td', {style: 'font-size:13px;color:var(--sub)'}, it.detail || ''),
-        h('td', null, h('a', {href: '#', onclick: e => { e.preventDefault(); go('project', x.id, 'pool'); }}, x.name),
-          it.designId && getProj(it.designId) && !getProj(it.designId).deleted ? h('div', {style: 'font-size:12px'}, '→ ', h('a', {href: '#', onclick: e => { e.preventDefault(); openProject(it.designId); }}, getProj(it.designId).name)) : null), h('td', {style: 'font-size:13px'}, it.source || ''), h('td', null, tg), h('td', null, st)));
+
+    // 依專案分組（不再混在一起）
+    const grpMap = new Map();
+    list.forEach(entry => {
+      if (!grpMap.has(entry.p.id)) grpMap.set(entry.p.id, {p: entry.p, items: []});
+      grpMap.get(entry.p.id).items.push(entry);
     });
-    box.append(h('div', {class: 'tbl-wrap'}, t));
+    [...grpMap.values()].forEach(grp => {
+      const x = grp.p, root = rootOf(x);
+      grp.items.sort((a, b) => (order[a.it.status] ?? 2) - (order[b.it.status] ?? 2));
+      const grpKeys = grp.items.map(({it}) => x.id + '|' + (it._id || it.text));
+      const allInGrp = grpKeys.every(k => selectedKeys.has(k));
+      const grpCb = h('input', {type: 'checkbox', checked: allInGrp ? true : null, title: '全選這個專案底下的點子'});
+      grpCb.addEventListener('change', () => {
+        grpKeys.forEach(k => grpCb.checked ? selectedKeys.add(k) : selectedKeys.delete(k));
+        draw();
+      });
+      const vars = variantsOf(root);
+      const header = h('div', {class: 'pool-grp-h'},
+        h('div', {class: 'row'},
+          h('label', {style: 'display:inline-flex;align-items:center;gap:6px;cursor:pointer'}, grpCb,
+            h('b', null, '📁 ', x.name)),
+          isVariant(x) ? h('span', {class: 'tag warn'}, `隸屬母專案：${root.name}`) : null,
+          h('span', {class: 'muted', style: 'font-size:12.5px'}, `顯示 ${grp.items.length} 則` + (vars.length ? `｜已展開 ${vars.length} 個方案版本` : ''))),
+        h('div', {class: 'row'},
+          h('button', {class: 'small', onclick: () => go('project', x.id, 'pool')}, '打開此專案點子池')));
+      const t = h('table', {class: 't'},
+        h('tr', null, ['', '點子／問題機會（含已展開方案）', '類型', '說明', '來源', '狀態', '操作'].map(th => h('th', null, th))));
+      grp.items.forEach(({it}) => {
+        const key = x.id + '|' + (it._id || it.text);
+        const cb = h('input', {type: 'checkbox', checked: selectedKeys.has(key) ? true : null});
+        cb.addEventListener('change', () => { if (cb.checked) selectedKeys.add(key); else selectedKeys.delete(key); updateBatchUi(); });
+        const st = h('select', null, POOL_STATUS.map(v => h('option', {value: v}, v))); st.value = it.status || '新點子';
+        st.addEventListener('change', () => { it.status = st.value; touch(x.id); });
+        const spawned = variantsOfIdea(root, it);
+        const chips = spawned.length ? h('div', {class: 'vchip-row'},
+          spawned.map(v => h('a', {class: 'vchip', href: '#', onclick: e => { e.preventDefault(); openProject(v.id); }},
+            '🔹 ', compactText(v.name, 16), ' ', verBadge(v.verStatus, true)))) : null;
+        t.append(h('tr', null,
+          h('td', {class: 'auto'}, cb),
+          h('td', {style: 'min-width:200px'}, h('div', null, it.text), chips),
+          h('td', {class: 'auto'}, it.type || ''),
+          h('td', {style: 'font-size:13px;color:var(--sub)'}, it.detail || ''),
+          h('td', {style: 'font-size:12.5px'}, it.source || ''),
+          h('td', null, st),
+          h('td', {class: 'ops'},
+            h('div', {class: 'row', style: 'gap:4px;flex-wrap:nowrap'},
+              h('button', {class: 'small primary', title: `在「${root.name}」底下套用模版開方案版本`, onclick: () => spawnVariantDlg(root, {item: it})}, '🚀 開方案'),
+              h('button', {class: 'small', title: '搬移歸戶到其他專案', onclick: () => movePoolItemDlg(x, it, () => render())}, '歸戶')))));
+      });
+      box.append(h('div', {class: 'pool-grp'}, header, h('div', {class: 'tbl-wrap'}, t)));
+    });
   };
   [fP, fT, fS].forEach(x => x.addEventListener('change', draw)); fQ.addEventListener('input', draw);
   main.append(h('div', {class: 'row noprint', style: 'margin-bottom:10px'},
-    h('button', {class: 'primary', onclick: () => {
+    fQ, fP, fT, fS, count,
+    h('button', {class: 'small', onclick: () => {
       let n = 0; liveProjects().filter(x => !x.locked && projKind(x) === 'idea').forEach(x => { const k = poolCollectAll(x); if (k) { n += k; touch(x.id); } });
-      setSync(n ? `已從發想專案收集 ${n} 則` : '沒有新的點子可收集'); render(); }}, '從所有發想專案收集點子'),
-    h('button', {onclick: importOneNoteBundle}, '📥 匯入 OneNote 點子庫'),
-    fP, fT, fS, fQ, count));
-  main.append(box);
+      setSync(n ? `已從發想專案收集 ${n} 則` : '沒有新的點子可收集'); render(); }}, '從發想專案收集新點子'),
+    h('button', {class: 'small', onclick: importOneNoteBundle}, '📥 匯入 OneNote 點子庫')));
+  main.append(batchBar, box);
   draw();
 }
 
@@ -2877,23 +3387,24 @@ function newProjectDlg(kind, defaultTpl) {
     if (!name.value.trim()) { name.focus(); return false; }
     const tpl = tplBox.querySelector('input:checked').value;
     const mods = tpl === 'paperOrig' ? PAPER_ORIG_KEYS.slice() : ALL_KEYS.filter(k => TEMPLATES[tpl].keys.includes(k));
-    const p = {id: rid(), name: name.value.trim(), template: tpl, kind, modules: mods, m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true};
+    const p = {id: rid(), name: name.value.trim(), template: tpl, kind, modules: mods, m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true};
     db.projects.push(p); touch(p.id); openProject(p.id);
   }, '建立');
   setTimeout(() => name.focus(), 50);
 }
 function quickCaptureDlg() {
   const text = h('input', {placeholder: '想到什麼？'}), url = h('input', {placeholder: 'YouTube、IG、網頁連結（選填）'}), note = h('textarea', {rows: 3, placeholder: '補充筆記（選填）'});
-  const target = h('select', null, h('option', {value: ''}, '先放收件匣'), liveProjects().filter(p => !p.locked).map(p => h('option', {value: p.id}, '直接存到：' + p.name)));
-  const kind = h('select', null, h('option', {value: 'media'}, '存成靈感素材'), h('option', {value: 'insight'}, '存成思路紀錄（之後再補完整）'), h('option', {value: 'pool'}, '存成點子池的一則點子'));
+  const target = h('select', null, h('option', {value: ''}, '先放收件匣'), liveProjects().filter(p => !p.locked).map(p => h('option', {value: p.id}, (isVariant(p) ? '　└ ' : '') + '直接存到：' + p.name)));
+  const kind = h('select', null, h('option', {value: 'pool'}, '存成點子池的一則點子（會存到所屬母專案點子池）'), h('option', {value: 'media'}, '存成靈感素材'), h('option', {value: 'insight'}, '存成思路紀錄（之後再補完整）'));
   if (state.pid && cur() && !cur().deleted && !cur().locked) target.value = state.pid;
   openDlg('記錄靈感', h('div', {style: 'display:grid;gap:8px'}, text, url, note, target, kind), () => {
     if (!text.value.trim() && !url.value.trim()) { text.focus(); return false; }
     const it = {text: text.value.trim(), url: url.value.trim(), note: note.value.trim(), at: now()};
     const p = getProj(target.value);
     if (p && kind.value === 'pool') {
-      poolAdd(p, [PI(it.text || it.url, '點子', '記錄靈感', [it.note, it.url].filter(Boolean).join('\n'))]);
-      touch(p.id);
+      const dst = rootOf(p);
+      poolAdd(dst, [PI(it.text || it.url, '點子', '記錄靈感', [it.note, it.url].filter(Boolean).join('\n'))]);
+      touch(dst.id);
     } else if (p && kind.value === 'insight') {
       if (!p.modules.includes('insight')) p.modules = ALL_KEYS.filter(k => k === 'insight' || p.modules.includes(k));
       p.m.insight = p.m.insight || {}; p.m.insight.items = p.m.insight.items || [];
@@ -2973,6 +3484,14 @@ function buildAiHandoffPrompt(p, curKey, scope, roleKey, extraQ) {
   const out = [];
   out.push(`【TRIZ 產品設計專案・多 AI 接力包】`);
   out.push(`專案名稱：${p.name}`);
+  if (isVariant(p)) {
+    const root = rootOf(p);
+    const poolCnt = ((root.m.pool || {}).items || []).length;
+    out.push(`所屬母專案：${root.name}（本案為其子方案版本｜狀態：${p.verStatus || '推進中'}｜母專案點子池尚有 ${poolCnt} 則點子可作備案）`);
+  } else {
+    const vars = variantsOf(p);
+    if (vars.length) out.push(`旗下方案版本（${vars.length}）：${vars.map(v => `${v.name}[${v.verStatus || '推進中'}]`).join('、')}`);
+  }
   out.push(`目前進度：${curStage.group} ／ ${curMod ? curMod.title : ''}`);
   out.push(`協作角色：${role[0]}`);
   // 濃縮核心脈絡（無論哪種模式都保持 5 行內交代清楚）
@@ -3091,7 +3610,7 @@ function openAiHandoffDlg(p, curKey) {
 }
 
 /* ---------- 全域 AI 交接中心（系統改版交接＋雲端改版日誌＋跨專案盤點） ---------- */
-const VIEW_LABEL = {home: '首頁（Word 專案目錄）', project: '專案編輯頁', read: '專案閱讀頁', report: '列印報告', manage: '模組設定', lib: 'TRIZ 工具庫', kb: '參考資料庫', refs: '範本庫', pool: '跨專案點子池', settings: '設定與備份'};
+const VIEW_LABEL = {home: '首頁（Word 專案目錄）', project: '專案編輯頁', read: '專案閱讀頁', report: '列印報告', manage: '模組設定', lib: 'TRIZ 工具庫', kb: '參考資料庫', refs: '範本庫', pool: '點子歸戶總管', settings: '設定與備份'};
 const GLOBAL_AI_ROLES = {
   advisor: ['跨專案產品策略顧問', '請檢視我整個資料庫裡的專案進度、點子池候選與收件匣靈感：1) 幫我盤點最值得優先推進的 1–2 個主題；2) 指出哪些點子有重複或可合併；3) 給我下週最具體的行動順序。'],
   pool: ['點子池收斂與選題教練', '請針對我的點子池候選與靈感收件匣：1) 依「問題痛點強度 × 市場潛力 × 實作可行性」做分組排序；2) 挑出 3 個最適合用 TRIZ 突破的題目並說明理由。'],
@@ -3136,7 +3655,7 @@ function buildSystemDevHandoffPrompt(opts) {
   if (o.includeAnchors) {
     out.push('', '## 4. 主程式關鍵搜尋錨點（省 Token 定位用）');
     out.push('- `const STAGES =`（6 階段與核心/進階）｜`const PULLS =`（跨模組帶入）｜`const MODULES =`（44 模組）｜`const TEMPLATES =`（專案範本）');
-    out.push('- `function migrate()`（舊專案遷移，最新 `_v20`）｜`function renderHome()`（Word 表格式目錄）｜`function renderStageBar()`（6 階段進度條）');
+    out.push('- `function migrate()`（舊專案遷移，最新 `_v21`）｜`function renderHome()`（Word 樹狀目錄）｜`function renderVariantBar()`（專案多方案切換列）｜`function spawnVariantDlg()`（點子套用模版開方案）｜`function renderStageBar()`（6 階段進度條）');
     out.push('- `function openAiHandoffDlg()`（單一專案接力）｜`function openSystemAiHubDlg()`（全域系統交接）｜`renderKb()` / `renderLib()` / `renderPool()` / `renderSettings()`');
     out.push('- 資料結構：`db = { projects[], inbox[], matrix{}, thinkMethods[], qbooks{}, pins[], kb{}, devLog[], settings{} }`');
   }
@@ -3403,6 +3922,44 @@ function fieldCtl(f, obj, data, onEvt) {
   el.addEventListener('change', () => { onEvt && onEvt('change'); });
   return el;
 }
+function renderVariantBar(p) {
+  if (!p || p.locked) return null;
+  const root = rootOf(p);
+  const vars = variantsOf(root);
+  const isVar = isVariant(p);
+  const poolCnt = ((root.m.pool || {}).items || []).length;
+  const bar = h('div', {class: 'vbar noprint'});
+  bar.append(h('span', {class: 'vbar-lbl'}, '本專案方案：'));
+  const isOnRootPool = !isVar && state.mod === 'pool';
+  bar.append(h('button', {
+    class: 'vpill' + (!isVar ? ' on' : ''),
+    title: `母專案「${root.name}」：包含問題探索、專屬點子池（${poolCnt} 則）與選題`,
+    onclick: () => { if (isVar) openRootPool(p); else if (state.mod !== 'pool') openRootPool(p); }
+  }, '📁 ', h('span', {class: 'vname'}, compactText(root.name, 14)),
+    h('span', {class: 'vstat', style: !isVar ? '' : 'background:#fef9c3;color:#854d0e;border-color:#fde047'}, `點子池 ${poolCnt}`)));
+  vars.forEach(v => {
+    const on = v.id === p.id;
+    bar.append(h('button', {
+      class: 'vpill' + (on ? ' on' : ''),
+      title: `方案版本：${v.name}｜狀態：${v.verStatus || '推進中'}`,
+      onclick: () => { if (!on) openProject(v.id); }
+    }, '🔹 ', h('span', {class: 'vname'}, compactText(v.name, 16)), verBadge(v.verStatus, true)));
+  });
+  const act = h('div', {class: 'vbar-act'});
+  if (isVar) {
+    const stSel = h('select', {title: '隨時切換這個方案版本的狀態（若現實無法成型可標「現實受限」保留紀錄，並回點子池換備案）'},
+      VER_STATUS.map(s => h('option', {value: s}, '狀態：' + s)));
+    stSel.value = p.verStatus || '推進中';
+    stSel.addEventListener('change', () => { p.verStatus = stSel.value; touch(p.id); render(); });
+    act.append(stSel,
+      h('button', {class: 'small', title: '回到母專案的點子池，挑其他點子做備案', onclick: () => openRootPool(p)}, '💡 回點子池換備案'));
+  } else if (!isOnRootPool) {
+    act.append(h('button', {class: 'small', title: '前往本專案專屬點子池', onclick: () => openRootPool(p)}, `💡 點子池（${poolCnt}）`));
+  }
+  act.append(h('button', {class: 'small primary', title: '從本專案點子池任選一則點子，套用設計模版開新方案版本', onclick: () => spawnVariantDlg(root)}, '＋ 套用模版開新方案'));
+  bar.append(act);
+  return bar;
+}
 function renderProject() {
   const p = cur();
   const key = p.modules.includes(state.mod) ? state.mod : p.modules[0];
@@ -3412,7 +3969,11 @@ function renderProject() {
   const data = p.m[key] || (p.m[key] = {});
   const idx = p.modules.indexOf(key);
   const ctx = {p, computed: [], refresh: () => ctx.computed.forEach(fn => fn()), rerender: () => { const y = window.scrollY; render(); window.scrollTo(0, y); }};
-  if (!p.locked) main.append(renderStageBar(p, key));
+  if (!p.locked) {
+    const vb = renderVariantBar(p);
+    if (vb) main.append(vb);
+    main.append(renderStageBar(p, key));
+  }
   main.append(h('div', {class: 'row', style: 'justify-content:space-between'},
       h('div', {class: 'muted', style: 'font-size:13px'}, p.name, '　／　', mod.group, `　（第 ${idx + 1} / ${p.modules.length} 個）`,
         h('span', {class: CORE_KEYS.has(key) ? 'badge-core' : 'badge-adv'}, CORE_KEYS.has(key) ? '核心' : '進階選配')),
@@ -3498,6 +4059,10 @@ function renderProject() {
 /* ---------- 模組設定 ---------- */
 function renderManage() {
   const p = cur();
+  if (!p.locked) {
+    const vb = renderVariantBar(p);
+    if (vb) main.append(vb);
+  }
   main.append(h('h1', null, '模組設定'), h('p', {class: 'desc'}, '勾選這個專案要使用的模板。取消勾選不會刪除已填資料，之後重新勾選即可看到。「核心」是 6 大階段產品設計主線，「進階」可視需求加開。'));
   if (p.locked) main.append(lockBar(p));
   const nameIn = h('input', {value: p.name});
@@ -3506,7 +4071,35 @@ function renderManage() {
   const kindSel = h('select', null, Object.entries(KIND_LABEL).map(([k, v]) => h('option', {value: k}, v)));
   kindSel.value = projKind(p);
   kindSel.addEventListener('change', () => { p.kind = kindSel.value; touch(); renderSide(); });
-  main.append(h('div', {class: 'sec'}, h('div', {class: 'fields'}, h('label', {class: 'f'}, h('span', null, '專案名稱'), nameIn), h('label', {class: 'f'}, h('span', null, '專案類型'), kindSel)),
+
+  // 專案歸屬與方案版本設定（支援將舊的獨立專案歸併到母專案底下成為方案版本）
+  const ownChildren = variantsOf(p);
+  const otherRoots = rootProjects().filter(x => x.id !== p.id);
+  const parSel = h('select', null,
+    h('option', {value: ''}, '獨立母專案（顯示在首頁最上層）'),
+    otherRoots.map(x => h('option', {value: x.id}, `歸屬為「${x.name}」的方案版本`)));
+  parSel.value = isVariant(p) ? rootOf(p).id : '';
+  if (ownChildren.length) parSel.disabled = true;
+  parSel.addEventListener('change', () => {
+    if (parSel.value) {
+      p.parentId = parSel.value;
+      if (!p.verStatus) p.verStatus = '推進中';
+    } else {
+      delete p.parentId;
+    }
+    touch(p.id); render();
+  });
+  const vsSel = h('select', null, VER_STATUS.map(s => h('option', {value: s}, s)));
+  vsSel.value = p.verStatus || '推進中';
+  vsSel.addEventListener('change', () => { p.verStatus = vsSel.value; touch(p.id); render(); });
+
+  main.append(h('div', {class: 'sec'},
+    h('div', {class: 'fields'},
+      h('label', {class: 'f'}, h('span', null, '專案名稱'), nameIn),
+      h('label', {class: 'f'}, h('span', null, '專案類型'), kindSel),
+      !p.locked ? h('label', {class: 'f'}, h('span', null, '專案歸屬（可把舊專案歸併為某主題的方案版本）'), parSel,
+        ownChildren.length ? h('div', {class: 'fex'}, `此母專案底下已有 ${ownChildren.length} 個子方案版本，不能再掛到其他專案下。`) : null) : null,
+      !p.locked && isVariant(p) ? h('label', {class: 'f'}, h('span', null, '方案版本狀態'), vsSel) : null),
     !p.locked ? h('div', {class: 'row', style: 'margin-top:10px'},
       h('span', {class: 'muted', style: 'font-size:12.5px'}, '快速切換組合（已填資料都會保留）：'),
       h('button', {class: 'small', onclick: () => { p.modules = ALL_KEYS.filter(k => PRODUCT_CORE_KEYS.includes(k) || hasContent(p.m[k])); touch(); render(); }}, '只留 6 階段核心（＋已填）'),
@@ -3534,7 +4127,14 @@ function renderManage() {
     h('button', {onclick: () => { const cp = JSON.parse(JSON.stringify(p)); cp.id = rid(); cp.name = p.name + '（複本）'; cp.createdAt = cp.updatedAt = now(); delete cp.example; db.projects.push(cp); touch(cp.id); openProject(cp.id); }}, '複製此專案'),
     h('button', {onclick: () => download(p.name + '.json', JSON.stringify(p, null, 2), 'application/json')}, '匯出此專案 JSON'),
     h('button', {onclick: () => saveAsRef(p)}, '存成範本（鎖定保留目前樣子）'),
-    h('button', {class: 'danger', onclick: () => { if (confirm(`確定刪除「${p.name}」？`)) { p.deleted = true; touch(p.id); go('home', null); } }}, '刪除專案')));
+    h('button', {class: 'danger', onclick: () => {
+      const kids = variantsOf(p);
+      const msg = kids.length ? `確定刪除母專案「${p.name}」？\n（底下的 ${kids.length} 個方案版本不會被刪掉，會自動升回首頁獨立顯示。）` : `確定刪除「${p.name}」？`;
+      if (confirm(msg)) {
+        kids.forEach(v => { delete v.parentId; touch(v.id); });
+        p.deleted = true; touch(p.id); go('home', null);
+      }
+    }}, '刪除專案')));
   if (p.locked) { applyLock(); main.querySelectorAll('button').forEach(b => { if (/複製此專案|匯出此專案|存成範本/.test(b.textContent)) b.disabled = false; }); }
 }
 
@@ -3648,6 +4248,10 @@ function readStep(delta) {
 function renderRead() {
   const p = cur();
   main.className = 'reader';
+  if (!p.locked) {
+    const vb = renderVariantBar(p);
+    if (vb) { vb.style.maxWidth = '860px'; vb.style.margin = '0 auto 12px'; main.append(vb); }
+  }
   const key = p.modules.includes(state.mod) ? state.mod : (readPages(p)[0] || p.modules[0]);
   if (!key) { main.append(h('p', null, '此專案沒有啟用任何模組。')); return; }
   state.mod = key;

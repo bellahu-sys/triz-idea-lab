@@ -51,9 +51,10 @@
 - 跨模組帶入按鈕：`const PULLS =`
 - 44 個模組 Schema：`const MODULES =`
 - 專案範本組合：`const TEMPLATES =`
-- 舊專案升級遷移：`function migrate()`（目前最新旗標 `_v20`）
-- 多 AI 接力引擎：`const AI_ROLES =`、`function openAiHandoffDlg(`（單一專案設計接力）、`function openSystemAiHubDlg(`（全域系統改版＋跨專案交接中心）
-- 6 階段流程條與目錄：`function renderHome()`（Word 表格式目錄）、`function importOneNoteBundle()`（一鍵安全匯入 OneNote 專案與點子庫）、`function renderStageBar(`、`function openStageToolsDlg(`
+- 舊專案升級遷移：`function migrate()`（目前最新旗標 `_v21`，自動關聯舊 `designId` 為子方案）
+- 專案專屬點子池與多方案版本（v3.5）：`function renderVariantBar(`（頂部母專案＋多方案切換列）、`function spawnVariantDlg(`（從點子池套用模版開新方案）、`function movePoolItems(` / `function movePoolItemDlg(`（點子歸戶搬移）、`function renderPool()`（依專案分組之「點子歸戶總管」）
+- 多 AI 接力引擎：`const AI_ROLES =`、`function openAiHandoffDlg(`（單一專案設計接力，含母專案／方案狀態脈絡）、`function openSystemAiHubDlg(`（全域系統改版＋跨專案交接中心）
+- 6 階段流程條與目錄：`function renderHome()`（Word 樹狀階層目錄：母專案＋縮排子方案）、`function importOneNoteBundle()`（一鍵安全匯入 OneNote 專案與點子庫）、`function renderStageBar(`、`function openStageToolsDlg(`
 - 參考資料庫各分頁：`renderKb()`、`renderEffectsKb()`、`renderPrinciples40Kb()`、`renderKids50Kb()`、`renderOneNoteToolsKb()`
 
 ---
@@ -64,10 +65,11 @@
 db = {
   projects: [{
     id, name, template, kind: 'idea' | 'design',
+    parentId?: string, sourcePoolId?: string, verStatus?: '推進中'|'主方案'|'備案'|'現實受限（保留參考）'|'已定案', // v3.5 母專案-多方案版本關聯
     modules: ['why', 'empathy', ...], // 啟用的模組 key 陣列
     m: { [modKey]: { ...fields, [tableKey]: [{ _id, ... }] } },
     locked?: true, example?: true, refGroup?: string, deleted?: boolean,
-    createdAt, updatedAt, _v9.._v20: true
+    createdAt, updatedAt, _v9.._v21: true
   }],
   inbox: [{ text, url, note, at }],
   matrix: { '改善編號|惡化編號': '原則編號清單' },
