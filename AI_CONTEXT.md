@@ -1,0 +1,87 @@
+# AI_CONTEXT.md — 多 AI（Claude / Gemini / Meta）協作開發速查卡
+
+> **給接手的 AI**：讀完這份文件（< 1,500 tokens）即可掌握全系統架構，**不需先全文讀取 `TRIZ創意設計資料庫.html` 或任何大型 `.js` 資料檔**，請用搜尋／區段讀取以節省使用者額度。
+
+---
+
+## 1. 不可違反的鐵則（Hard Rules）
+
+1. **老師範本 100% 不可破壞**：所有鎖定範本（`locked: true`，`id` 以 `ref-` 開頭）位於 `內建範本資料.js`，不可修改其欄位鍵名或刪除範例內容；`paperOrig` 模板須保持 `PAPER_ORIG_KEYS` 原始順序。
+2. **舊專案資料完全相容**：不可更改既有模組的 `key` 或欄位 `k`（使用者資料存在 `localStorage['triz_db_v1']` 與 Supabase `triz_projects`）。
+3. **純前端零編譯、同層部署**：維持雙擊 `TRIZ創意設計資料庫.html` 離線與 GitHub Pages 皆可直接開啟；所有 `.js` 必須放在同一層目錄，不可引入需要打包工具（npm/webpack）的相依套件。
+4. **語法防呆**：JS 字串內換行一律用 `\n`（不可在單／雙引號內直接斷行）。改完務必做 JS 語法檢查。
+5. **不編造資料**：矛盾矩陣（`MATRIX_SEED`）、專利件數、科學效應或老師講義內容不可憑空捏造。
+
+---
+
+## 2. 檔案分工總覽（v3.0 已瘦身，主檔體積減半）
+
+| 檔案 | 角色 | 是否常改 | 掛載全域變數 |
+| :--- | :--- | :---: | :--- |
+| `TRIZ創意設計資料庫.html` | 主程式 UI、6 階段流程、44 模組定義、AI 接力包、Supabase 同步（~330 KB） | 改功能才動 | 內聯 `<script>` |
+| `內建範本資料.js` | 穩步復健鞋範例＋13 份老師鎖定範本（~102 KB） | 新增老師範本才動 | `window.createBuiltinRefs(ctx)` |
+| `機構圖鑑索引.js` | 1,700 機械機構索引與辭典（~236 KB） | 幾乎不動 | `window.KB_MECH` |
+| `機構圖-第1部.js`～`第3部.js` | 機構圖鑑 Base64 圖檔與英文原文（按需動態載入） | 幾乎不動 | `window.KB_IMG`, `window.KB_EN` |
+| `40發明原理資料庫.js` | 40 原理圖文＋中英對照＋6 張商業桌遊卡 | 改原理內容才動 | `window.KB_PRINCIPLES_40`, `window.KB_PRINCIPLES_40_CARDS` |
+| `科學效應庫.js` | 牛津創意 168 筆科學效應 | 改效應才動 | `window.KB_EFFECTS` |
+| `兒童創意50問資料庫.js` | 10 大類 50 題創意問句 | 改問句才動 | `window.KB_KIDS_50` |
+
+---
+
+## 3. 產品設計 6 大階段與 44 模組對照表
+
+- **① 問題與情境**（`s1`）：`why`★、`empathy`★、`chain`★
+- **② 發想與選題**（`s2`）：`nine`★、`pool`★、`select`★ ｜ 進階：`grid`, `screen25`, `cdp`, `swot`, `scan`, `cluster`, `ipc`, `tem`
+- **③ 主題定義與盤點**（`s3`）：`opp`★、`isq`★、`competitor`★ ｜ 進階：`isq2`, `standard`, `patent`, `blueprint`, `datamap`, `privacy`
+- **④ TRIZ 分析與解題**（`s4`）：`fa`★、`cca`★、`keyprob`★、`tc`★、`pc`★、`solutions`★、`ideal`★（已前移至此收斂！） ｜ 進階：`cem`
+- **⑤ 結構造型與模型**（`s5`）：`concept`★、`build`★、`spec`★、`color`★、`proto`★（v3.0 新增） ｜ 進階：`bom`
+- **⑥ 平面視覺與發表**（`s6`）：`appeal`★、`graphic`★（v3.0 新增）、`express`★、`conclusion`★ ｜ 進階：`contest`
+- **★ 思路與素材**（`common`）：`insight`★、`media`★
+
+（標註 `★` 為 `CORE_KEYS` 核心主線模組；其餘為進階選配，可在各階段一鍵增減。）
+
+---
+
+## 4. `TRIZ創意設計資料庫.html` 關鍵函式搜尋關鍵字
+
+改版時直接 `rg` 以下錨點即可精準定位，不必整檔讀入：
+- 樣式區：`/* ---- 6 階段產品設計主線導覽與多 AI 接力包 ---- */`
+- 階段與核心定義：`const STAGES =`
+- 跨模組帶入按鈕：`const PULLS =`
+- 44 個模組 Schema：`const MODULES =`
+- 專案範本組合：`const TEMPLATES =`
+- 舊專案升級遷移：`function migrate()`（目前最新旗標 `_v20`）
+- 多 AI 接力包引擎：`const AI_ROLES =`、`function buildAiHandoffPrompt(`、`function openAiHandoffDlg(`
+- 6 階段流程條：`function renderStageBar(`、`function openStageToolsDlg(`
+- 參考資料庫各分頁：`renderKb()`、`renderEffectsKb()`、`renderPrinciples40Kb()`、`renderKids50Kb()`
+
+---
+
+## 5. 資料結構 Schema（`localStorage['triz_db_v1']`）
+
+```js
+db = {
+  projects: [{
+    id, name, template, kind: 'idea' | 'design',
+    modules: ['why', 'empathy', ...], // 啟用的模組 key 陣列
+    m: { [modKey]: { ...fields, [tableKey]: [{ _id, ... }] } },
+    locked?: true, example?: true, refGroup?: string, deleted?: boolean,
+    createdAt, updatedAt, _v9.._v20: true
+  }],
+  inbox: [{ text, url, note, at }],
+  matrix: { '改善編號|惡化編號': '原則編號清單' },
+  thinkMethods: [{ name, q }],
+  qbooks: { kids50, teen30 },
+  pins: [projId],
+  kb: { fav: {}, notes: {}, items: [] },
+  settings: { sbUrl, sbKey, autoSync, disabled, kbImgUrl }
+}
+```
+
+---
+
+## 6. 每次改版交接給下一個 AI 前的必做檢查
+
+1. 跑語法檢查（抽出 HTML 內聯 `<script>` 丟 `node --check`，並對有改動的 `.js` 跑 `node --check`）。
+2. 在瀏覽器實測：首頁 6 階段地圖、建立新專案、切換 6 階段流程條、開啟「🤖 AI 接力包」、參考資料全部 6 個分頁（含 `兒童創意50問`）、範本庫鎖定狀態。
+3. 在 `TRIZ創意設計資料庫_共用改版指南.md` 的版本紀錄表補上一列，簡述改了哪幾個函式與檔案。
