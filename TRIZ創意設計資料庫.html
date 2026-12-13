@@ -341,7 +341,7 @@ dialog.wide-dlg{width:min(760px,95vw)}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v3.2';
+const APP_VERSION = 'v3.3';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -3111,39 +3111,53 @@ function buildSystemDevHandoffPrompt(opts) {
       if (lg.next) out.push(`   - 待辦／交接注意：${compactText(lg.next, 200)}`);
     });
   }
-  if (o.targetArea && o.targetArea.trim()) out.push('', '## 6. 本次要修改的功能範圍', o.targetArea.trim());
-  if (o.req && o.req.trim()) out.push('', '## 7. 本次修改／新增需求', o.req.trim());
-  out.push('', '## 請協助事項');
-  out.push('請先確認以上架構與鐵則，用最精簡的改動完成需求（盡量只針對目標函式修改、不重寫無關程式）。完成後請給我一段 3 行以內的「交接紀錄摘要（已完成＋下次待辦）」，方便我貼回資料庫交接給下一個 AI。');
+  if (o.includeGlobal) {
+    out.push('', '## 6. 跨專案全域摘要（專案目錄＋點子池＋收件匣）', ...buildGlobalDbBody());
+  }
+  if (o.targetArea && o.targetArea.trim()) out.push('', '## 7. 本次要修改的功能範圍', o.targetArea.trim());
+  if (o.req && o.req.trim()) out.push('', '## 8. 本次修改／新增需求', o.req.trim());
+  out.push('', '## 請你配合的協作與收尾規定（重要）');
+  out.push('1. 請全程使用「繁體中文」與我溝通，說明用白話、避免過多英文術語。');
+  out.push('2. 修改程式碼時請採最小幅度修改，勿重寫無關功能，也絕不可破壞老師的鎖定範本。');
+  out.push('3. 改完後請直接提供「完整可下載的新版檔案」（或若你有連上 GitHub，直接幫我推送到 bellahu-sys/triz-idea-lab），並用簡單中文告訴我怎麼更新。');
+  out.push('4. 每次改完最後，請務必幫我寫好以下三行「改版交接日誌」，讓我直接複製貼回網頁的「2. 改版交接日誌」交接給下一個 AI：');
+  out.push('   - 【修改範圍／功能】：');
+  out.push('   - 【這次完成了什麼改動】：');
+  out.push('   - 【還沒做完／下一個 AI 要注意什麼】：');
   return out.join('\n');
 }
-function buildGlobalDbSummaryPrompt(roleKey, extraQ) {
-  const role = GLOBAL_AI_ROLES[roleKey] || GLOBAL_AI_ROLES.advisor;
+function buildGlobalDbBody() {
   const userProjs = liveProjects().filter(p => !p.locked).sort((a, b) => b.updatedAt - a.updatedAt);
   const pools = poolEntries();
   const pickedPools = pools.filter(({it}) => ['選定', '候選'].includes(it.status));
   const recentPools = pools.filter(({it}) => it.status === '新點子').slice(0, 10);
   const out = [];
-  out.push(`【TRIZ 創意設計資料庫・全域跨專案摘要包（${APP_VERSION}）】`);
-  out.push(`協作角色：${role[0]}`);
   out.push(`總覽統計：發想專案 ${userProjs.filter(p => projKind(p) === 'idea').length} 個｜設計專案 ${userProjs.filter(p => projKind(p) === 'design').length} 個｜點子池 ${pools.length} 則（候選/選定 ${pickedPools.length} 則）｜收件匣 ${db.inbox.length} 則｜自訂思考法 ${(db.thinkMethods || []).length} 個｜個人參考 ${(db.kb && db.kb.items || []).length} 筆`);
-  out.push('', '## 1. 專案目錄總覽');
+  out.push('### 專案目錄總覽');
   if (!userProjs.length) out.push('（目前尚無使用者專案）');
   userProjs.slice(0, 25).forEach((p, i) => {
     const done = p.modules.filter(k => hasContent(p.m[k])).length;
     out.push(`${i + 1}. ${isPinned(p.id) ? '[釘選] ' : ''}${p.name}（${KIND_LABEL[projKind(p)]}｜${projStageInfo(p).label}｜${done}/${p.modules.length}）— ${projSummary(p)}`);
   });
   if (pickedPools.length || recentPools.length) {
-    out.push('', '## 2. 點子池重點（候選／選定優先）');
+    out.push('### 點子池重點（候選／選定優先）');
     pickedPools.slice(0, 15).forEach(({p, it}) => out.push(`- [${it.status}] ${compactText(it.text, 90)}（來源：${p.name}）`));
     if (recentPools.length) {
       out.push('- 近期新點子：' + recentPools.map(({it}) => compactText(it.text, 40)).join('；'));
     }
   }
   if (db.inbox.length) {
-    out.push('', '## 3. 靈感收件匣（待分類）');
+    out.push('### 靈感收件匣（待分類）');
     db.inbox.slice(-8).reverse().forEach(it => out.push(`- ${compactText(it.text || it.url, 80)}${it.note ? '（' + compactText(it.note, 50) + '）' : ''}`));
   }
+  return out;
+}
+function buildGlobalDbSummaryPrompt(roleKey, extraQ) {
+  const role = GLOBAL_AI_ROLES[roleKey] || GLOBAL_AI_ROLES.advisor;
+  const out = [];
+  out.push(`【TRIZ 創意設計資料庫・全域跨專案摘要包（${APP_VERSION}）】`);
+  out.push(`協作角色：${role[0]}`);
+  out.push(...buildGlobalDbBody());
   out.push('', '## 請你協助的任務', role[1]);
   if (extraQ && extraQ.trim()) out.push('', '## 我目前的想法或疑問', extraQ.trim());
   out.push('', '（請用繁體中文條列精簡回覆，少廢話。）');
@@ -3159,15 +3173,16 @@ function openSystemAiHubDlg(initialTab) {
   const reqIn = h('textarea', {rows: 3, placeholder: '描述這次想請 Claude / Gemini / Meta 修改或新增什麼功能…'});
   const cbMods = h('input', {type: 'checkbox', checked: true});
   const cbAnch = h('input', {type: 'checkbox', checked: true});
+  const cbGlobal = h('input', {type: 'checkbox', checked: true});
   const devTa = h('textarea', {class: 'ai-prompt-box', rows: 12});
   const devStat = h('span');
   const rebuildDev = () => {
-    const txt = buildSystemDevHandoffPrompt({targetArea: areaIn.value, req: reqIn.value, includeMods: cbMods.checked, includeAnchors: cbAnch.checked});
+    const txt = buildSystemDevHandoffPrompt({targetArea: areaIn.value, req: reqIn.value, includeMods: cbMods.checked, includeAnchors: cbAnch.checked, includeGlobal: cbGlobal.checked});
     devTa.value = txt;
-    devStat.textContent = `共 ${txt.length} 字｜預估約 ${Math.round(txt.length * 0.7)} Tokens（含最新 ${Math.min(6, devLogStore().length)} 筆改版日誌）`;
+    devStat.textContent = `共 ${txt.length} 字｜預估用量約 ${Math.round(txt.length * 0.7)} 字元單位（含最新 ${Math.min(6, devLogStore().length)} 筆改版日誌${cbGlobal.checked ? '＋跨專案全域摘要' : ''}）`;
   };
   [areaIn, reqIn].forEach(el => el.addEventListener('input', rebuildDev));
-  [cbMods, cbAnch].forEach(el => el.addEventListener('change', rebuildDev));
+  [cbMods, cbAnch, cbGlobal].forEach(el => el.addEventListener('change', rebuildDev));
 
   // Tab 2 controls（記錄系統改版日誌）
   const logAi = h('select', null, ['Claude', 'Gemini', 'Meta AI', 'Antigravity', 'ChatGPT', '其他 AI'].map(x => h('option', {value: x}, x)));
@@ -3183,7 +3198,7 @@ function openSystemAiHubDlg(initialTab) {
   const rebuildGlobal = () => {
     const txt = buildGlobalDbSummaryPrompt(gRole.value, gQ.value);
     gTa.value = txt;
-    gStat.textContent = `共 ${txt.length} 字｜預估約 ${Math.round(txt.length * 0.7)} Tokens`;
+    gStat.textContent = `共 ${txt.length} 字｜預估用量約 ${Math.round(txt.length * 0.7)} 字元單位`;
   };
   gRole.addEventListener('change', rebuildGlobal);
   gQ.addEventListener('input', rebuildGlobal);
@@ -3193,17 +3208,18 @@ function openSystemAiHubDlg(initialTab) {
     if (tab === 'dev') {
       rebuildDev();
       bodyBox.append(
-        h('p', {class: 'hint', style: 'margin:6px 0 10px'}, '專門用來請 Claude / Gemini / Meta ', h('b', null, '修改這個資料庫本身的功能、介面、點子池、參考資料或工具庫'), '。自動帶入最新架構、保護規則與最近改版日誌，超省額度不斷層！'),
+        h('p', {class: 'hint', style: 'margin:6px 0 10px'}, '專門用來請 Claude / Gemini / Meta ', h('b', null, '修改這個資料庫本身的功能、介面、點子池、參考資料或工具庫'), '。預設三個全包（系統架構＋改版日誌＋跨專案摘要），下載一個 .md 就能交接！'),
         h('div', {class: 'fields'},
           h('label', {class: 'f wide'}, h('span', null, '這次要修改的功能範圍（選填）'), areaIn),
           h('label', {class: 'f wide'}, h('span', null, '想修改或新增的需求說明（選填）'), reqIn)),
         h('div', {class: 'row', style: 'margin:8px 0 4px;font-size:13px'},
+          h('label', {class: 'row', style: 'gap:4px'}, cbGlobal, h('b', null, '一併包含跨專案全域摘要（三個全包）')),
           h('label', {class: 'row', style: 'gap:4px'}, cbMods, '包含 6 階段與 44 模組清單'),
-          h('label', {class: 'row', style: 'gap:4px'}, cbAnch, '包含主程式搜尋錨點與 Schema')),
+          h('label', {class: 'row', style: 'gap:4px'}, cbAnch, '包含主程式搜尋錨點與資料結構')),
         h('div', {class: 'ai-meta'}, devStat,
           h('div', {class: 'row'},
-            h('button', {class: 'small', onclick: () => download('TRIZ系統AI交接包_' + new Date().toISOString().slice(0, 10) + '.md', devTa.value, 'text/markdown')}, '💾 下載 .md'),
-            h('button', {class: 'small primary', onclick: () => { copyText(devTa.value); alert('已複製「系統改版交接包」！可直接貼給 Claude / Gemini / Meta 繼續修改資料庫功能。'); }}, '📋 一鍵複製系統交接包'))),
+            h('button', {class: 'small', onclick: () => download('TRIZ三合一AI交接包_' + new Date().toISOString().slice(0, 10) + '.md', devTa.value, 'text/markdown')}, '💾 下載 .md'),
+            h('button', {class: 'small primary', onclick: () => { copyText(devTa.value); alert('已複製「AI 交接包」！可直接貼給 Claude / Gemini / Meta。'); }}, '📋 一鍵複製系統交接包'))),
         devTa);
     } else if (tab === 'log') {
       const logs = devLogStore();
