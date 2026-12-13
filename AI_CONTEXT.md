@@ -51,8 +51,8 @@
 - 44 個模組 Schema：`const MODULES =`
 - 專案範本組合：`const TEMPLATES =`
 - 舊專案升級遷移：`function migrate()`（目前最新旗標 `_v20`）
-- 多 AI 接力包引擎：`const AI_ROLES =`、`function buildAiHandoffPrompt(`、`function openAiHandoffDlg(`
-- 6 階段流程條：`function renderStageBar(`、`function openStageToolsDlg(`
+- 多 AI 接力引擎：`const AI_ROLES =`、`function openAiHandoffDlg(`（單一專案設計接力）、`function openSystemAiHubDlg(`（全域系統改版＋跨專案交接中心）
+- 6 階段流程條與目錄：`function renderHome()`（Word 表格式目錄）、`function renderStageBar(`、`function openStageToolsDlg(`
 - 參考資料庫各分頁：`renderKb()`、`renderEffectsKb()`、`renderPrinciples40Kb()`、`renderKids50Kb()`
 
 ---
@@ -74,6 +74,7 @@ db = {
   qbooks: { kids50, teen30 },
   pins: [projId],
   kb: { fav: {}, notes: {}, items: [] },
+  devLog: [{ id, date, ai, scope, done, next }], // 系統改版交接日誌（隨 __inbox__ 同步雲端）
   settings: { sbUrl, sbKey, autoSync, disabled, kbImgUrl }
 }
 ```

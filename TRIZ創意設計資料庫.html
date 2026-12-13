@@ -321,6 +321,7 @@ dialog.wide-dlg{width:min(760px,95vw)}
   <button class="small" id="btnRefs">範本庫</button>
   <button class="small" id="btnLib">工具庫</button>
   <button class="small" id="btnKb">參考資料</button>
+  <button class="small primary" id="btnAiHub" title="系統改版與跨專案多 AI 交接中心（Claude / Gemini / Meta）">🤖 AI 交接</button>
   <button class="small" id="btnSet">設定</button>
 </header>
 <div class="layout">
@@ -340,6 +341,7 @@ dialog.wide-dlg{width:min(760px,95vw)}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
+const APP_VERSION = 'v3.2';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -2247,7 +2249,7 @@ async function sbFetch(path, opts = {}) {
   return txt ? JSON.parse(txt) : null;
 }
 function rowFor(id) {
-  if (id === '__inbox__') return {id, name: '收件匣', data: {inbox: db.inbox, matrix: db.matrix || {}, thinkMethods: db.thinkMethods || [], qbooks: db.qbooks || {}, pins: db.pins || [], kb: db.kb || {}, updatedAt: db.inboxUpdatedAt || 0}, updated_at: new Date(db.inboxUpdatedAt || now()).toISOString(), deleted: false};
+  if (id === '__inbox__') return {id, name: '收件匣', data: {inbox: db.inbox, matrix: db.matrix || {}, thinkMethods: db.thinkMethods || [], qbooks: db.qbooks || {}, pins: db.pins || [], kb: db.kb || {}, devLog: db.devLog || [], updatedAt: db.inboxUpdatedAt || 0}, updated_at: new Date(db.inboxUpdatedAt || now()).toISOString(), deleted: false};
   const p = getProj(id); if (!p) return null;
   return {id: p.id, name: p.name, data: p, updated_at: new Date(p.updatedAt).toISOString(), deleted: !!p.deleted};
 }
@@ -2277,6 +2279,7 @@ async function pullRemote(silent) {
         if ((r.data.updatedAt || 0) >= (db.inboxUpdatedAt || 0) && r.data.qbooks && Object.keys(r.data.qbooks).length) db.qbooks = r.data.qbooks;
         if ((r.data.updatedAt || 0) >= (db.inboxUpdatedAt || 0) && Array.isArray(r.data.pins)) db.pins = r.data.pins;
         if ((r.data.updatedAt || 0) >= (db.inboxUpdatedAt || 0) && r.data.kb && typeof r.data.kb === 'object') db.kb = r.data.kb;
+        if ((r.data.updatedAt || 0) >= (db.inboxUpdatedAt || 0) && Array.isArray(r.data.devLog)) db.devLog = r.data.devLog;
         return;
       }
       const local = getProj(r.id), remote = r.data;
@@ -2472,7 +2475,8 @@ function renderSide() {
   if (!p || p.deleted || !P_VIEWS.includes(state.view)) {
     // 首頁等畫面：只放導覽、釘選與最近開啟，專案清單統一在右側「專案總覽」找
     const nav = (v, label) => h('a', {class: 'item' + (state.view === v ? ' on' : ''), onclick: () => go(v)}, label);
-    side.append(h('div', {class: 'grp'}, '導覽'), nav('home', '專案總覽'), nav('pool', '點子池'), nav('refs', '範本庫'), nav('lib', 'TRIZ 工具庫'), nav('kb', '參考資料庫'), nav('settings', '設定與備份'));
+    side.append(h('div', {class: 'grp'}, '導覽'), nav('home', '專案總覽'), nav('pool', '點子池'), nav('refs', '範本庫'), nav('lib', 'TRIZ 工具庫'), nav('kb', '參考資料庫'), nav('settings', '設定與備份'),
+      h('a', {class: 'item', style: 'color:var(--accent);font-weight:600', onclick: () => openSystemAiHubDlg()}, '🤖 AI 交接中心（改版／全域）'));
     const live = id => { const x = getProj(id); return x && !x.deleted ? x : null; };
     const pins = (db.pins || []).map(live).filter(Boolean);
     if (pins.length) {
@@ -2494,7 +2498,7 @@ function renderSide() {
       h('button', {class: state.view === 'project' ? 'on' : '', onclick: () => go('project', p.id, state.mod)}, '編輯'),
       h('button', {class: state.view === 'read' ? 'on' : '', onclick: () => go('read', p.id, state.mod)}, '閱讀')),
     h('div', {class: 'row', style: 'margin-bottom:6px'},
-      h('button', {class: 'small primary', style: 'width:100%', onclick: () => openAiHandoffDlg(p, state.mod)}, '🤖 AI 接力包（Claude/Gemini/Meta）')),
+      h('button', {class: 'small primary', style: 'width:100%', title: '打包目前這個產品設計專案的進度給 Claude / Gemini / Meta；若要改系統功能請點右上角「🤖 AI 交接」', onclick: () => openAiHandoffDlg(p, state.mod)}, '🤖 專案設計接力包')),
     h('div', {class: 'row'},
       h('button', {class: 'small', onclick: () => go('report')}, '列印全部'),
       h('button', {class: 'small', onclick: () => exportXls(p)}, '匯出 Excel'),
@@ -3043,9 +3047,218 @@ function openAiHandoffDlg(p, curKey) {
   };
   const b1 = h('button', {class: 'on', onclick: () => { tab = 'export'; b1.className = 'on'; b2.className = ''; drawTab(); }}, '1. 產生省用量接力包');
   const b2 = h('button', {onclick: () => { tab = 'log'; b1.className = ''; b2.className = 'on'; drawTab(); }}, '2. 記錄 AI 協作結論');
-  wrap.append(h('div', {class: 'tabs', style: 'margin-bottom:8px'}, b1, b2), bodyBox);
+  wrap.append(
+    h('div', {class: 'row', style: 'justify-content:space-between;margin-bottom:8px'},
+      h('div', {class: 'tabs'}, b1, b2),
+      h('button', {class: 'small', onclick: () => openSystemAiHubDlg('dev')}, '⚙️ 改資料庫功能？開「系統交接包」')),
+    bodyBox);
   drawTab();
-  openDlg('🤖 多 AI 協作接力包（Claude / Gemini / Meta）', wrap, null, '關閉', true);
+  openDlg(`🤖 專案設計接力包：${p.name}`, wrap, null, '關閉', true);
+}
+
+/* ---------- 全域 AI 交接中心（系統改版交接＋雲端改版日誌＋跨專案盤點） ---------- */
+const VIEW_LABEL = {home: '首頁（Word 專案目錄）', project: '專案編輯頁', read: '專案閱讀頁', report: '列印報告', manage: '模組設定', lib: 'TRIZ 工具庫', kb: '參考資料庫', refs: '範本庫', pool: '跨專案點子池', settings: '設定與備份'};
+const GLOBAL_AI_ROLES = {
+  advisor: ['跨專案產品策略顧問', '請檢視我整個資料庫裡的專案進度、點子池候選與收件匣靈感：1) 幫我盤點最值得優先推進的 1–2 個主題；2) 指出哪些點子有重複或可合併；3) 給我下週最具體的行動順序。'],
+  pool: ['點子池收斂與選題教練', '請針對我的點子池候選與靈感收件匣：1) 依「問題痛點強度 × 市場潛力 × 實作可行性」做分組排序；2) 挑出 3 個最適合用 TRIZ 突破的題目並說明理由。'],
+  audit: ['資料庫整理與健檢師', '請檢視我的專案清單與完成度：1) 找出哪些專案卡在同一個階段太久；2) 建議哪些可以歸檔、合併或精簡模組，讓我的思考更清爽。']
+};
+function devLogStore() { db.devLog = Array.isArray(db.devLog) ? db.devLog : []; return db.devLog; }
+function buildSystemDevHandoffPrompt(opts) {
+  const o = opts || {};
+  const logs = devLogStore().slice(0, 6);
+  const viewName = VIEW_LABEL[state.view] || state.view;
+  const curP = cur();
+  const lockedCnt = liveProjects().filter(p => p.locked).length;
+  const userCnt = liveProjects().filter(p => !p.locked).length;
+  const out = [];
+  out.push(`【TRIZ 創意設計資料庫・系統改版 AI 交接包（${APP_VERSION}）】`);
+  out.push(`產生時間：${fmtTime(now())}`);
+  out.push(`目前開啟畫面：${viewName}${curP ? '（專案：' + curP.name + (state.mod && MOD[state.mod] ? '／' + MOD[state.mod].title : '') + '）' : ''}`);
+  out.push(`資料庫現況：使用者專案 ${userCnt} 個｜鎖定老師範本 ${lockedCnt} 份｜點子池 ${poolEntries().length} 則｜收件匣 ${db.inbox.length} 則｜矩陣快取 ${Object.keys(db.matrix || {}).length} 格`);
+  out.push('', '## 1. 系統架構與同層檔案（純前端 SPA，無需編譯）');
+  out.push('- `TRIZ創意設計資料庫.html`：主程式核心（CSS、6 階段主線、44 模組、Word 目錄、雙 AI 接力包、Supabase 同步、參考資料庫渲染）');
+  out.push('- `內建範本資料.js`：掛載 `window.createBuiltinRefs(ctx)`（穩步復健鞋範例＋13 份老師鎖定範本）');
+  out.push('- `機構圖鑑索引.js`＋`機構圖-第1部.js`～`第3部.js`：掛載 `window.KB_MECH`、`KB_IMG`、`KB_EN`（1,712 個機構）');
+  out.push('- `40發明原理資料庫.js`：`window.KB_PRINCIPLES_40`（40 原理圖文＋中英對照）＋`KB_PRINCIPLES_40_CARDS`（6 張卡牌）');
+  out.push('- `科學效應庫.js`：`window.KB_EFFECTS`（168 筆）；`兒童創意50問資料庫.js`：`window.KB_KIDS_50`（50 問）');
+  out.push('- `AI_CONTEXT.md`：Repo 內超精簡開發速查卡（建議改程式前優先閱讀，免讀大檔省 Token）');
+  out.push('', '## 2. 不可違反的鐵則（Hard Rules）');
+  out.push('1. 老師所有鎖定範本（`locked: true`，在 `內建範本資料.js`）與 `paperOrig` 原版順序 **100% 不可破壞**。');
+  out.push('2. 不可變更既有模組 `key` 與欄位 `k`（確保 `localStorage[triz_db_v1]` 與 Supabase `triz_projects` 舊資料相容）。');
+  out.push('3. 維持純前端雙擊離線＋GitHub Pages 同層開啟，不引入建置工具；JS 字串內換行一律用 `\\n`，改完須過 `node --check`。');
+  out.push('4. 不編造 TRIZ 矛盾矩陣或教材內容；新增全域資料請同步加入 `rowFor("__inbox__")`、`pullRemote()` 與 JSON 備份。');
+  if (o.includeMods) {
+    out.push('', '## 3. 6 大階段與 44 模組清單（★為核心主線）');
+    STAGES.forEach(s => {
+      const c = s.core.filter(k => MOD[k]).map(k => `${k}(${MOD[k].title})★`).join('、');
+      const a = s.adv.filter(k => MOD[k]).map(k => `${k}(${MOD[k].title})`).join('、');
+      out.push(`- ${s.group}：${c}${a ? ' ｜ 進階：' + a : ''}`);
+    });
+  }
+  if (o.includeAnchors) {
+    out.push('', '## 4. 主程式關鍵搜尋錨點（省 Token 定位用）');
+    out.push('- `const STAGES =`（6 階段與核心/進階）｜`const PULLS =`（跨模組帶入）｜`const MODULES =`（44 模組）｜`const TEMPLATES =`（專案範本）');
+    out.push('- `function migrate()`（舊專案遷移，最新 `_v20`）｜`function renderHome()`（Word 表格式目錄）｜`function renderStageBar()`（6 階段進度條）');
+    out.push('- `function openAiHandoffDlg()`（單一專案接力）｜`function openSystemAiHubDlg()`（全域系統交接）｜`renderKb()` / `renderLib()` / `renderPool()` / `renderSettings()`');
+    out.push('- 資料結構：`db = { projects[], inbox[], matrix{}, thinkMethods[], qbooks{}, pins[], kb{}, devLog[], settings{} }`');
+  }
+  if (logs.length) {
+    out.push('', '## 5. 最近系統改版交接紀錄（前幾輪 AI 做了什麼）');
+    logs.forEach((lg, i) => {
+      out.push(`${i + 1}. [${lg.date || ''}｜${lg.ai || 'AI'}] 範圍：${lg.scope || '系統'}`);
+      if (lg.done) out.push(`   - 已完成：${compactText(lg.done, 200)}`);
+      if (lg.next) out.push(`   - 待辦／交接注意：${compactText(lg.next, 200)}`);
+    });
+  }
+  if (o.targetArea && o.targetArea.trim()) out.push('', '## 6. 本次要修改的功能範圍', o.targetArea.trim());
+  if (o.req && o.req.trim()) out.push('', '## 7. 本次修改／新增需求', o.req.trim());
+  out.push('', '## 請協助事項');
+  out.push('請先確認以上架構與鐵則，用最精簡的改動完成需求（盡量只針對目標函式修改、不重寫無關程式）。完成後請給我一段 3 行以內的「交接紀錄摘要（已完成＋下次待辦）」，方便我貼回資料庫交接給下一個 AI。');
+  return out.join('\n');
+}
+function buildGlobalDbSummaryPrompt(roleKey, extraQ) {
+  const role = GLOBAL_AI_ROLES[roleKey] || GLOBAL_AI_ROLES.advisor;
+  const userProjs = liveProjects().filter(p => !p.locked).sort((a, b) => b.updatedAt - a.updatedAt);
+  const pools = poolEntries();
+  const pickedPools = pools.filter(({it}) => ['選定', '候選'].includes(it.status));
+  const recentPools = pools.filter(({it}) => it.status === '新點子').slice(0, 10);
+  const out = [];
+  out.push(`【TRIZ 創意設計資料庫・全域跨專案摘要包（${APP_VERSION}）】`);
+  out.push(`協作角色：${role[0]}`);
+  out.push(`總覽統計：發想專案 ${userProjs.filter(p => projKind(p) === 'idea').length} 個｜設計專案 ${userProjs.filter(p => projKind(p) === 'design').length} 個｜點子池 ${pools.length} 則（候選/選定 ${pickedPools.length} 則）｜收件匣 ${db.inbox.length} 則｜自訂思考法 ${(db.thinkMethods || []).length} 個｜個人參考 ${(db.kb && db.kb.items || []).length} 筆`);
+  out.push('', '## 1. 專案目錄總覽');
+  if (!userProjs.length) out.push('（目前尚無使用者專案）');
+  userProjs.slice(0, 25).forEach((p, i) => {
+    const done = p.modules.filter(k => hasContent(p.m[k])).length;
+    out.push(`${i + 1}. ${isPinned(p.id) ? '[釘選] ' : ''}${p.name}（${KIND_LABEL[projKind(p)]}｜${projStageInfo(p).label}｜${done}/${p.modules.length}）— ${projSummary(p)}`);
+  });
+  if (pickedPools.length || recentPools.length) {
+    out.push('', '## 2. 點子池重點（候選／選定優先）');
+    pickedPools.slice(0, 15).forEach(({p, it}) => out.push(`- [${it.status}] ${compactText(it.text, 90)}（來源：${p.name}）`));
+    if (recentPools.length) {
+      out.push('- 近期新點子：' + recentPools.map(({it}) => compactText(it.text, 40)).join('；'));
+    }
+  }
+  if (db.inbox.length) {
+    out.push('', '## 3. 靈感收件匣（待分類）');
+    db.inbox.slice(-8).reverse().forEach(it => out.push(`- ${compactText(it.text || it.url, 80)}${it.note ? '（' + compactText(it.note, 50) + '）' : ''}`));
+  }
+  out.push('', '## 請你協助的任務', role[1]);
+  if (extraQ && extraQ.trim()) out.push('', '## 我目前的想法或疑問', extraQ.trim());
+  out.push('', '（請用繁體中文條列精簡回覆，少廢話。）');
+  return out.join('\n');
+}
+function openSystemAiHubDlg(initialTab) {
+  let tab = initialTab || 'dev';
+  const wrap = h('div');
+  const bodyBox = h('div');
+
+  // Tab 1 controls（系統改版交接包）
+  const areaIn = h('input', {placeholder: '例：首頁 Word 目錄、點子池篩選、參考資料、工具庫、某個模組欄位…'});
+  const reqIn = h('textarea', {rows: 3, placeholder: '描述這次想請 Claude / Gemini / Meta 修改或新增什麼功能…'});
+  const cbMods = h('input', {type: 'checkbox', checked: true});
+  const cbAnch = h('input', {type: 'checkbox', checked: true});
+  const devTa = h('textarea', {class: 'ai-prompt-box', rows: 12});
+  const devStat = h('span');
+  const rebuildDev = () => {
+    const txt = buildSystemDevHandoffPrompt({targetArea: areaIn.value, req: reqIn.value, includeMods: cbMods.checked, includeAnchors: cbAnch.checked});
+    devTa.value = txt;
+    devStat.textContent = `共 ${txt.length} 字｜預估約 ${Math.round(txt.length * 0.7)} Tokens（含最新 ${Math.min(6, devLogStore().length)} 筆改版日誌）`;
+  };
+  [areaIn, reqIn].forEach(el => el.addEventListener('input', rebuildDev));
+  [cbMods, cbAnch].forEach(el => el.addEventListener('change', rebuildDev));
+
+  // Tab 2 controls（記錄系統改版日誌）
+  const logAi = h('select', null, ['Claude', 'Gemini', 'Meta AI', 'Antigravity', 'ChatGPT', '其他 AI'].map(x => h('option', {value: x}, x)));
+  const logScope = h('input', {placeholder: '例：首頁目錄、點子池、參考資料、TRIZ 工具庫…', value: VIEW_LABEL[state.view] || ''});
+  const logDone = h('textarea', {rows: 3, placeholder: '這次這個 AI 幫資料庫改了什麼功能？（可直接貼 AI 給的 3 行摘要）'});
+  const logNext = h('textarea', {rows: 3, placeholder: '還沒做完的地方、已知問題、或下一個 AI 接手時要注意什麼…'});
+
+  // Tab 3 controls（全域資料庫跨專案摘要）
+  const gRole = h('select', null, Object.entries(GLOBAL_AI_ROLES).map(([k, [nm]]) => h('option', {value: k}, nm)));
+  const gQ = h('input', {placeholder: '例：幫我從點子池挑 2 個最適合參加比賽的題目 / 幫我整理這些專案優先順序'});
+  const gTa = h('textarea', {class: 'ai-prompt-box', rows: 12});
+  const gStat = h('span');
+  const rebuildGlobal = () => {
+    const txt = buildGlobalDbSummaryPrompt(gRole.value, gQ.value);
+    gTa.value = txt;
+    gStat.textContent = `共 ${txt.length} 字｜預估約 ${Math.round(txt.length * 0.7)} Tokens`;
+  };
+  gRole.addEventListener('change', rebuildGlobal);
+  gQ.addEventListener('input', rebuildGlobal);
+
+  const drawTab = () => {
+    bodyBox.innerHTML = '';
+    if (tab === 'dev') {
+      rebuildDev();
+      bodyBox.append(
+        h('p', {class: 'hint', style: 'margin:6px 0 10px'}, '專門用來請 Claude / Gemini / Meta ', h('b', null, '修改這個資料庫本身的功能、介面、點子池、參考資料或工具庫'), '。自動帶入最新架構、保護規則與最近改版日誌，超省額度不斷層！'),
+        h('div', {class: 'fields'},
+          h('label', {class: 'f wide'}, h('span', null, '這次要修改的功能範圍（選填）'), areaIn),
+          h('label', {class: 'f wide'}, h('span', null, '想修改或新增的需求說明（選填）'), reqIn)),
+        h('div', {class: 'row', style: 'margin:8px 0 4px;font-size:13px'},
+          h('label', {class: 'row', style: 'gap:4px'}, cbMods, '包含 6 階段與 44 模組清單'),
+          h('label', {class: 'row', style: 'gap:4px'}, cbAnch, '包含主程式搜尋錨點與 Schema')),
+        h('div', {class: 'ai-meta'}, devStat,
+          h('div', {class: 'row'},
+            h('button', {class: 'small', onclick: () => download('TRIZ系統AI交接包_' + new Date().toISOString().slice(0, 10) + '.md', devTa.value, 'text/markdown')}, '💾 下載 .md'),
+            h('button', {class: 'small primary', onclick: () => { copyText(devTa.value); alert('已複製「系統改版交接包」！可直接貼給 Claude / Gemini / Meta 繼續修改資料庫功能。'); }}, '📋 一鍵複製系統交接包'))),
+        devTa);
+    } else if (tab === 'log') {
+      const logs = devLogStore();
+      const histBox = h('div', {style: 'margin-top:12px;max-height:220px;overflow:auto'});
+      if (!logs.length) histBox.append(h('p', {class: 'muted', style: 'font-size:13px'}, '目前還沒有系統改版紀錄。每次請 AI 改完資料庫功能後順手記一筆，下次交接包就會自動帶上！'));
+      logs.forEach((lg, idx) => {
+        histBox.append(h('div', {class: 'card', style: 'padding:9px 11px;margin-bottom:8px'},
+          h('div', {class: 'card-h', style: 'margin-bottom:4px'},
+            h('span', null, h('span', {class: 'tag'}, lg.ai || 'AI'), ' ', h('b', null, lg.scope || '系統改版'), h('span', {class: 'muted', style: 'font-size:12px;margin-left:8px'}, lg.date || '')),
+            h('button', {class: 'small danger', onclick: () => { if (confirm('刪除這筆改版紀錄？')) { logs.splice(idx, 1); touchInbox(); drawTab(); } }}, '刪除')),
+          lg.done ? h('div', {style: 'font-size:13px;white-space:pre-wrap'}, '✔ 已完成：' + lg.done) : null,
+          lg.next ? h('div', {style: 'font-size:13px;color:var(--warn);white-space:pre-wrap;margin-top:2px'}, '➡ 下次交接：' + lg.next) : null));
+      });
+      bodyBox.append(
+        h('p', {class: 'hint', style: 'margin:6px 0 10px'}, '記錄每次請不同 AI 修改「資料庫本身」的進度（會隨 Supabase 雲端同步與 JSON 備份），系統改版交接包會自動帶入最新 6 筆！'),
+        h('div', {class: 'fields'},
+          h('label', {class: 'f'}, h('span', null, '剛才合作的 AI'), logAi),
+          h('label', {class: 'f'}, h('span', null, '修改範圍／功能'), logScope),
+          h('label', {class: 'f wide'}, h('span', null, '這次完成了什麼改動？'), logDone),
+          h('label', {class: 'f wide'}, h('span', null, '還沒做完／下一個 AI 要接著做什麼？'), logNext)),
+        h('div', {class: 'row', style: 'margin-top:8px'},
+          h('button', {class: 'primary', onclick: () => {
+            if (!logDone.value.trim() && !logNext.value.trim()) { logDone.focus(); return; }
+            devLogStore().unshift({id: rid(), date: new Date().toLocaleString('zh-TW', {hour12: false}), ai: logAi.value, scope: logScope.value.trim() || '系統功能', done: logDone.value.trim(), next: logNext.value.trim()});
+            touchInbox(); logDone.value = ''; logNext.value = ''; setSync('已儲存系統改版日誌'); drawTab();
+          }}, '💾 儲存改版日誌（同步雲端）')),
+        h('h3', {style: 'margin:14px 0 6px;font-size:14px'}, `已記錄的改版交接日誌（共 ${logs.length} 筆）`),
+        histBox);
+    } else {
+      rebuildGlobal();
+      bodyBox.append(
+        h('p', {class: 'hint', style: 'margin:6px 0 10px'}, '把整個資料庫的「專案目錄＋點子池候選＋靈感收件匣」濃縮成一份摘要，適合請 AI 幫您跨專案盤點、挑題目或整理思緒。'),
+        h('div', {class: 'fields'},
+          h('label', {class: 'f'}, h('span', null, '指定 AI 協作角色'), gRole),
+          h('label', {class: 'f wide'}, h('span', null, '特別想問 AI 的事（選填）'), gQ)),
+        h('div', {class: 'ai-meta'}, gStat,
+          h('button', {class: 'small primary', onclick: () => { copyText(gTa.value); alert('已複製「全域資料庫摘要」！可直接貼給 Claude / Gemini / Meta。'); }}, '📋 一鍵複製全域摘要')),
+        gTa);
+    }
+  };
+  const tabsBar = h('div', {class: 'tabs'});
+  const tDefs = [['dev', '1. 系統改版交接包'], ['log', '2. 改版交接日誌'], ['global', '3. 跨專案全域摘要']];
+  const tBtns = {};
+  tDefs.forEach(([k, lb]) => {
+    tBtns[k] = h('button', {class: tab === k ? 'on' : '', onclick: () => { tab = k; Object.entries(tBtns).forEach(([x, b]) => b.className = x === k ? 'on' : ''); drawTab(); }}, lb);
+    tabsBar.append(tBtns[k]);
+  });
+  const curP = cur();
+  wrap.append(
+    h('div', {class: 'row', style: 'justify-content:space-between;margin-bottom:8px'},
+      tabsBar,
+      curP && !curP.deleted && P_VIEWS.includes(state.view) ? h('button', {class: 'small', onclick: () => openAiHandoffDlg(curP, state.mod)}, '📐 切回目前專案設計接力包') : null),
+    bodyBox);
+  drawTab();
+  openDlg(`🤖 全域 AI 交接中心（系統改版・跨專案協作｜${APP_VERSION}）`, wrap, null, '關閉', true);
 }
 
 /* ---------- 6 階段產品設計流程條與本階段進階工具快速切換 ---------- */
@@ -3105,7 +3318,7 @@ function renderStageBar(p, curKey) {
         h('div', {class: 'sg-out'}, '本階段產出：' + curStage.output)),
       h('div', {class: 'row'},
         hasAdv && !p.locked ? h('button', {class: 'small', onclick: () => openStageToolsDlg(p, curStage)}, '＋ 本階段進階工具') : null,
-        h('button', {class: 'small primary keep', onclick: () => openAiHandoffDlg(p, curKey)}, '🤖 AI 接力包'))));
+        h('button', {class: 'small primary keep', onclick: () => openAiHandoffDlg(p, curKey)}, '🤖 專案設計接力包'))));
   }
   return wrap;
 }
@@ -4265,12 +4478,13 @@ create policy "triz_all" on triz_projects
       list.forEach(p => { if (!p.id || !p.m) return; const ex = getProj(p.id); const t = now(); if (ex) Object.assign(ex, p, {deleted: false, updatedAt: t}); else db.projects.push(Object.assign(p, {deleted: false, updatedAt: t})); dirty.add(p.id); n++; });
       if (obj.inbox) { db.inbox = obj.inbox; touchInbox(); }
       if (obj.kb && typeof obj.kb === 'object') { db.kb = obj.kb; touchInbox(); }
+      if (Array.isArray(obj.devLog)) { db.devLog = obj.devLog; touchInbox(); }
       touch('__none__'); alert(`已匯入 ${n} 個專案`); render();
     } catch (e) { alert('匯入失敗：' + e.message); }
   });
   main.append(h('div', {class: 'sec'}, h('h3', null, '備份與還原'),
     h('div', {class: 'row'},
-      h('button', {onclick: () => download('TRIZ創意設計資料庫備份_' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({projects: db.projects, inbox: db.inbox, kb: db.kb || {}}, null, 2), 'application/json')}, '下載全部備份（JSON）'),
+      h('button', {onclick: () => download('TRIZ創意設計資料庫備份_' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({projects: db.projects, inbox: db.inbox, kb: db.kb || {}, devLog: db.devLog || []}, null, 2), 'application/json')}, '下載全部備份（JSON）'),
       h('button', {onclick: () => file.click()}, '匯入 JSON'), file),
     h('p', {class: 'hint', style: 'margin-top:10px'}, '單一專案的 Excel 匯出在專案左側選單「匯出 Excel」。')));
   const trash = db.projects.filter(p => p.deleted);
@@ -4285,6 +4499,7 @@ document.getElementById('btnLib').onclick = () => go('lib');
 document.getElementById('btnRefs').onclick = () => go('refs');
 document.getElementById('btnKb').onclick = () => go('kb');
 document.getElementById('btnPool').onclick = () => go('pool');
+document.getElementById('btnAiHub').onclick = () => openSystemAiHubDlg();
 document.getElementById('btnSet').onclick = () => go('settings');
 document.getElementById('menuBtn').onclick = () => side.classList.toggle('open');
 document.getElementById('fab').onclick = quickCaptureDlg;
