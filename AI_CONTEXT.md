@@ -25,6 +25,7 @@
 | `40發明原理資料庫.js` | 40 原理圖文＋中英對照＋6 張商業桌遊卡 | 改原理內容才動 | `window.KB_PRINCIPLES_40`, `window.KB_PRINCIPLES_40_CARDS` |
 | `科學效應庫.js` | 牛津創意 168 筆科學效應 | 改效應才動 | `window.KB_EFFECTS` |
 | `兒童創意50問資料庫.js` | 10 大類 50 題創意問句 | 改問句才動 | `window.KB_KIDS_50` |
+| `OneNote整合資料.js` | OneNote 設計／配色／版型／CIS／AI 工具包（19 筆）＋一鍵匯入 2 主力專案／34 則點子 | 新增 OneNote 索引才動 | `window.KB_ONENOTE_TOOLS`, `window.ONENOTE_IMPORT_BUNDLE` |
 
 ---
 
@@ -52,8 +53,8 @@
 - 專案範本組合：`const TEMPLATES =`
 - 舊專案升級遷移：`function migrate()`（目前最新旗標 `_v20`）
 - 多 AI 接力引擎：`const AI_ROLES =`、`function openAiHandoffDlg(`（單一專案設計接力）、`function openSystemAiHubDlg(`（全域系統改版＋跨專案交接中心）
-- 6 階段流程條與目錄：`function renderHome()`（Word 表格式目錄）、`function renderStageBar(`、`function openStageToolsDlg(`
-- 參考資料庫各分頁：`renderKb()`、`renderEffectsKb()`、`renderPrinciples40Kb()`、`renderKids50Kb()`
+- 6 階段流程條與目錄：`function renderHome()`（Word 表格式目錄）、`function importOneNoteBundle()`（一鍵安全匯入 OneNote 專案與點子庫）、`function renderStageBar(`、`function openStageToolsDlg(`
+- 參考資料庫各分頁：`renderKb()`、`renderEffectsKb()`、`renderPrinciples40Kb()`、`renderKids50Kb()`、`renderOneNoteToolsKb()`
 
 ---
 

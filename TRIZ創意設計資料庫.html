@@ -337,11 +337,12 @@ dialog.wide-dlg{width:min(760px,95vw)}
 <script src="兒童創意50問資料庫.js"></script>
 <script src="機構圖鑑索引.js"></script>
 <script src="內建範本資料.js"></script>
+<script src="OneNote整合資料.js"></script>
 <script>
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v3.3';
+const APP_VERSION = 'v3.4';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -2631,7 +2632,9 @@ function renderHome() {
         h('button', {class: 'primary', onclick: () => newProjectDlg('design', 'product6')}, '★ 新增產品設計全流程（6 階段）'),
         h('button', {onclick: () => newProjectDlg('idea', 'ideaCore')}, '新增發想專案（①～②）'),
         h('button', {onclick: () => newProjectDlg('design', 'trizDesign')}, '新增設計專案（③～⑥）')),
-      h('button', {class: 'small', onclick: () => exportProjectsWordToc(lastSections)}, '📄 匯出 Word 目錄 (.doc)')));
+      h('div', {class: 'row'},
+        h('button', {class: 'small', title: '把您 OneNote 裡的彩妝取色筆、PM2.5森呼吸口罩、銀髮長照點子庫、居家創意點子庫一鍵匯入（已存在會自動跳過，不覆蓋舊資料）', onclick: importOneNoteBundle}, '📥 匯入 OneNote 題目與點子'),
+        h('button', {class: 'small', onclick: () => exportProjectsWordToc(lastSections)}, '📄 匯出 Word 目錄 (.doc)'))));
   const body = h('div'); main.append(body);
   const progress = p => p.modules.length ? p.modules.filter(k => hasContent(p.m[k])).length / p.modules.length : 0;
   const sorters = {updated: (a, b) => b.updatedAt - a.updatedAt, created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0),
@@ -2741,6 +2744,36 @@ function renderHome() {
 }
 
 /* ---------- 點子池（跨專案） ---------- */
+function importOneNoteBundle() {
+  const b = window.ONENOTE_IMPORT_BUNDLE;
+  if (!b || !Array.isArray(b.projects) || !b.projects.length) {
+    alert('找不到 OneNote整合資料.js，請確認該檔案已放在與主網頁同一層資料夾。');
+    return;
+  }
+  const msg = '即將從您的 OneNote 目錄安全匯入：\n'
+    + '・2 個主力設計專案：彩妝取色筆（45頁整併）、PM2.5 森呼吸口罩（31頁整併）\n'
+    + '・2 個分類點子庫：銀髮長照與照護輔具（14 則）、居家生活與創意產品（20 則，含快速筆記靈感）\n\n'
+    + '【安全保證】已存在相同專案會自動略過，絕對不會覆蓋或刪除您任何既有資料。確定要匯入嗎？';
+  if (!confirm(msg)) return;
+  let added = 0, skipped = 0;
+  b.projects.forEach(src => {
+    const exists = db.projects.some(x => !x.deleted && (x.id === src.id || x.name === src.name));
+    if (exists) { skipped++; return; }
+    const cp = JSON.parse(JSON.stringify(src));
+    cp.createdAt = cp.updatedAt = now();
+    Object.assign(cp, {_v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true});
+    db.projects.push(cp);
+    touch(cp.id);
+    added++;
+  });
+  if (added) {
+    setSync(`已匯入 ${added} 個 OneNote 專案／點子庫`);
+    alert(`匯入完成！新增 ${added} 個項目${skipped ? `（略過 ${skipped} 個已存在）` : ''}。\n您現在可在首頁「Word 目錄表」查看主力專案，或到「點子池」篩選 34 則產品點子！`);
+  } else {
+    alert('這 4 個 OneNote 專案與點子庫都已經匯入過了，沒有重複新增。');
+  }
+  render();
+}
 function renderPool() {
   main.append(h('h1', null, '點子池'), h('p', {class: 'desc'}, '所有專案的點子與問題機會集中在這裡，可以跨題材比較、篩選、改狀態。要把某個專案的發想內容收進來，打開該專案的「點子池」按「從本專案所有發想工具收集點子」，或按下面的按鈕一次收集全部。'));
   const fP = h('select', {style: 'width:auto'}), fT = h('select', {style: 'width:auto'}), fS = h('select', {style: 'width:auto'}), fQ = h('input', {placeholder: '搜尋文字', style: 'width:200px'});
@@ -2775,6 +2808,7 @@ function renderPool() {
     h('button', {class: 'primary', onclick: () => {
       let n = 0; liveProjects().filter(x => !x.locked && projKind(x) === 'idea').forEach(x => { const k = poolCollectAll(x); if (k) { n += k; touch(x.id); } });
       setSync(n ? `已從發想專案收集 ${n} 則` : '沒有新的點子可收集'); render(); }}, '從所有發想專案收集點子'),
+    h('button', {onclick: importOneNoteBundle}, '📥 匯入 OneNote 點子庫'),
     fP, fT, fS, fQ, count));
   main.append(box);
   draw();
@@ -3084,6 +3118,7 @@ function buildSystemDevHandoffPrompt(opts) {
   out.push('- `機構圖鑑索引.js`＋`機構圖-第1部.js`～`第3部.js`：掛載 `window.KB_MECH`、`KB_IMG`、`KB_EN`（1,712 個機構）');
   out.push('- `40發明原理資料庫.js`：`window.KB_PRINCIPLES_40`（40 原理圖文＋中英對照）＋`KB_PRINCIPLES_40_CARDS`（6 張卡牌）');
   out.push('- `科學效應庫.js`：`window.KB_EFFECTS`（168 筆）；`兒童創意50問資料庫.js`：`window.KB_KIDS_50`（50 問）');
+  out.push('- `OneNote整合資料.js`：`window.KB_ONENOTE_TOOLS`（19 類設計／配色／版型／CIS／AI／TRIZ 工具索引）＋`window.ONENOTE_IMPORT_BUNDLE`（2 主力專案＋2 分類點子庫共 34 則）');
   out.push('- `AI_CONTEXT.md`：Repo 內超精簡開發速查卡（建議改程式前優先閱讀，免讀大檔省 Token）');
   out.push('', '## 2. 不可違反的鐵則（Hard Rules）');
   out.push('1. 老師所有鎖定範本（`locked: true`，在 `內建範本資料.js`）與 `paperOrig` 原版順序 **100% 不可破壞**。');
@@ -3339,6 +3374,12 @@ function renderStageBar(p, curKey) {
         h('div', null, h('b', null, curStage.group + ' 目標：'), curStage.goal),
         h('div', {class: 'sg-out'}, '本階段產出：' + curStage.output)),
       h('div', {class: 'row'},
+        h('button', {class: 'small keep', title: '開啟您在 OneNote 整理的配色、平面構成、包裝、AI 簡報與 TRIZ 工具索引', onclick: () => {
+          const catMap = {color: 'color', proto: 'ai', build: 'ai', graphic: 'brand', express: 'ai', appeal: 'layout'};
+          const targetCat = catMap[curKey] || (curStage.id === 's5' ? 'color' : curStage.id === 's6' ? 'layout' : 'triz');
+          ui.kb = Object.assign(ui.kb || {}, {tab: 'onenote', onCat: targetCat});
+          saveUi(); go('kb');
+        }}, '🎨 查 OneNote 工具包'),
         hasAdv && !p.locked ? h('button', {class: 'small', onclick: () => openStageToolsDlg(p, curStage)}, '＋ 本階段進階工具') : null,
         h('button', {class: 'small primary keep', onclick: () => openAiHandoffDlg(p, curKey)}, '🤖 專案設計接力包'))));
   }
@@ -3722,11 +3763,13 @@ function renderKb() {
   main.append(h('h1', null, '參考資料庫'), h('p', {class: 'desc'}, '做設計時查詢用的參考資料。內建《1700 個機械機構動畫》第 1–3 部共 ' + I.length + ' 個機構，已翻成中文，每一個機構都附原書的圖和影片；也可以加入自己找到的書、影片、網站。收藏、筆記與自己加的資料都會隨雲端同步。'));
   const tab = (v, l) => h('button', {class: st.tab === v ? 'on' : '', onclick: () => set({tab: v})}, l);
   const effCount = (window.KB_EFFECTS && window.KB_EFFECTS.items) ? window.KB_EFFECTS.items.length : 138;
+  const onCount = (window.KB_ONENOTE_TOOLS && window.KB_ONENOTE_TOOLS.items) ? window.KB_ONENOTE_TOOLS.items.length : 0;
   main.append(h('div', {class: 'toolbar'}, h('div', {class: 'tabs'},
-    tab('mech', `機構圖鑑（${I.length}）`), tab('effects', `科學效應庫（${effCount}）`), tab('p40', '40 發明原理（40）'), tab('kids50', '兒童創意50問（50）'), tab('words', '機構小辭典'), tab('mine', `我的參考資料（${kb.items.length}）`))));
+    tab('mech', `機構圖鑑（${I.length}）`), tab('effects', `科學效應庫（${effCount}）`), tab('p40', '40 發明原理（40）'), tab('kids50', '兒童創意50問（50）'), tab('onenote', `🎨 OneNote 設計／AI 工具（${onCount}）`), tab('words', '機構小辭典'), tab('mine', `我的參考資料（${kb.items.length}）`))));
   if (st.tab === 'effects') return kbEffects();
   if (st.tab === 'p40') return kbPrinciples40();
   if (st.tab === 'kids50') return kbKids50();
+  if (st.tab === 'onenote') return kbOneNoteTools();
   if (st.tab === 'words') return kbWords();
   if (st.tab === 'mine') return kbMine();
 
@@ -4234,6 +4277,83 @@ function renderKids50Kb(container) {
           h('button', {class: 'small primary', onclick: () => {
             const title = `兒童創意50問 Q${noPad} ${it.title}`;
             const detail = `【問句】${it.question}\n${it.trizRef ? '【對應原理】' + it.trizRef + '\n' : ''}${it.example ? '【範例】' + it.example : ''}`;
+            if (typeof kbSendDlg === 'function' && liveProjects().filter(p => !p.locked).length) kbSendDlg(title, '', detail);
+            else { copyText(title + '\n' + detail); alert(`已複製「${title}」到剪貼簿！`); }
+          }}, '+ 用到專案')));
+      listEl.append(card);
+    });
+  };
+  searchIn.addEventListener('input', () => { keyword = searchIn.value; drawItems(); });
+  drawCats();
+  drawItems();
+}
+
+function kbOneNoteTools() {
+  const box = h('div', {class: 'sec'});
+  main.append(box);
+  renderOneNoteToolsKb(box);
+}
+function renderOneNoteToolsKb(container) {
+  const data = window.KB_ONENOTE_TOOLS;
+  if (!data || !Array.isArray(data.items) || !data.items.length) {
+    container.append(h('div', {style: 'padding:20px;color:#b91c1c;background:#fef2f2;border-radius:8px'},
+      '找不到 ', h('b', null, 'OneNote整合資料.js'), '，請確認該檔案已放在與主網頁同一層資料夾並重新整理。'));
+    return;
+  }
+  let activeCat = (ui.kb && ui.kb.onCat) || 'all';
+  if (activeCat !== 'all' && !data.cats.some(c => c.id === activeCat)) activeCat = 'all';
+  let keyword = '';
+  const catBar = h('div', {style: 'display:flex;flex-wrap:wrap;gap:6px'});
+  const searchIn = h('input', {type: 'search', placeholder: '搜尋配色、字體、CIS、包裝、簡報咒語、CDIO…', style: 'min-width:260px;max-width:360px'});
+  const descEl = h('div', {style: 'font-size:13px;color:#475569;margin:10px 0 12px;padding:10px 12px;background:#f4faf9;border-left:3px solid #0f766e;border-radius:4px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between'});
+  const descTxt = h('span');
+  descEl.append(descTxt, h('button', {class: 'small primary', onclick: importOneNoteBundle}, '📥 一鍵匯入 OneNote 專案與點子庫'));
+  const listEl = h('div', {style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px'});
+  container.append(h('div', {style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between'}, catBar, searchIn), descEl, listEl);
+
+  const drawCats = () => {
+    catBar.innerHTML = '';
+    const mkBtn = (id, label) => h('button', {
+      class: 'small' + (activeCat === id ? ' primary' : ''),
+      style: 'border-radius:16px',
+      onclick: () => { activeCat = id; ui.kb = Object.assign(ui.kb || {}, {onCat: id}); saveUi(); drawCats(); drawItems(); }
+    }, label);
+    catBar.append(mkBtn('all', `全部 (${data.items.length})`));
+    data.cats.forEach(c => {
+      const cnt = data.items.filter(it => it.cat === c.id).length;
+      catBar.append(mkBtn(c.id, `${c.name} (${cnt})`));
+    });
+  };
+  const drawItems = () => {
+    listEl.innerHTML = '';
+    const curCat = data.cats.find(c => c.id === activeCat);
+    const kw = keyword.trim().toLowerCase();
+    const filtered = data.items.filter(it => {
+      if (activeCat !== 'all' && it.cat !== activeCat) return false;
+      if (!kw) return true;
+      return `${it.title} ${it.source} ${it.tags} ${it.summary}`.toLowerCase().includes(kw);
+    });
+    descTxt.textContent = curCat
+      ? `【${curCat.name}】${curCat.desc}（顯示 ${filtered.length} 筆）`
+      : `整合您在 OneNote 的《設計工具包》《配色寶典》《AI工具包》《TRIZ表格模板》，依產品設計 6 階段分類索引（共 ${filtered.length} / ${data.items.length} 項）。點「+ 用到專案」可直接帶入設計筆記！`;
+    if (!filtered.length) {
+      listEl.append(h('div', {class: 'muted', style: 'grid-column:1/-1;text-align:center;padding:28px'}, `找不到符合「${keyword}」的 OneNote 工具項目。`));
+      return;
+    }
+    filtered.forEach(it => {
+      const cObj = data.cats.find(c => c.id === it.cat);
+      const card = h('div', {class: 'card', style: 'background:#fff;display:flex;flex-direction:column;justify-content:space-between;margin:0'},
+        h('div', null,
+          h('div', {class: 'card-h'},
+            h('b', {style: 'font-size:15px;color:#0f172a'}, it.title),
+            cObj ? h('span', {class: 'tag'}, cObj.stage) : null),
+          h('div', {style: 'font-size:12px;color:#0f766e;margin:0 0 6px;background:#f0fdfa;padding:3px 7px;border-radius:4px'}, '📂 OneNote 位置：' + it.source),
+          h('div', {style: 'font-size:13.5px;color:#334155;line-height:1.55'}, it.summary),
+          it.tags ? h('div', {style: 'margin-top:8px'}, it.tags.split(',').map(t => h('span', {class: 'tag', style: 'background:#f1f5f9;color:#475569'}, '#' + t.trim()))) : null),
+        h('div', {style: 'display:flex;justify-content:flex-end;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)'},
+          h('button', {class: 'small primary', onclick: () => {
+            const title = `OneNote 工具：${it.title}`;
+            const detail = `【OneNote 位置】${it.source}\n【內容重點】${it.summary}\n【標籤】${it.tags || ''}`;
             if (typeof kbSendDlg === 'function' && liveProjects().filter(p => !p.locked).length) kbSendDlg(title, '', detail);
             else { copyText(title + '\n' + detail); alert(`已複製「${title}」到剪貼簿！`); }
           }}, '+ 用到專案')));
