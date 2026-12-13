@@ -371,11 +371,12 @@ dialog.wide-dlg{width:min(760px,95vw)}
 <script src="機構圖鑑索引.js"></script>
 <script src="內建範本資料.js"></script>
 <script src="OneNote整合資料.js"></script>
+<script src="BH思維整合資料.js"></script>
 <script>
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v3.5';
+const APP_VERSION = 'v3.6';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -523,7 +524,7 @@ const THINK_METHODS = [
   ['問題源頭地圖', '問題從哪裡開始、經過哪些階段才造成傷害？每一段有哪些現有方法？哪一段還沒有人處理？', '還沒決定要改善哪個產品；或想跳出現有產品找新方向時', '滅蚊燈只處理「成蚊」；往前有清積水、捕幼蟲，往後有防蚊液、紗窗、止癢'],
   ['重新定義題目', '問完以上問題後，原本的題目還對嗎？要怎麼改寫才是真正的問題？', '分析告一段落時', '「量完自動上傳」改為「及早發現並追蹤有風險的長輩，且不增加志工負擔」'],
   ['同功能不同原理', '同一個功能，還有哪些完全不同的原理或技術做得到？市面上、研究中各有誰在做？它們卡在哪裡？', '做競品分析時；覺得市面商品都長得差不多時', '量血壓：臂帶之外還有光學手環、指尖按壓、鏡頭看臉、量測椅。它們是競品，它們的限制是問題，也是下一代設計的墊腳石']
-];
+].concat(Array.isArray(window.BH_THINK_METHODS) ? window.BH_THINK_METHODS : []);
 function thinkMethods() { return THINK_METHODS.map(x => x[0]).concat((db.thinkMethods || []).map(x => x.name).filter(Boolean)); }
 
 /* ================= 問題源頭地圖 ================= */
@@ -836,6 +837,9 @@ const POOL_SOURCES = {
       [mv.existing && '現有：' + mv.existing, mv.gap && '不足：' + mv.gap, mv.principle && 'TRIZ 原則：' + mv.principle].filter(Boolean).join('；'))),
     ...(d.concept ? [PI(d.concept, '點子', '問題源頭地圖／選定方向', d.reason || '')] : [])]},
   empathy: {label: '同理心地圖', fn: d => [...splitLines(d.pains).map(x => PI(x, '問題機會', '同理心地圖／痛點')), ...splitLines(d.gains).map(x => PI(x, '問題機會', '同理心地圖／期望'))]},
+  senses: {label: '六感分析', fn: d => [
+    ...(d.dirs || []).flatMap(r => splitLines(r.ideas).map(x => PI(x, '點子', '六感分析／' + (r.sense || '研發方向'), [r.now && '現有：' + r.now, r.future && '未來：' + r.future].filter(Boolean).join('；')))),
+    ...(d.score || []).flatMap(r => [...splitLines(r.pain).map(x => PI(x, '問題機會', '六感分析／' + (r.sense || '') + '所避')), ...splitLines(r.gain).map(x => PI(x, '問題機會', '六感分析／' + (r.sense || '') + '所欲'))])]},
   grid: {label: '九宮格產品分析', fn: d => splitLines((d.cells || {})[7]).map(x => PI(x, '問題機會', '九宮格產品分析／' + gridLabel(d, 7)))},
   nine: {label: '九宮格系統分析', fn: d => [...splitLines(d.solveList).map(x => PI(x, '點子', '九宮格系統分析／解決問題')), ...splitLines(d.probList).map(x => PI(x, '問題機會', '九宮格系統分析／問題清單')),
     ...(d.name ? [PI(d.name, '點子', '九宮格系統分析／品名＋slogan', d.scene || '')] : [])]},
@@ -1192,11 +1196,11 @@ const STAGES = [
   {id: 's1', no: 1, group: '① 問題與情境', short: '問題情境', phase: 'idea',
    goal: '先問對問題：釐清真正要解決的痛點、使用者情境與問題發生鏈，避免一開始就做錯方向。',
    output: '一句話核心問題、使用者痛點與產品介入機會點',
-   core: ['why', 'empathy', 'chain'], adv: []},
+   core: ['why', 'empathy', 'chain'], adv: ['xy']},
   {id: 's2', no: 2, group: '② 發想與選題', short: '發想選題', phase: 'idea',
    goal: '用九宮格與掃描工具發散點子，統一收進點子池評分，果斷選出一個最值得做的題目。',
    output: '點子池清單、評分定案的設計主題',
-   core: ['nine', 'pool', 'select'], adv: ['grid', 'screen25', 'cdp', 'swot', 'scan', 'cluster', 'ipc', 'tem']},
+   core: ['nine', 'pool', 'select'], adv: ['grid', 'screen25', 'cdp', 'senses', 'swot', 'scan', 'cluster', 'ipc', 'tem']},
   {id: 's3', no: 3, group: '③ 主題定義與盤點', short: '定義盤點', phase: 'design',
    goal: '把選好的題目寫成明確的設計規格與條件（ISQ），並盤點競品、法規與專利地雷。',
    output: '立項目標與限制條件、市售競品差異與避開清單',
@@ -1204,7 +1208,7 @@ const STAGES = [
   {id: 's4', no: 4, group: '④ TRIZ 分析與解題', short: 'TRIZ 解題', phase: 'design',
    goal: '照 TRIZ 教材系統推進：功能分析 → 因果鏈 → 關鍵問題 → 矛盾解題 → 觸發解 → 理想性評估收斂。',
    output: '通過理想性篩選的最佳核心解法（定案才往造型與模型走）',
-   core: ['fa', 'cca', 'keyprob', 'tc', 'pc', 'solutions', 'ideal'], adv: ['cem']},
+   core: ['fa', 'cca', 'keyprob', 'tc', 'pc', 'solutions', 'ideal'], adv: ['cem', 'sufield']},
   {id: 's5', no: 5, group: '⑤ 結構造型與模型', short: '結構模型', phase: 'design',
    goal: '把最佳解法具象化成實體產品：設計依據、機構構造、尺寸規格、色彩材質，並用草模／3D／實體原型反覆實測。',
    output: '構造原理與規格、色彩計畫、定案實體／3D 模型與實測紀錄',
@@ -1216,7 +1220,7 @@ const STAGES = [
   {id: 'common', no: 0, group: '★ 思路與素材', short: '思路素材', phase: 'common',
    goal: '跨階段隨時記錄靈感、外部連結與 Claude／Gemini／Meta 的 AI 協作決策紀錄。',
    output: '可回溯的思考脈絡、靈感牆與 AI 協作日誌',
-   core: ['insight', 'media'], adv: []}
+   core: ['insight', 'media'], adv: ['refnote']}
 ];
 const GROUPS = STAGES.map(s => s.group);
 const GROUP_PHASE = Object.fromEntries(STAGES.map(s => [s.group, s.phase]));
@@ -1585,6 +1589,14 @@ const MODULES = [
        {k: 'add', label: '要加進來的其他方案', type: 'textarea'},
        {k: 'next', label: '接下來要套用哪些模組、各自要回答什麼', type: 'textarea', rows: 4, wide: true}]}]},
 
+  {key: 'xy', group: '① 問題與情境', title: '限制條件分析（X×Y）',
+   desc: '把題目放到八個面向（心理、生物、文化、人口、社會、經濟、科技、能力）裡，各自看過去的發展、現在的趨勢、目前的狀態與可用的原則方法，找出限制與機會（吊扇範例第 3 階段「情境解構」）。',
+   sections: [
+     {type: 'fields', fields: [{k: 'topic', label: '分析的產品或題目'}, {k: 'insight', label: '洞察：過去／現在 → 未來的情境與互動', type: 'textarea', rows: 3, wide: true}]},
+     {type: 'table', k: 'rows', label: '八面向 × 四個角度', cols: [
+       {k: 'domain', label: '面向（Y）', type: 'select', options: ['心理學 Psychology', '生物學 Biology', '文化 Culture', '人口統計學 Demography', '社會學 Sociology', '經濟 Economic', '科技 Technology', '能力 Ability']},
+       {k: 'dev', label: '發展 Developments', type: 'textarea'}, {k: 'trend', label: '趨勢 Trends', type: 'textarea'},
+       {k: 'state', label: '狀態 States', type: 'textarea'}, {k: 'principle', label: '原則・方法 Principles', type: 'textarea'}]}]},
   {key: 'chain', group: '① 問題與情境', title: '問題源頭地圖',
    desc: '順著問題發生的過程，從源頭一路到後果，找出每一段可以介入的方法。可以從現有產品出發（例如滅蚊燈只處理「成蚊」），也可以直接從問題出發。地圖上的空白處就是新產品的機會；選定的方向可以送到其他模組，或直接開成新的設計專案。',
    sections: [
@@ -1896,6 +1908,17 @@ const MODULES = [
      {k: 'feels', label: '感受 Feels', type: 'textarea', rows: 4},
      {k: 'pains', label: '痛點 Pains', type: 'textarea', rows: 3},
      {k: 'gains', label: '期望 Gains', type: 'textarea', rows: 3}]}]},
+  {key: 'senses', group: '② 發想與選題', title: '六感分析',
+   desc: '用眼、耳、鼻、舌、身、意六感檢查產品：先替目前的產品打分（0–10，可畫雷達圖），再逐感想「還能做什麼」，把可能的研發方向送進點子池（吊扇範例第 2 階段「互動解構」）。',
+   sections: [
+     {type: 'fields', fields: [{k: 'product', label: '分析的產品'}]},
+     {type: 'table', k: 'score', label: '一、目前產品的六感評分', cols: [
+       {k: 'sense', label: '六感', type: 'select', options: ['眼（視覺 See）', '耳（聽覺 Hear）', '鼻（嗅覺 Smell）', '舌（味覺 Taste）', '身（觸覺 Do）', '意（感受 Feel）']},
+       {k: 'now', label: '現況描述（生理／心理）', type: 'textarea'}, {k: 'score', label: '得分（0–10）', type: 'number'},
+       {k: 'pain', label: '所避 Pain', type: 'textarea'}, {k: 'gain', label: '所欲 Gain', type: 'textarea'}]},
+     {type: 'table', k: 'dirs', label: '二、六感可能研發方向', pull: ['pool_senses'], cols: [
+       {k: 'sense', label: '六感', type: 'select', options: ['眼（視覺）', '耳（聽覺）', '鼻（嗅覺）', '舌（味覺）', '身（觸覺）', '意（心理）']},
+       {k: 'ideas', label: '可能性（一行一個）', type: 'textarea'}, {k: 'past', label: '過去的產品', type: 'textarea'}, {k: 'now', label: '現在的產品', type: 'textarea'}, {k: 'future', label: '未來的產品', type: 'textarea'}]}]},
   {key: 'grid', group: '② 發想與選題', title: '九宮格產品分析',
    desc: '中心寫產品或主題，周圍八格從不同面向展開。格子標題可以自行修改。「問題點」那一格的每一行，可在點子池按「從本專案所有發想工具收集點子」帶進去。',
    sections: [{type: 'custom', label: '九宮格',
@@ -2242,6 +2265,17 @@ const MODULES = [
      {k: 'defect', label: '關鍵缺點'}, {k: 'question', label: '關鍵問題', type: 'textarea'},
      {k: 'solution', label: '可能解決方案', type: 'textarea'}, {k: 'has', label: '有無矛盾', type: 'select', options: ['有矛盾', '無矛盾']},
      {k: 'contra', label: '矛盾描述', type: 'textarea'}]}]},
+  {key: 'sufield', group: '④ TRIZ 分析與解題', title: '質場分析與 76 標準解',
+   desc: '把問題畫成「物質 S1、物質 S2、場 F」的模型，判斷是不完整、不足、有害還是過多的作用，再依判斷流程找出可用的標準解，套回自己的問題（參考資料庫「BH 思維工具」有 76 標準解五大類說明）。',
+   sections: [{type: 'cards', k: 'items', label: '質場模型', titleKey: 'problem', fields: [
+     {k: 'problem', label: '1. 描述要解決的主要問題', wide: true},
+     {k: 's1', label: 'S1（被作用的物質）'}, {k: 's2', label: 'S2（工具）'}, {k: 'f', label: 'F（場／作用力）'},
+     {k: 'effect', label: '作用的類型', type: 'select', options: ['不完整（缺 S 或 F）', '不足的有用作用', '有害作用', '有用且有害', '過多的作用', '需要量測或檢測']},
+     {k: 'model', label: '2. 列出所有互動的質場、建立模型', type: 'textarea', wide: true},
+     {k: 'flow', label: '3. 判斷流程（A → B → C…）', type: 'textarea', rows: 4, wide: true},
+     {k: 'standards', label: '4. 可用的標準解（編號＋可行／不可行）', type: 'textarea', rows: 5, wide: true},
+     {k: 'solution', label: '5. 新的質場模型與解答', type: 'textarea', rows: 3, wide: true},
+     {k: 'apply', label: '6. 套用到你的問題', type: 'textarea', wide: true}]}]},
   {key: 'cem', group: '④ TRIZ 分析與解題', title: 'CEM 因果矩陣',
    desc: '上方列需要解決的問題並給客戶重要性；下方列所有原因（過程輸入），以 0/3/6/9 評關聯程度，用加總找出優先處理的原因。',
    sections: [
@@ -2483,20 +2517,25 @@ const MODULES = [
               h('div', null, h('span', {class: 'tag'}, platformOf(r.url)), r.title || r.url)));
           });
         });
-      }, read: 'render', rows: () => []}]}
+      }, read: 'render', rows: () => []}]},
+  {key: 'refnote', group: '★ 思路與素材', title: '講義原文照錄',
+   desc: '放講義、作業、表格的原文，不適合拆進其他模組的內容（例如空白表單、清單、對照表）都放這裡，保留原貌對照思考。',
+   sections: [{type: 'cards', k: 'items', label: '原文', titleKey: 'title', fields: [
+     {k: 'title', label: '標題', wide: true}, {k: 'source', label: '出處（檔名、頁碼）', wide: true},
+     {k: 'content', label: '原文內容', type: 'textarea', rows: 10, wide: true}, {k: 'note', label: '我的註記', type: 'textarea', wide: true}]}]}
 ];
 const GRID_LABELS = ['功能', '外觀造型', '材質', '使用者', '使用情境', '價格', '通路／銷售', '問題點'];
 function gridLabel(data, i) { return (data.labels && data.labels[i] != null) ? data.labels[i] : GRID_LABELS[i]; }
 const MOD = Object.fromEntries(MODULES.map(m => [m.key, m]));
 /* 依 6 大階段的產品設計標準執行順序排列（理想性評估緊接在概念觸發解之後、進入模型之前） */
 const STAGE_ORDERED_KEYS = [
-  'why', 'empathy', 'chain',
-  'nine', 'pool', 'select', 'grid', 'screen25', 'cdp', 'swot', 'scan', 'cluster', 'ipc', 'tem',
+  'why', 'empathy', 'chain', 'xy',
+  'nine', 'pool', 'select', 'grid', 'screen25', 'cdp', 'senses', 'swot', 'scan', 'cluster', 'ipc', 'tem',
   'opp', 'isq', 'competitor', 'isq2', 'standard', 'patent', 'blueprint', 'datamap', 'privacy',
-  'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal',
+  'fa', 'cca', 'keyprob', 'cem', 'sufield', 'tc', 'pc', 'solutions', 'ideal',
   'concept', 'build', 'spec', 'color', 'proto', 'bom',
   'appeal', 'graphic', 'express', 'contest', 'conclusion',
-  'insight', 'media'
+  'insight', 'media', 'refnote'
 ];
 const ALL_KEYS = STAGE_ORDERED_KEYS.filter(k => MOD[k]).concat(MODULES.map(m => m.key).filter(k => !STAGE_ORDERED_KEYS.includes(k)));
 const PAPER_ORIG_KEYS = ['opp', 'empathy', 'grid', 'isq', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'media'];
@@ -2514,7 +2553,7 @@ const TEMPLATES = {
   isqT: {kind: 'design', name: 'ISQ 創新情境問卷（作業／練習用）', keys: ['isq2', 'nine', 'insight', 'media']},
   market: {kind: 'design', name: '市場與專利調查', keys: ['opp', 'swot', 'scan', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'insight', 'media']},
   kidsContest: {kind: 'design', name: '兒童創意競賽（精簡：問題 → 發明原則 → 作品 → 比賽）', keys: ['opp', 'why', 'chain', 'pc', 'solutions', 'ideal', 'spec', 'color', 'appeal', 'express', 'contest', 'insight', 'media']},
-  full: {kind: 'design', name: '全部模組大全套（44 個模組一次展開）', keys: ALL_KEYS},
+  full: {kind: 'design', name: '全部模組大全套（48 個模組一次展開）', keys: ALL_KEYS},
   paperOrig: {kind: 'design', name: '論文原版架構（第一版，100% 保留原順序對照）', keys: PAPER_ORIG_KEYS},
   /* 發想專案：題材層級的探索，產生並篩選點子 */
   ideaCore: {kind: 'idea', name: '★ 發想專案・核心主線（①問題探索 → ②九宮格 → 點子池 → 選題）', keys: ['why', 'empathy', 'chain', 'nine', 'pool', 'select', 'insight', 'media']},
@@ -2536,10 +2575,11 @@ const BUILTIN_REFS = (typeof window.createBuiltinRefs === 'function')
   ? window.createBuiltinRefs({R, rid, now, ALL_KEYS, PAPER_ORIG_KEYS, applyContest})
   : {buildExample: () => ({id: rid(), name: '範例專案', template: 'product6', kind: 'design', modules: ALL_KEYS.slice(), m: {}, createdAt: now(), updatedAt: now()}), REF_BUILDERS: [], OLD_EX_IDS: [], EX_T0: 0};
 const { buildExample, REF_BUILDERS, OLD_EX_IDS, EX_T0 } = BUILTIN_REFS;
+const BH_REF_BUILDERS = (typeof window.createBhRefs === 'function') ? window.createBhRefs({R, rid, now}) : [];
 function seedRefs() {
   // 上一版自動加入、未被修改過的九宮格範例，改由鎖定的參考原版取代
   OLD_EX_IDS.forEach(id => { const o = getProj(id); if (o && !o.deleted && o.updatedAt === EX_T0) { o.deleted = true; dirty.add(id); } });
-  REF_BUILDERS.forEach(fn => {
+  REF_BUILDERS.concat(BH_REF_BUILDERS).forEach(fn => {
     const p = fn(); if (getProj(p.id)) return;
     db.projects.push(p); dirty.add(p.id);
   });
@@ -3008,6 +3048,7 @@ function renderHome() {
       h('div', {class: 'row'},
         h('button', {class: 'small', title: '整理過去散落於不同專案或 OneNote 點子庫的點子，批次歸戶回原本的專案', onclick: () => go('pool')}, '📦 點子歸戶總管'),
         h('button', {class: 'small', title: '把您 OneNote 裡的彩妝取色筆、PM2.5森呼吸口罩、銀髮長照點子庫、居家創意點子庫一鍵匯入（已存在會自動跳過，不覆蓋舊資料）', onclick: importOneNoteBundle}, '📥 匯入 OneNote 題目與點子'),
+        h('button', {class: 'small', title: '把 BH思維待整合（208 頁）整理出的 45 則點子與問題機會一鍵安全匯入（已存在會自動跳過，不覆蓋舊資料）', onclick: importBhBundle}, '📥 匯入 BH 思維點子庫'),
         h('button', {class: 'small', onclick: () => exportProjectsWordToc(lastSections)}, '📄 匯出 Word 目錄 (.doc)'))));
   const body = h('div'); main.append(body);
   const progress = p => p.modules.length ? p.modules.filter(k => hasContent(p.m[k])).length / p.modules.length : 0;
@@ -3191,6 +3232,30 @@ function importOneNoteBundle() {
   }
   render();
 }
+function importBhBundle() {
+  const b = window.BH_IMPORT_BUNDLE;
+  if (!b || !Array.isArray(b.projects) || !b.projects.length) {
+    alert('找不到 BH思維整合資料.js，請確認該檔案已放在與主網頁同一層資料夾。');
+    return;
+  }
+  const cnt = b.projects.reduce((a, x) => a + (((x.m || {}).pool || {}).items || []).length, 0);
+  if (!confirm(`即將安全匯入「BH思維待整合」整理出的點子庫（共 ${cnt} 則點子與問題機會）。\n【安全保證】已存在相同專案會自動略過，不會覆蓋或刪除既有資料。確定要匯入嗎？`)) return;
+  let added = 0;
+  b.projects.forEach(src => {
+    if (db.projects.some(x => !x.deleted && (x.id === src.id || x.name === src.name))) return;
+    const cp = JSON.parse(JSON.stringify(src));
+    cp.createdAt = cp.updatedAt = now();
+    Object.assign(cp, {_v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true});
+    db.projects.push(cp); touch(cp.id); added++;
+  });
+  if (added) {
+    setSync('已匯入 BH 思維點子庫');
+    alert(`匯入完成！新增 ${cnt} 則點子至「【BH思維】課堂與發想點子」。\n您可在「點子歸戶總管」篩選並批次歸戶到各主題母專案，或直接按「🚀 開方案」展開設計！`);
+  } else {
+    alert('BH 思維點子庫已經匯入過了，沒有重複新增。');
+  }
+  render();
+}
 function renderPool() {
   main.append(
     h('h1', null, '點子歸戶總管（依專案分組）'),
@@ -3319,7 +3384,8 @@ function renderPool() {
     h('button', {class: 'small', onclick: () => {
       let n = 0; liveProjects().filter(x => !x.locked && projKind(x) === 'idea').forEach(x => { const k = poolCollectAll(x); if (k) { n += k; touch(x.id); } });
       setSync(n ? `已從發想專案收集 ${n} 則` : '沒有新的點子可收集'); render(); }}, '從發想專案收集新點子'),
-    h('button', {class: 'small', onclick: importOneNoteBundle}, '📥 匯入 OneNote 點子庫')));
+    h('button', {class: 'small', onclick: importOneNoteBundle}, '📥 匯入 OneNote 點子庫'),
+    h('button', {class: 'small', onclick: importBhBundle}, '📥 匯入 BH 思維點子庫')));
   main.append(batchBar, box);
   draw();
 }
@@ -3632,12 +3698,13 @@ function buildSystemDevHandoffPrompt(opts) {
   out.push(`目前開啟畫面：${viewName}${curP ? '（專案：' + curP.name + (state.mod && MOD[state.mod] ? '／' + MOD[state.mod].title : '') + '）' : ''}`);
   out.push(`資料庫現況：使用者專案 ${userCnt} 個｜鎖定老師範本 ${lockedCnt} 份｜點子池 ${poolEntries().length} 則｜收件匣 ${db.inbox.length} 則｜矩陣快取 ${Object.keys(db.matrix || {}).length} 格`);
   out.push('', '## 1. 系統架構與同層檔案（純前端 SPA，無需編譯）');
-  out.push('- `TRIZ創意設計資料庫.html`：主程式核心（CSS、6 階段主線、44 模組、Word 目錄、雙 AI 接力包、Supabase 同步、參考資料庫渲染）');
+  out.push('- `TRIZ創意設計資料庫.html`：主程式核心（CSS、6 階段主線、48 模組、Word 樹狀目錄、專案多方案、雙 AI 接力包、Supabase 同步、參考資料庫渲染）');
   out.push('- `內建範本資料.js`：掛載 `window.createBuiltinRefs(ctx)`（穩步復健鞋範例＋13 份老師鎖定範本）');
   out.push('- `機構圖鑑索引.js`＋`機構圖-第1部.js`～`第3部.js`：掛載 `window.KB_MECH`、`KB_IMG`、`KB_EN`（1,712 個機構）');
   out.push('- `40發明原理資料庫.js`：`window.KB_PRINCIPLES_40`（40 原理圖文＋中英對照）＋`KB_PRINCIPLES_40_CARDS`（6 張卡牌）');
   out.push('- `科學效應庫.js`：`window.KB_EFFECTS`（168 筆）；`兒童創意50問資料庫.js`：`window.KB_KIDS_50`（50 問）');
   out.push('- `OneNote整合資料.js`：`window.KB_ONENOTE_TOOLS`（19 類設計／配色／版型／CIS／AI／TRIZ 工具索引）＋`window.ONENOTE_IMPORT_BUNDLE`（2 主力專案＋2 分類點子庫共 34 則）');
+  out.push('- `BH思維整合資料.js`：`window.BH_IMPORT_BUNDLE`（45 則 BH 思維點子庫）＋`window.createBhRefs(ctx)`（13 份 BH 思維鎖定範本，含七十七發明原則）＋`window.KB_BH_TOOLS`（參考資料庫「BH 思維工具」17 張卡）＋`window.BH_THINK_METHODS`（6 個思考方法）');
   out.push('- `AI_CONTEXT.md`：Repo 內超精簡開發速查卡（建議改程式前優先閱讀，免讀大檔省 Token）');
   out.push('', '## 2. 不可違反的鐵則（Hard Rules）');
   out.push('1. 老師所有鎖定範本（`locked: true`，在 `內建範本資料.js`）與 `paperOrig` 原版順序 **100% 不可破壞**。');
@@ -3645,7 +3712,7 @@ function buildSystemDevHandoffPrompt(opts) {
   out.push('3. 維持純前端雙擊離線＋GitHub Pages 同層開啟，不引入建置工具；JS 字串內換行一律用 `\\n`，改完須過 `node --check`。');
   out.push('4. 不編造 TRIZ 矛盾矩陣或教材內容；新增全域資料請同步加入 `rowFor("__inbox__")`、`pullRemote()` 與 JSON 備份。');
   if (o.includeMods) {
-    out.push('', '## 3. 6 大階段與 44 模組清單（★為核心主線）');
+    out.push('', '## 3. 6 大階段與 48 模組清單（★為核心主線）');
     STAGES.forEach(s => {
       const c = s.core.filter(k => MOD[k]).map(k => `${k}(${MOD[k].title})★`).join('、');
       const a = s.adv.filter(k => MOD[k]).map(k => `${k}(${MOD[k].title})`).join('、');
@@ -3654,9 +3721,9 @@ function buildSystemDevHandoffPrompt(opts) {
   }
   if (o.includeAnchors) {
     out.push('', '## 4. 主程式關鍵搜尋錨點（省 Token 定位用）');
-    out.push('- `const STAGES =`（6 階段與核心/進階）｜`const PULLS =`（跨模組帶入）｜`const MODULES =`（44 模組）｜`const TEMPLATES =`（專案範本）');
+    out.push('- `const STAGES =`（6 階段與核心/進階）｜`const PULLS =`（跨模組帶入）｜`const MODULES =`（48 模組）｜`const TEMPLATES =`（專案範本）');
     out.push('- `function migrate()`（舊專案遷移，最新 `_v21`）｜`function renderHome()`（Word 樹狀目錄）｜`function renderVariantBar()`（專案多方案切換列）｜`function spawnVariantDlg()`（點子套用模版開方案）｜`function renderStageBar()`（6 階段進度條）');
-    out.push('- `function openAiHandoffDlg()`（單一專案接力）｜`function openSystemAiHubDlg()`（全域系統交接）｜`renderKb()` / `renderLib()` / `renderPool()` / `renderSettings()`');
+    out.push('- `function openAiHandoffDlg()`（單一專案接力）｜`function openSystemAiHubDlg()`（全域系統交接）｜`renderKb()` / `kbBhTools()` / `importBhBundle()` / `renderLib()` / `renderPool()` / `renderSettings()`');
     out.push('- 資料結構：`db = { projects[], inbox[], matrix{}, thinkMethods[], qbooks{}, pins[], kb{}, devLog[], settings{} }`');
   }
   if (logs.length) {
@@ -3774,7 +3841,7 @@ function openSystemAiHubDlg(initialTab) {
           h('label', {class: 'f wide'}, h('span', null, '想修改或新增的需求說明（選填）'), reqIn)),
         h('div', {class: 'row', style: 'margin:8px 0 4px;font-size:13px'},
           h('label', {class: 'row', style: 'gap:4px'}, cbGlobal, h('b', null, '一併包含跨專案全域摘要（三個全包）')),
-          h('label', {class: 'row', style: 'gap:4px'}, cbMods, '包含 6 階段與 44 模組清單'),
+          h('label', {class: 'row', style: 'gap:4px'}, cbMods, '包含 6 階段與 48 模組清單'),
           h('label', {class: 'row', style: 'gap:4px'}, cbAnch, '包含主程式搜尋錨點與資料結構')),
         h('div', {class: 'ai-meta'}, devStat,
           h('div', {class: 'row'},
@@ -4104,7 +4171,7 @@ function renderManage() {
       h('span', {class: 'muted', style: 'font-size:12.5px'}, '快速切換組合（已填資料都會保留）：'),
       h('button', {class: 'small', onclick: () => { p.modules = ALL_KEYS.filter(k => PRODUCT_CORE_KEYS.includes(k) || hasContent(p.m[k])); touch(); render(); }}, '只留 6 階段核心（＋已填）'),
       h('button', {class: 'small', onclick: () => { p.modules = ALL_KEYS.filter(k => DESIGN_CORE_KEYS.includes(k) || hasContent(p.m[k])); touch(); render(); }}, '只留 ③～⑥ 設計核心（＋已填）'),
-      h('button', {class: 'small', onclick: () => { p.modules = ALL_KEYS.slice(); touch(); render(); }}, '全部展開（44 個）')) : null));
+      h('button', {class: 'small', onclick: () => { p.modules = ALL_KEYS.slice(); touch(); render(); }}, '全部展開（48 個）')) : null));
   const box = h('div', {class: 'sec'});
   STAGES.forEach(s => {
     box.append(h('h3', {style: 'margin-top:10px'}, s.group, h('span', {class: 'muted', style: 'font-weight:400;font-size:12px;margin-left:8px'}, s.goal)));
@@ -4369,11 +4436,12 @@ function renderKb() {
   const effCount = (window.KB_EFFECTS && window.KB_EFFECTS.items) ? window.KB_EFFECTS.items.length : 138;
   const onCount = (window.KB_ONENOTE_TOOLS && window.KB_ONENOTE_TOOLS.items) ? window.KB_ONENOTE_TOOLS.items.length : 0;
   main.append(h('div', {class: 'toolbar'}, h('div', {class: 'tabs'},
-    tab('mech', `機構圖鑑（${I.length}）`), tab('effects', `科學效應庫（${effCount}）`), tab('p40', '40 發明原理（40）'), tab('kids50', '兒童創意50問（50）'), tab('onenote', `🎨 OneNote 設計／AI 工具（${onCount}）`), tab('words', '機構小辭典'), tab('mine', `我的參考資料（${kb.items.length}）`))));
+    tab('mech', `機構圖鑑（${I.length}）`), tab('effects', `科學效應庫（${effCount}）`), tab('p40', '40 發明原理（40）'), tab('kids50', '兒童創意50問（50）'), tab('onenote', `🎨 OneNote 設計／AI 工具（${onCount}）`), tab('bh', `BH 思維工具（${(window.KB_BH_TOOLS && window.KB_BH_TOOLS.items || []).length}）`), tab('words', '機構小辭典'), tab('mine', `我的參考資料（${kb.items.length}）`))));
   if (st.tab === 'effects') return kbEffects();
   if (st.tab === 'p40') return kbPrinciples40();
   if (st.tab === 'kids50') return kbKids50();
   if (st.tab === 'onenote') return kbOneNoteTools();
+  if (st.tab === 'bh') return kbBhTools();
   if (st.tab === 'words') return kbWords();
   if (st.tab === 'mine') return kbMine();
 
@@ -4890,6 +4958,29 @@ function renderKids50Kb(container) {
   searchIn.addEventListener('input', () => { keyword = searchIn.value; drawItems(); });
   drawCats();
   drawItems();
+}
+
+function kbBhTools() {
+  const data = window.KB_BH_TOOLS;
+  const box = h('div', {class: 'sec'}); main.append(box);
+  if (!data || !Array.isArray(data.items)) { box.append(h('p', {class: 'muted'}, '找不到 BH思維整合資料.js，請確認該檔案已放在與主網頁同一層資料夾並重新整理。')); return; }
+  let cat = (ui.kb && ui.kb.bhCat) || 'all', kw = '';
+  const bar = h('div', {class: 'row'}), q = h('input', {type: 'search', placeholder: '搜尋公式、形容詞、原則…', style: 'max-width:320px'}), list = h('div');
+  box.append(h('p', {class: 'desc'}, '整理自 OneNote「BH思維待整合」（PDF 208 頁）的公式、方法與詞庫，頁碼標在每張卡上。對應的作業範例在「範本庫 → BH 思維（課堂作業與講義）」。'),
+    h('div', {class: 'row', style: 'justify-content:space-between'}, bar, h('div', {class: 'row'}, q, h('button', {class: 'small', onclick: importBhBundle}, '📥 匯入 BH 思維點子庫'))), list);
+  const drawBar = () => { bar.innerHTML = ''; [['all', '全部']].concat(data.cats.map(c => [c.id, c.name])).forEach(([id, name]) => bar.append(h('button', {class: 'small' + (cat === id ? ' primary' : ''), onclick: () => { cat = id; ui.kb = Object.assign(ui.kb || {}, {bhCat: id}); saveUi(); drawBar(); draw(); }}, name))); };
+  const draw = () => {
+    list.innerHTML = '';
+    const k = kw.trim();
+    const items = data.items.filter(it => (cat === 'all' || it.cat === cat) && (!k || (it.title + it.body).includes(k)));
+    if (!items.length) { list.append(h('p', {class: 'muted'}, '沒有符合的項目。')); return; }
+    items.forEach(it => list.append(h('details', {class: 'card', style: 'margin:8px 0'},
+      h('summary', null, h('b', null, it.title), h('span', {class: 'muted', style: 'font-size:13px'}, '　' + (data.cats.find(c => c.id === it.cat) || {}).name + '・' + it.source)),
+      h('div', {style: 'white-space:pre-wrap;line-height:1.7;margin-top:8px'}, it.body),
+      h('div', {class: 'row', style: 'margin-top:8px'}, h('button', {class: 'small', onclick: () => { try { navigator.clipboard.writeText(it.title + '\n' + it.body); setSync('已複製'); } catch (e) {} }}, '複製內容')))));
+  };
+  q.addEventListener('input', () => { kw = q.value; draw(); });
+  drawBar(); draw();
 }
 
 function kbOneNoteTools() {

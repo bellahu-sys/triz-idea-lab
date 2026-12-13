@@ -18,7 +18,7 @@
 
 | 檔案 | 角色 | 是否常改 | 掛載全域變數 |
 | :--- | :--- | :---: | :--- |
-| `TRIZ創意設計資料庫.html` | 主程式 UI、6 階段流程、44 模組定義、AI 接力包、Supabase 同步（~330 KB） | 改功能才動 | 內聯 `<script>` |
+| `TRIZ創意設計資料庫.html` | 主程式 UI、6 階段流程、48 模組定義、專案多方案版本、AI 接力包、Supabase 同步（~420 KB） | 改功能才動 | 內聯 `<script>` |
 | `內建範本資料.js` | 穩步復健鞋範例＋13 份老師鎖定範本（~102 KB） | 新增老師範本才動 | `window.createBuiltinRefs(ctx)` |
 | `機構圖鑑索引.js` | 1,700 機械機構索引與辭典（~236 KB） | 幾乎不動 | `window.KB_MECH` |
 | `機構圖-第1部.js`～`第3部.js` | 機構圖鑑 Base64 圖檔與英文原文（按需動態載入） | 幾乎不動 | `window.KB_IMG`, `window.KB_EN` |
@@ -26,18 +26,19 @@
 | `科學效應庫.js` | 牛津創意 168 筆科學效應 | 改效應才動 | `window.KB_EFFECTS` |
 | `兒童創意50問資料庫.js` | 10 大類 50 題創意問句 | 改問句才動 | `window.KB_KIDS_50` |
 | `OneNote整合資料.js` | OneNote 設計／配色／版型／CIS／AI 工具包（19 筆）＋一鍵匯入 2 主力專案／34 則點子 | 新增 OneNote 索引才動 | `window.KB_ONENOTE_TOOLS`, `window.ONENOTE_IMPORT_BUNDLE` |
+| `BH思維整合資料.js` | BH 思維待整合 PDF（208 頁）整理：點子庫匯入（45 則）、13 份鎖定範本（`ref-bh-*`，含七十七發明原則）、參考資料庫「BH 思維工具」17 張卡、思考方法 6 個 | 新增 BH 範本才動 | `window.BH_IMPORT_BUNDLE`, `window.createBhRefs(ctx)`, `window.KB_BH_TOOLS`, `window.BH_THINK_METHODS` |
 
 ---
 
-## 3. 產品設計 6 大階段與 44 模組對照表
+## 3. 產品設計 6 大階段與 48 模組對照表
 
-- **① 問題與情境**（`s1`）：`why`★、`empathy`★、`chain`★
-- **② 發想與選題**（`s2`）：`nine`★、`pool`★、`select`★ ｜ 進階：`grid`, `screen25`, `cdp`, `swot`, `scan`, `cluster`, `ipc`, `tem`
+- **① 問題與情境**（`s1`）：`why`★、`empathy`★、`chain`★ ｜ 進階：`xy`（v3.6 限制條件分析 X×Y）
+- **② 發想與選題**（`s2`）：`nine`★、`pool`★、`select`★ ｜ 進階：`grid`, `screen25`, `cdp`, `senses`（v3.6 六感分析，已接送進點子池）, `swot`, `scan`, `cluster`, `ipc`, `tem`
 - **③ 主題定義與盤點**（`s3`）：`opp`★、`isq`★、`competitor`★ ｜ 進階：`isq2`, `standard`, `patent`, `blueprint`, `datamap`, `privacy`
-- **④ TRIZ 分析與解題**（`s4`）：`fa`★、`cca`★、`keyprob`★、`tc`★、`pc`★、`solutions`★、`ideal`★（已前移至此收斂！） ｜ 進階：`cem`
+- **④ TRIZ 分析與解題**（`s4`）：`fa`★、`cca`★、`keyprob`★、`tc`★、`pc`★、`solutions`★、`ideal`★（已前移至此收斂！） ｜ 進階：`cem`, `sufield`（v3.6 質場分析與 76 標準解）
 - **⑤ 結構造型與模型**（`s5`）：`concept`★、`build`★、`spec`★、`color`★、`proto`★（v3.0 新增） ｜ 進階：`bom`
 - **⑥ 平面視覺與發表**（`s6`）：`appeal`★、`graphic`★（v3.0 新增）、`express`★、`conclusion`★ ｜ 進階：`contest`
-- **★ 思路與素材**（`common`）：`insight`★、`media`★
+- **★ 思路與素材**（`common`）：`insight`★、`media`★ ｜ 進階：`refnote`（v3.6 講義原文照錄）
 
 （標註 `★` 為 `CORE_KEYS` 核心主線模組；其餘為進階選配，可在各階段一鍵增減。）
 
@@ -49,13 +50,13 @@
 - 樣式區：`/* ---- 6 階段產品設計主線導覽與多 AI 接力包 ---- */`
 - 階段與核心定義：`const STAGES =`
 - 跨模組帶入按鈕：`const PULLS =`
-- 44 個模組 Schema：`const MODULES =`
+- 48 個模組 Schema：`const MODULES =`
 - 專案範本組合：`const TEMPLATES =`
 - 舊專案升級遷移：`function migrate()`（目前最新旗標 `_v21`，自動關聯舊 `designId` 為子方案）
 - 專案專屬點子池與多方案版本（v3.5）：`function renderVariantBar(`（頂部母專案＋多方案切換列）、`function spawnVariantDlg(`（從點子池套用模版開新方案）、`function movePoolItems(` / `function movePoolItemDlg(`（點子歸戶搬移）、`function renderPool()`（依專案分組之「點子歸戶總管」）
 - 多 AI 接力引擎：`const AI_ROLES =`、`function openAiHandoffDlg(`（單一專案設計接力，含母專案／方案狀態脈絡）、`function openSystemAiHubDlg(`（全域系統改版＋跨專案交接中心）
-- 6 階段流程條與目錄：`function renderHome()`（Word 樹狀階層目錄：母專案＋縮排子方案）、`function importOneNoteBundle()`（一鍵安全匯入 OneNote 專案與點子庫）、`function renderStageBar(`、`function openStageToolsDlg(`
-- 參考資料庫各分頁：`renderKb()`、`renderEffectsKb()`、`renderPrinciples40Kb()`、`renderKids50Kb()`、`renderOneNoteToolsKb()`
+- 6 階段流程條與目錄：`function renderHome()`（Word 樹狀階層目錄：母專案＋縮排子方案）、`function importOneNoteBundle()`（一鍵匯入 OneNote 專案與點子庫）、`function importBhBundle()`（一鍵匯入 BH 思維點子庫）、`function renderStageBar(`、`function openStageToolsDlg(`
+- 參考資料庫各分頁：`renderKb()`、`kbEffects()`、`kbPrinciples40()`、`kbKids50()`、`kbOneNoteTools()`、`kbBhTools()`；BH 鎖定範本於 `seedRefs()` 併同 `BH_REF_BUILDERS` 種入
 
 ---
 
