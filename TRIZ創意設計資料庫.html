@@ -184,6 +184,26 @@ table.plist td{padding:8px 10px;border-bottom:1px solid #eef0f1;vertical-align:m
 table.plist tr.row-p{cursor:pointer}
 table.plist tr.row-p:hover td{background:var(--accent-soft)}
 table.plist .bar{width:90px;display:inline-block;vertical-align:middle;margin:0 6px 0 0}
+/* ---- Word 表格式專案目錄 ---- */
+.wtoc-wrap{background:#fff;border:1px solid #cbd5e1;border-radius:4px;overflow-x:auto;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+table.wtoc{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+table.wtoc th,table.wtoc td{border:1px solid #cbd5e1;padding:7px 10px;vertical-align:middle}
+table.wtoc thead th{background:#e6f2f0;color:#0f2926;font-weight:700;font-size:13px;text-align:left;white-space:nowrap;border-bottom:2px solid #0f766e}
+table.wtoc thead th.c,table.wtoc td.c{text-align:center}
+table.wtoc tr.wtoc-sec td{background:#f1f5f9;color:#1e293b;font-weight:700;font-size:13.5px;padding:7px 12px;border-top:1.5px solid #94a3b8}
+table.wtoc tr.wtoc-sec td span.cnt{font-weight:400;font-size:12px;color:var(--sub);margin-left:8px}
+table.wtoc tbody tr.row-p{cursor:pointer}
+table.wtoc tbody tr.row-p:nth-child(even) td{background:#fafcfc}
+table.wtoc tbody tr.row-p:hover td{background:var(--accent-soft)}
+table.wtoc td.no{width:44px;text-align:center;color:var(--sub);font-variant-numeric:tabular-nums;font-weight:600}
+table.wtoc td.pname{font-weight:700;color:#0f172a;min-width:170px}
+table.wtoc td.pname .p-pin{display:inline-block;font-size:11px;padding:0 5px;border-radius:4px;background:#fef3c7;color:#92400e;margin-right:6px;font-weight:600}
+table.wtoc td.psumm{color:#475569;font-size:13px;max-width:340px;line-height:1.45}
+table.wtoc td.pstage{white-space:nowrap;width:1%}
+table.wtoc td.pprog{white-space:nowrap;width:1%;font-size:13px}
+table.wtoc td.pprog .bar{width:64px;display:inline-block;vertical-align:middle;margin:0 6px 0 0}
+table.wtoc td.pdate{white-space:nowrap;width:1%;font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+table.wtoc td.pops{white-space:nowrap;width:1%;text-align:center}
 .empty-hint{padding:18px;text-align:center;color:var(--sub);background:#fff;border:1px dashed var(--line);border-radius:var(--radius)}
 details.inbox > summary{cursor:pointer;font-size:18px;font-weight:700;margin:24px 0 8px}
 /* ---- 閱讀模式：一頁一個模版 ---- */
@@ -2532,16 +2552,58 @@ function openProject(id) {
   go(ui.readMode === 'read' && filled ? 'read' : 'project', id, p.modules.includes(last) ? last : p.modules[0]);
 }
 
-/* ---------- 首頁 ---------- */
+/* ---------- 首頁（Word 表格式專案目錄） ---------- */
+function projStageInfo(p) {
+  let latest = null;
+  STAGES.filter(s => s.no > 0).forEach(s => {
+    const mods = p.modules.filter(k => MOD[k] && MOD[k].group === s.group);
+    if (mods.some(k => hasContent(p.m[k]))) latest = s;
+  });
+  if (latest) return {label: `階段 ${latest.no}｜${latest.short}`, has: true};
+  if (p.modules.some(k => hasContent(p.m[k]))) return {label: '思路／素材紀錄', has: true};
+  return {label: '尚未填寫', has: false};
+}
+function projSummary(p) {
+  const g = k => pm(p, k);
+  const raw = g('graphic').slogan || g('opp').idea || g('why').reframed || g('why').problem
+    || g('chain').concept || g('chain').chosen || g('nine').name || g('nine').topic
+    || (g('insight').items && g('insight').items[0] && g('insight').items[0].title)
+    || ((TEMPLATES[p.template] || {}).name || '');
+  const s = String(raw || '').replace(/\s+/g, ' ').trim();
+  return s.length > 48 ? s.slice(0, 48) + '…' : s;
+}
+function exportProjectsWordToc(sections) {
+  const today = new Date().toLocaleDateString('zh-TW');
+  const rowsHtml = sections.map(sec => {
+    const head = `<tr style="background:#eef2f7;"><td colspan="6" style="font-weight:bold;padding:7px 8px;border:1px solid #334155;">${escXml(sec.title)}（共 ${sec.list.length} 項）</td></tr>`;
+    const body = sec.list.map((p, i) => {
+      const done = p.modules.filter(k => hasContent(p.m[k])).length;
+      const st = projStageInfo(p);
+      return `<tr>
+        <td style="text-align:center;border:1px solid #64748b;padding:6px;">${i + 1}</td>
+        <td style="font-weight:bold;border:1px solid #64748b;padding:6px;">${escXml(p.name)}</td>
+        <td style="border:1px solid #64748b;padding:6px;">${escXml(st.label)}</td>
+        <td style="border:1px solid #64748b;padding:6px;">${escXml(projSummary(p))}</td>
+        <td style="text-align:center;border:1px solid #64748b;padding:6px;">${done} / ${p.modules.length}</td>
+        <td style="text-align:center;border:1px solid #64748b;padding:6px;">${escXml(fmtTime(p.updatedAt).split(' ')[0])}</td>
+      </tr>`;
+    }).join('');
+    return head + body;
+  }).join('');
+  const doc = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="zh-Hant"><head><meta charset="UTF-8"><title>TRIZ 專案目錄</title><style>body{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:11pt;color:#111}h1{font-size:16pt;margin:0 0 4px}p{font-size:9.5pt;color:#555;margin:0 0 12px}table{border-collapse:collapse;width:100%;font-size:10pt}th{background:#0f766e;color:#fff;border:1px solid #0f766e;padding:7px 8px;text-align:left}</style></head><body><h1>TRIZ 創意設計資料庫 — 專案目錄</h1><p>匯出日期：${today}</p><table><thead><tr><th style="width:42px;text-align:center;">項次</th><th style="width:22%;">專案名稱</th><th style="width:15%;">目前階段</th><th>主題摘要</th><th style="width:10%;text-align:center;">完成度</th><th style="width:13%;text-align:center;">最後更新</th></tr></thead><tbody>${rowsHtml}</tbody></table></body></html>`;
+  download('TRIZ專案目錄_' + new Date().toISOString().slice(0, 10) + '.doc', '\ufeff' + doc, 'application/msword');
+}
 function renderHome() {
+  if (!ui.v31Toc) { ui.layout = 'toc'; ui.v31Toc = true; saveUi(); }
+  const curLay = ui.layout === 'card' ? 'card' : 'toc';
   main.append(h('h1', null, '產品設計專案總覽'),
     h('p', {class: 'desc'}, '依「① 問題情境 → ② 發想選題 → ③ 定義盤點 → ④ TRIZ 解題收斂 → ⑤ 結構模型 → ⑥ 平面視覺」6 大階段推進產品設計；老師的講義與作業範本全部鎖定保留在右上角「範本庫」。'));
-  // 產品設計 6 大階段使用指南（可收合）
+  // 產品設計 6 大階段使用指南（預設收合，讓下方專案目錄表一眼看到）
   const guideWrap = h('details', {class: 'home-flow'});
-  if (ui.guideOpen !== false) guideWrap.open = true;
+  if (ui.guideOpen === true) guideWrap.open = true;
   guideWrap.addEventListener('toggle', () => { ui.guideOpen = guideWrap.open; saveUi(); });
   guideWrap.append(
-    h('summary', null, '🧭 產品設計 6 大階段主線地圖（不知道下一步做什麼看這裡）'),
+    h('summary', null, '🧭 展開「產品設計 6 大階段主線地圖」（不知道下一步做什麼點這裡）'),
     h('div', {class: 'flow-grid'}, STAGES.filter(s => s.no > 0).map(s =>
       h('div', {class: 'flow-card'},
         h('b', null, s.group),
@@ -2550,18 +2612,22 @@ function renderHome() {
   main.append(guideWrap);
   const all = liveProjects().filter(p => !p.locked);
   const count = kd => all.filter(p => kd === 'all' || projKind(p) === kd).length;
-  const search = h('input', {type: 'search', placeholder: '搜尋專案名稱', value: ui.q || ''});
+  const search = h('input', {type: 'search', placeholder: '搜尋專案名稱、主題摘要或階段…', value: ui.q || ''});
   const sortSel = h('select', null, [['updated', '最近更新'], ['created', '最近建立'], ['name', '名稱'], ['progress', '完成度']].map(([v, l]) => h('option', {value: v}, '排序：' + l)));
   sortSel.value = ui.sort || 'updated';
   const tabBtn = (v, l) => h('button', {class: ui.tab === v ? 'on' : '', onclick: () => { ui.tab = v; saveUi(); render(); }}, `${l}（${count(v)}）`);
-  const layBtn = (v, l) => h('button', {class: (ui.layout || 'card') === v ? 'on' : '', onclick: () => { ui.layout = v; saveUi(); render(); }}, l);
+  const layBtn = (v, l) => h('button', {class: curLay === v ? 'on' : '', onclick: () => { ui.layout = v; saveUi(); render(); }}, l);
+  let lastSections = [];
   main.append(h('div', {class: 'toolbar'},
     h('div', {class: 'tabs'}, tabBtn('all', '全部'), tabBtn('idea', '發想'), tabBtn('design', '設計')),
-    search, sortSel, h('div', {class: 'tabs'}, layBtn('card', '卡片'), layBtn('list', '清單'))),
-    h('div', {class: 'row', style: 'margin:-4px 0 18px'},
-      h('button', {class: 'primary', onclick: () => newProjectDlg('design', 'product6')}, '★ 新增產品設計全流程（6 階段）'),
-      h('button', {onclick: () => newProjectDlg('idea', 'ideaCore')}, '新增發想專案（①～②）'),
-      h('button', {onclick: () => newProjectDlg('design', 'trizDesign')}, '新增設計專案（③～⑥）')));
+    search, sortSel,
+    h('div', {class: 'tabs'}, layBtn('toc', 'Word 目錄表'), layBtn('card', '卡片'))),
+    h('div', {class: 'row', style: 'margin:-4px 0 14px;justify-content:space-between'},
+      h('div', {class: 'row'},
+        h('button', {class: 'primary', onclick: () => newProjectDlg('design', 'product6')}, '★ 新增產品設計全流程（6 階段）'),
+        h('button', {onclick: () => newProjectDlg('idea', 'ideaCore')}, '新增發想專案（①～②）'),
+        h('button', {onclick: () => newProjectDlg('design', 'trizDesign')}, '新增設計專案（③～⑥）')),
+      h('button', {class: 'small', onclick: () => exportProjectsWordToc(lastSections)}, '📄 匯出 Word 目錄 (.doc)')));
   const body = h('div'); main.append(body);
   const progress = p => p.modules.length ? p.modules.filter(k => hasContent(p.m[k])).length / p.modules.length : 0;
   const sorters = {updated: (a, b) => b.updatedAt - a.updatedAt, created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0),
@@ -2571,41 +2637,74 @@ function renderHome() {
     const done = p.modules.filter(k => hasContent(p.m[k])).length;
     return h('div', {class: 'pcard' + (isPinned(p.id) ? ' pinned' : ''), onclick: () => openProject(p.id)}, pinBtn(p),
       h('b', null, p.name),
-      h('div', {class: 'muted', style: 'font-size:13px'}, KIND_LABEL[projKind(p)], '・', (TEMPLATES[p.template] || {}).name || '自訂'),
+      h('div', {class: 'muted', style: 'font-size:13px'}, KIND_LABEL[projKind(p)], '・', projStageInfo(p).label),
       h('div', {class: 'muted', style: 'font-size:13px'}, '更新 ', fmtTime(p.updatedAt)),
       h('div', {class: 'muted', style: 'font-size:13px'}, `已填 ${done} / ${p.modules.length} 個模組`),
       h('div', {class: 'bar'}, h('i', {style: `width:${progress(p) * 100}%`})));
   };
-  const listOf = list => h('table', {class: 'plist'},
-    h('tr', null, ['專案', '類型', '完成度', '更新', '建立', ''].map(x => h('th', null, x))),
-    list.map(p => { const done = p.modules.filter(k => hasContent(p.m[k])).length;
-      return h('tr', {class: 'row-p', onclick: () => openProject(p.id)},
-        h('td', null, h('b', null, p.name), h('div', {class: 'muted', style: 'font-size:12px'}, (TEMPLATES[p.template] || {}).name || '自訂')),
-        h('td', {style: 'white-space:nowrap'}, KIND_LABEL[projKind(p)]),
-        h('td', {style: 'white-space:nowrap'}, h('span', {class: 'bar'}, h('i', {style: `width:${progress(p) * 100}%`})), `${done}/${p.modules.length}`),
-        h('td', {class: 'muted', style: 'font-size:13px;white-space:nowrap'}, fmtTime(p.updatedAt)),
-        h('td', {class: 'muted', style: 'font-size:13px;white-space:nowrap'}, fmtTime(p.createdAt).split(' ')[0]),
-        h('td', {style: 'width:1%'}, h('button', {class: 'small', onclick: e => { e.stopPropagation(); togglePin(p.id); }}, isPinned(p.id) ? '取消釘選' : '釘選')));
-    }));
-  const block = (title, list, desc) => {
+  const renderWordToc = sections => {
+    const t = h('table', {class: 'wtoc'},
+      h('thead', null, h('tr', null,
+        h('th', {class: 'c'}, '項次'),
+        h('th', null, '專案名稱'),
+        h('th', null, '目前進度階段'),
+        h('th', null, '主題摘要（一句話）'),
+        h('th', {class: 'c'}, '完成度'),
+        h('th', {class: 'c'}, '最後更新'),
+        h('th', {class: 'c'}, '操作'))));
+    const tb = h('tbody');
+    sections.forEach(sec => {
+      tb.append(h('tr', {class: 'wtoc-sec'},
+        h('td', {colspan: 7}, sec.title, h('span', {class: 'cnt'}, `共 ${sec.list.length} 項` + (sec.desc ? '｜' + sec.desc : '')))));
+      if (!sec.list.length) {
+        tb.append(h('tr', null, h('td', {colspan: 7, class: 'muted c', style: 'padding:12px'}, ui.q ? '沒有符合搜尋的專案。' : '目前尚無專案。')));
+        return;
+      }
+      sec.list.forEach((p, idx) => {
+        const done = p.modules.filter(k => hasContent(p.m[k])).length;
+        const st = projStageInfo(p);
+        const dt = fmtTime(p.updatedAt);
+        tb.append(h('tr', {class: 'row-p', onclick: () => openProject(p.id)},
+          h('td', {class: 'no'}, String(idx + 1)),
+          h('td', {class: 'pname'}, isPinned(p.id) ? h('span', {class: 'p-pin'}, '釘選') : null, p.name),
+          h('td', {class: 'pstage'}, h('span', {class: 'tag' + (st.has ? '' : ' warn')}, st.label)),
+          h('td', {class: 'psumm'}, projSummary(p)),
+          h('td', {class: 'pprog'}, h('span', {class: 'bar'}, h('i', {style: `width:${progress(p) * 100}%`})), `${done}/${p.modules.length}`),
+          h('td', {class: 'pdate', title: dt}, dt.split(' ')[0]),
+          h('td', {class: 'pops'},
+            h('button', {class: 'small', onclick: e => { e.stopPropagation(); togglePin(p.id); }}, isPinned(p.id) ? '取消釘選' : '釘選'))));
+      });
+    });
+    t.append(tb);
+    return h('div', {class: 'wtoc-wrap'}, t);
+  };
+  const blockCard = (title, list, desc) => {
     const wrap = h('div');
     if (title) wrap.append(h('h2', null, title, h('span', {class: 'muted', style: 'font-size:13px;font-weight:400;margin-left:8px'}, list.length + ' 個')));
     if (desc) wrap.append(h('p', {class: 'desc'}, desc));
     if (!list.length) wrap.append(h('div', {class: 'empty-hint'}, ui.q ? '沒有符合搜尋的專案。' : '還沒有專案。'));
-    else if (ui.layout === 'list') wrap.append(listOf(list));
     else wrap.append(h('div', {class: 'projects'}, list.map(cardOf)));
     return wrap;
   };
   const draw = () => {
     body.innerHTML = '';
     const q = (ui.q || '').trim().toLowerCase();
-    const list = all.filter(p => (ui.tab === 'all' || projKind(p) === ui.tab) && (!q || p.name.toLowerCase().includes(q))).sort(sorters[ui.sort] || sorters.updated);
+    const list = all.filter(p => (ui.tab === 'all' || projKind(p) === ui.tab)
+      && (!q || (p.name + ' ' + projSummary(p) + ' ' + projStageInfo(p).label).toLowerCase().includes(q)))
+      .sort(sorters[ui.sort] || sorters.updated);
     const pinned = list.filter(p => isPinned(p.id)), rest = list.filter(p => !isPinned(p.id));
-    if (pinned.length) body.append(block('釘選', pinned));
+    const sections = [];
+    if (pinned.length) sections.push({title: '★ 釘選專案', list: pinned, desc: '常用專案固定置頂'});
     if (ui.tab === 'all' && !q) {
-      body.append(block('發想專案', rest.filter(p => projKind(p) === 'idea'), '題材層級的發想：產生點子、找出可能的設計主題。'));
-      body.append(block('設計專案', rest.filter(p => projKind(p) === 'design'), '選定主題後的 TRIZ 設計：分析、解題、產出設計。'));
-    } else body.append(block(pinned.length ? '其他' : (q ? '搜尋結果' : ''), rest));
+      sections.push({title: '一、發想專案', list: rest.filter(p => projKind(p) === 'idea'), desc: '題材探索（階段 ①～②）：產生點子與選題'});
+      sections.push({title: '二、設計專案', list: rest.filter(p => projKind(p) === 'design'), desc: '產品設計主線（階段 ③～⑥）：TRIZ 解題 → 模型 → 平面'});
+    } else {
+      const label = q ? `搜尋結果「${ui.q.trim()}」` : (ui.tab === 'idea' ? '發想專案' : '設計專案');
+      sections.push({title: pinned.length ? '其他專案' : label, list: rest, desc: ''});
+    }
+    lastSections = sections;
+    if (curLay === 'toc') body.append(renderWordToc(sections));
+    else sections.forEach(sec => body.append(blockCard(sec.title, sec.list, sec.desc)));
   };
   search.addEventListener('input', () => { ui.q = search.value; saveUi(); draw(); });
   sortSel.addEventListener('change', () => { ui.sort = sortSel.value; saveUi(); draw(); });
