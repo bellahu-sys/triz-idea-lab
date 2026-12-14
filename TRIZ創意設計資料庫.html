@@ -303,6 +303,21 @@ dialog.wide-dlg{width:min(760px,95vw)}
 .ai-preview ul{margin:6px 0 0 18px;padding:0}
 .ai-preview li{margin:4px 0}
 .ai-warn{background:#fff8eb;border:1px solid #f0d49a;color:#7a4e00;border-radius:6px;padding:7px 10px;font-size:12.5px;margin:6px 0}
+/* ---- 專案主題分類與首頁篩選（v3.8） ---- */
+.cat-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:-4px 0 12px;padding:8px 10px;background:#fff;border:1px solid var(--line);border-radius:8px}
+.cat-bar-lbl{font-size:12px;color:var(--sub);font-weight:700;margin-right:2px}
+.cat-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:16px;border:1px solid var(--line);background:#f9fafb;color:var(--ink);font-size:12.5px;cursor:pointer;transition:all .14s}
+.cat-chip:hover{border-color:var(--accent);background:#f2faf8}
+.cat-chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.cat-pill{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:10px;border:1px solid transparent;vertical-align:middle;margin-left:6px;cursor:pointer;white-space:nowrap}
+.cat-pill:hover{filter:brightness(.95)}
+.cat-pill.empty{background:#f3f4f6;color:#6b7280;border-color:#d1d5db;font-weight:500}
+.cat-side-row{margin:0 0 8px}
+.cat-side-row .cat-pill{margin-left:0}
+.cat-pick-grid{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px}
+.cat-pick-btn{padding:6px 12px;border-radius:16px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13px;font-weight:600}
+.cat-pick-btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+.cat-pick-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 /* ---- 專案專屬點子池 × 多點子方案版本（v3.5） ---- */
 .vbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:13px}
 .vbar-lbl{font-size:12px;color:var(--sub);font-weight:600;margin-right:2px}
@@ -384,7 +399,7 @@ dialog.wide-dlg{width:min(760px,95vw)}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v3.7';
+const APP_VERSION = 'v3.8';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -2575,6 +2590,111 @@ const TEMPLATES = {
 };
 const projKind = p => p.kind || (TEMPLATES[p.template] || {}).kind || (p.template === 'insight' ? 'idea' : 'design');
 const KIND_LABEL = {idea: '發想專案', design: '設計專案'};
+const DEFAULT_PROJ_CATS = ['銀髮長照與輔具', '居家與生活用品', '美妝與個人照護', '據點課程與教案', '教學與系統工具', '其他題材'];
+const CAT_PALETTE = [
+  ['#e6f4f1', '#0f6a5c', '#a7dfd4'],
+  ['#fef3e2', '#9a5408', '#f5d29d'],
+  ['#fce8f3', '#9d174d', '#f5b8d9'],
+  ['#e8f1fd', '#1d4ed8', '#b8d2fa'],
+  ['#f1ebfe', '#6d28d9', '#d2befc'],
+  ['#eef2f6', '#475569', '#cbd5e1']
+];
+function projCat(p) {
+  if (!p) return '';
+  const own = String(p.category || '').trim();
+  if (own) return own;
+  if (p.parentId && typeof rootOf === 'function') {
+    const r = rootOf(p);
+    if (r && r !== p) return String(r.category || '').trim();
+  }
+  return '';
+}
+function allProjCats() {
+  const set = new Set(DEFAULT_PROJ_CATS);
+  if (db && Array.isArray(db.projects)) {
+    db.projects.filter(p => !p.deleted && !p.locked).forEach(p => {
+      const c = String(p.category || '').trim();
+      if (c) set.add(c);
+    });
+  }
+  return [...set];
+}
+function catStyle(cat) {
+  const idx = DEFAULT_PROJ_CATS.indexOf(cat);
+  let pal;
+  if (idx >= 0) pal = CAT_PALETTE[idx % CAT_PALETTE.length];
+  else {
+    let hash = 0;
+    for (let i = 0; i < cat.length; i++) hash = (hash * 31 + cat.charCodeAt(i)) % CAT_PALETTE.length;
+    pal = CAT_PALETTE[Math.abs(hash) % CAT_PALETTE.length];
+  }
+  return `background:${pal[0]};color:${pal[1]};border-color:${pal[2]}`;
+}
+function suggestProjCat(p) {
+  const text = `${p.name || ''} ${((p.m || {}).opp || {}).idea || ''} ${((p.m || {}).why || {}).problem || ''}`;
+  if (/銀髮|長輩|長者|長照|血壓|復健|照護|輔具|失智|臥床|護腰|蓮蓬頭/.test(text)) return '銀髮長照與輔具';
+  if (/課程|教案|據點活動|樂齡課/.test(text)) return '據點課程與教案';
+  if (/彩妝|美妝|口紅|口罩|護膚|保養/.test(text)) return '美妝與個人照護';
+  if (/居家|生活|蚊子|廚房|收納|床單|清潔|家具|機構/.test(text)) return '居家與生活用品';
+  if (/資料庫|BH思維|系統|範例|教學|論文/.test(text)) return '教學與系統工具';
+  return '其他題材';
+}
+function catBadge(p, allowEdit) {
+  const cat = projCat(p);
+  const canEdit = allowEdit && !p.locked;
+  const attrs = {
+    class: 'cat-pill' + (cat ? '' : ' empty'),
+    style: cat ? catStyle(cat) : '',
+    title: canEdit ? (cat ? `目前分類：${cat}（點此更換分類）` : '點此幫這個專案選擇分類') : (cat || '未分類')
+  };
+  if (canEdit) attrs.onclick = e => { e.stopPropagation(); editCategoryDlg(p); };
+  return h('span', attrs, cat ? `🏷️ ${cat}` : (canEdit ? '+ 分類' : '未分類'));
+}
+function editCategoryDlg(p) {
+  if (!p || p.locked) return;
+  const curCat = String(p.category || '').trim();
+  const customIn = h('input', {value: curCat, placeholder: '或直接輸入你想自訂的新分類名稱（例：兒童創意、環保節能）'});
+  const pickWrap = h('div', {class: 'cat-pick-grid'});
+  const cats = allProjCats();
+  const refreshBtns = () => {
+    pickWrap.querySelectorAll('.cat-pick-btn').forEach(b => {
+      b.className = 'cat-pick-btn' + (b.dataset.c === customIn.value.trim() ? ' on' : '');
+    });
+  };
+  cats.forEach(c => {
+    pickWrap.append(h('button', {
+      type: 'button', class: 'cat-pick-btn' + (c === curCat ? ' on' : ''), 'data-c': c,
+      onclick: () => { customIn.value = c; refreshBtns(); }
+    }, `🏷️ ${c}`));
+  });
+  customIn.addEventListener('input', refreshBtns);
+  const doSave = () => {
+    const nv = customIn.value.trim();
+    if (nv) p.category = nv; else delete p.category;
+    touch(p.id);
+    setSync(nv ? `已歸類到「${nv}」` : '已清除專案分類');
+    render();
+    return true;
+  };
+  customIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (doSave()) dlg.close(); } });
+  openDlg(`🏷️ 設定專案主題分類：${p.name}`, h('div', null,
+    h('p', {class: 'hint', style: 'margin:0 0 6px'}, '點選下方常用分類，或直接在輸入框打字建立自己的新分類：'),
+    pickWrap,
+    h('label', {class: 'f'}, h('span', null, '分類名稱（留空代表恢復未分類）'), customIn),
+    curCat ? h('div', {class: 'row', style: 'margin-top:8px'},
+      h('button', {type: 'button', class: 'small', onclick: () => { customIn.value = ''; refreshBtns(); }}, '清除分類（設為未分類）')) : null),
+    doSave, '儲存分類');
+}
+function autoCategorizeDialog() {
+  const targets = rootProjects().filter(p => !p.locked && !String(p.category || '').trim());
+  if (!targets.length) { alert('所有專案都已經分好類了！若想修改個別分類，直接點專案旁邊的彩色分類標籤即可。'); return; }
+  const plan = targets.map(p => ({p, cat: suggestProjCat(p)}));
+  const preview = plan.map(x => `・${x.p.name}  →  【${x.cat}】`).join('\n');
+  if (!confirm(`系統依專案名稱為以下 ${plan.length} 個尚未分類的專案建議了主題分類（已分好類的專案不會更動）：\n\n${preview}\n\n確定要套用嗎？（套用後隨時都能點擊個別標籤手動調整！）`)) return;
+  plan.forEach(x => { x.p.category = x.cat; touch(x.p.id); });
+  setSync(`已幫 ${plan.length} 個專案自動分類`);
+  render();
+}
 
 /* ================= 範例專案：穩步復健鞋 ================= */
 function R(o) { return Object.assign({_id: rid()}, o); }
@@ -2905,6 +3025,7 @@ function renderSide() {
       h('b', p.locked ? null : {class: 'editable', title: '點此直接修改專案名稱', onclick: () => renameProjectDlg(p)},
         p.name, par ? ' ' : null, par ? verBadge(p.verStatus, true) : null),
       !p.locked ? h('button', {class: 'small btn-rename', title: '修改專案名稱', onclick: () => renameProjectDlg(p)}, '✏️ 改名') : null),
+    !p.locked ? h('div', {class: 'cat-side-row'}, catBadge(p, true)) : null,
     h('div', {class: 'seg'},
       h('button', {class: state.view === 'project' ? 'on' : '', onclick: () => go('project', p.id, state.mod)}, '編輯'),
       h('button', {class: state.view === 'read' ? 'on' : '', onclick: () => go('read', p.id, state.mod)}, '閱讀')),
@@ -2990,12 +3111,13 @@ function projSummary(p) {
 function exportProjectsWordToc(sections) {
   const today = new Date().toLocaleDateString('zh-TW');
   const rowsHtml = sections.map(sec => {
-    const head = `<tr style="background:#eef2f7;"><td colspan="6" style="font-weight:bold;padding:7px 8px;border:1px solid #334155;">${escXml(sec.title)}（共 ${sec.list.length} 項）</td></tr>`;
+    const head = `<tr style="background:#eef2f7;"><td colspan="7" style="font-weight:bold;padding:7px 8px;border:1px solid #334155;">${escXml(sec.title)}（共 ${sec.list.length} 項）</td></tr>`;
     const body = sec.list.map((p, i) => {
       const done = p.modules.filter(k => hasContent(p.m[k])).length;
       const st = projStageInfo(p);
       const pRow = `<tr>
         <td style="text-align:center;border:1px solid #64748b;padding:6px;">${i + 1}</td>
+        <td style="border:1px solid #64748b;padding:6px;">${escXml(projCat(p) || '未分類')}</td>
         <td style="font-weight:bold;border:1px solid #64748b;padding:6px;">${escXml(p.name)}</td>
         <td style="border:1px solid #64748b;padding:6px;">${escXml(st.label)}</td>
         <td style="border:1px solid #64748b;padding:6px;">${escXml(projSummary(p))}</td>
@@ -3007,6 +3129,7 @@ function exportProjectsWordToc(sections) {
         const vSt = projStageInfo(v);
         return `<tr style="background:#f8fafc;">
           <td style="text-align:center;border:1px solid #94a3b8;padding:5px;color:#475569;">${i + 1}-${j + 1}</td>
+          <td style="border:1px solid #94a3b8;padding:5px;color:#64748b;">${escXml(projCat(v) || '未分類')}</td>
           <td style="border:1px solid #94a3b8;padding:5px 5px 5px 18px;">└ ${escXml(v.name)}【${escXml(v.verStatus || '推進中')}】</td>
           <td style="border:1px solid #94a3b8;padding:5px;">${escXml(vSt.label)}</td>
           <td style="border:1px solid #94a3b8;padding:5px;">${escXml(projSummary(v))}</td>
@@ -3018,7 +3141,7 @@ function exportProjectsWordToc(sections) {
     }).join('');
     return head + body;
   }).join('');
-  const doc = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="zh-Hant"><head><meta charset="UTF-8"><title>TRIZ 專案目錄</title><style>body{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:11pt;color:#111}h1{font-size:16pt;margin:0 0 4px}p{font-size:9.5pt;color:#555;margin:0 0 12px}table{border-collapse:collapse;width:100%;font-size:10pt}th{background:#0f766e;color:#fff;border:1px solid #0f766e;padding:7px 8px;text-align:left}</style></head><body><h1>TRIZ 創意設計資料庫 — 專案目錄</h1><p>匯出日期：${today}</p><table><thead><tr><th style="width:48px;text-align:center;">項次</th><th style="width:24%;">專案名稱／方案版本</th><th style="width:15%;">目前階段</th><th>主題摘要</th><th style="width:10%;text-align:center;">完成度</th><th style="width:12%;text-align:center;">最後更新</th></tr></thead><tbody>${rowsHtml}</tbody></table></body></html>`;
+  const doc = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="zh-Hant"><head><meta charset="UTF-8"><title>TRIZ 專案目錄</title><style>body{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:11pt;color:#111}h1{font-size:16pt;margin:0 0 4px}p{font-size:9.5pt;color:#555;margin:0 0 12px}table{border-collapse:collapse;width:100%;font-size:10pt}th{background:#0f766e;color:#fff;border:1px solid #0f766e;padding:7px 8px;text-align:left}</style></head><body><h1>TRIZ 創意設計資料庫 — 專案目錄</h1><p>匯出日期：${today}</p><table><thead><tr><th style="width:44px;text-align:center;">項次</th><th style="width:14%;">主題分類</th><th style="width:22%;">專案名稱／方案版本</th><th style="width:14%;">目前階段</th><th>主題摘要</th><th style="width:9%;text-align:center;">完成度</th><th style="width:11%;text-align:center;">最後更新</th></tr></thead><tbody>${rowsHtml}</tbody></table></body></html>`;
   download('TRIZ專案目錄_' + new Date().toISOString().slice(0, 10) + '.doc', '\ufeff' + doc, 'application/msword');
 }
 function renderHome() {
@@ -3040,17 +3163,32 @@ function renderHome() {
         h('div', {class: 'fc-out'}, '產出：' + s.output)))));
   main.append(guideWrap);
   const roots = rootProjects();
-  const count = kd => roots.filter(p => kd === 'all' || projKind(p) === kd).length;
-  const search = h('input', {type: 'search', placeholder: '搜尋專案名稱、方案版本、主題摘要或點子…', value: ui.q || ''});
+  const cats = allProjCats();
+  if (ui.cat && ui.cat !== '__none__' && !cats.includes(ui.cat)) { ui.cat = ''; saveUi(); }
+  const matchCat = p => !ui.cat || (ui.cat === '__none__' ? !projCat(p) : projCat(p) === ui.cat);
+  const count = kd => roots.filter(p => (kd === 'all' || projKind(p) === kd) && matchCat(p)).length;
+  const catCount = c => roots.filter(p => (ui.tab === 'all' || projKind(p) === ui.tab) && (c === '' ? true : c === '__none__' ? !projCat(p) : projCat(p) === c)).length;
+  const uncatTotal = roots.filter(p => !p.locked && !projCat(p)).length;
+  const search = h('input', {type: 'search', placeholder: '搜尋專案名稱、主題分類、方案版本、摘要或點子…', value: ui.q || ''});
   const sortSel = h('select', null, [['updated', '最近更新'], ['created', '最近建立'], ['name', '名稱'], ['progress', '完成度']].map(([v, l]) => h('option', {value: v}, '排序：' + l)));
   sortSel.value = ui.sort || 'updated';
   const tabBtn = (v, l) => h('button', {class: ui.tab === v ? 'on' : '', onclick: () => { ui.tab = v; saveUi(); render(); }}, `${l}（${count(v)}）`);
   const layBtn = (v, l) => h('button', {class: curLay === v ? 'on' : '', onclick: () => { ui.layout = v; saveUi(); render(); }}, l);
+  const catBtn = (val, label) => h('button', {
+    class: 'cat-chip' + ((ui.cat || '') === val ? ' on' : ''),
+    onclick: () => { ui.cat = val; saveUi(); render(); }
+  }, label);
   let lastSections = [];
   main.append(h('div', {class: 'toolbar'},
     h('div', {class: 'tabs'}, tabBtn('all', '全部'), tabBtn('idea', '發想'), tabBtn('design', '設計')),
     search, sortSel,
     h('div', {class: 'tabs'}, layBtn('toc', 'Word 目錄表'), layBtn('card', '卡片'))),
+    h('div', {class: 'cat-bar'},
+      h('span', {class: 'cat-bar-lbl'}, '🏷️ 主題分類：'),
+      catBtn('', `全部分類（${catCount('')}）`),
+      cats.map(c => catBtn(c, `${c}（${catCount(c)}）`)),
+      uncatTotal ? catBtn('__none__', `未分類（${catCount('__none__')}）`) : null,
+      uncatTotal ? h('button', {class: 'small', style: 'margin-left:auto', title: '系統會先列出建議分類清單，確認後再套用，不會動到已分好類的專案', onclick: autoCategorizeDialog}, `✨ 自動幫未分類歸類（${uncatTotal}）`) : null),
     h('div', {class: 'row', style: 'margin:-4px 0 14px;justify-content:space-between'},
       h('div', {class: 'row'},
         h('button', {class: 'primary', onclick: () => newProjectDlg('design', 'product6')}, '★ 新增產品設計全流程（6 階段）'),
@@ -3073,6 +3211,7 @@ function renderHome() {
     const vars = variantsOf(p);
     return h('div', {class: 'pcard' + (isPinned(p.id) ? ' pinned' : ''), onclick: () => openProject(p.id)}, pinBtn(p),
       h('b', null, p.name),
+      h('div', {style: 'margin:4px 0'}, catBadge(p, true)),
       h('div', {class: 'muted', style: 'font-size:13px'}, KIND_LABEL[projKind(p)], '・', projStageInfo(p).label,
         poolCnt ? h('span', {class: 'wtoc-pool-pill', title: '打開本專案點子池', onclick: e => { e.stopPropagation(); openRootPool(p); }}, `💡 ${poolCnt} 點子`) : null),
       h('div', {class: 'muted', style: 'font-size:13px'}, '更新 ', fmtTime(p.updatedAt), `・已填 ${done}/${p.modules.length}`),
@@ -3085,7 +3224,7 @@ function renderHome() {
     const t = h('table', {class: 'wtoc'},
       h('thead', null, h('tr', null,
         h('th', {class: 'c'}, '項次'),
-        h('th', null, '專案名稱／方案版本'),
+        h('th', null, '專案名稱／主題分類／方案版本'),
         h('th', null, '目前進度階段'),
         h('th', null, '主題摘要（一句話）'),
         h('th', {class: 'c'}, '完成度'),
@@ -3097,7 +3236,7 @@ function renderHome() {
       tb.append(h('tr', {class: 'wtoc-sec'},
         h('td', {colspan: 7}, sec.title, h('span', {class: 'cnt'}, `共 ${sec.list.length} 個母專案${totalVars ? `（含 ${totalVars} 個方案版本）` : ''}` + (sec.desc ? '｜' + sec.desc : '')))));
       if (!sec.list.length) {
-        tb.append(h('tr', null, h('td', {colspan: 7, class: 'muted c', style: 'padding:12px'}, ui.q ? '沒有符合搜尋的專案。' : '目前尚無專案。')));
+        tb.append(h('tr', null, h('td', {colspan: 7, class: 'muted c', style: 'padding:12px'}, (ui.q || ui.cat) ? '這個分類或搜尋條件下目前沒有符合的專案。' : '目前尚無專案。')));
         return;
       }
       sec.list.forEach((p, idx) => {
@@ -3112,6 +3251,7 @@ function renderHome() {
           h('td', {class: 'pname'},
             isPinned(p.id) ? h('span', {class: 'p-pin'}, '釘選') : null,
             p.name,
+            catBadge(p, true),
             poolCnt ? h('span', {class: 'wtoc-pool-pill', title: `打開「${p.name}」的專屬點子池`, onclick: e => { e.stopPropagation(); openRootPool(p); }}, `💡 ${poolCnt}`) : null,
             vars.length ? h('button', {class: 'wtoc-tog', title: isCol ? '展開此專案底下的方案版本' : '收合方案版本', onclick: e => { e.stopPropagation(); collapsedMap[p.id] = !collapsedMap[p.id]; saveUi(); draw(); }}, `${isCol ? '▸' : '▾'} ${vars.length} 方案`) : null),
           h('td', {class: 'pstage'}, h('span', {class: 'tag' + (st.has ? '' : ' warn')}, st.label)),
@@ -3146,30 +3286,31 @@ function renderHome() {
     const wrap = h('div');
     if (title) wrap.append(h('h2', null, title, h('span', {class: 'muted', style: 'font-size:13px;font-weight:400;margin-left:8px'}, list.length + ' 個')));
     if (desc) wrap.append(h('p', {class: 'desc'}, desc));
-    if (!list.length) wrap.append(h('div', {class: 'empty-hint'}, ui.q ? '沒有符合搜尋的專案。' : '還沒有專案。'));
+    if (!list.length) wrap.append(h('div', {class: 'empty-hint'}, (ui.q || ui.cat) ? '這個分類或搜尋條件下目前沒有符合的專案。' : '還沒有專案。'));
     else wrap.append(h('div', {class: 'projects'}, list.map(cardOf)));
     return wrap;
   };
   const matchProj = (p, q) => {
     if (!q) return true;
     const poolTxt = ((p.m.pool || {}).items || []).map(it => it.text || '').join(' ');
-    if ((p.name + ' ' + projSummary(p) + ' ' + projStageInfo(p).label + ' ' + poolTxt).toLowerCase().includes(q)) return true;
-    return variantsOf(p).some(v => (v.name + ' ' + projSummary(v) + ' ' + (v.verStatus || '')).toLowerCase().includes(q));
+    if ((p.name + ' ' + projCat(p) + ' ' + projSummary(p) + ' ' + projStageInfo(p).label + ' ' + poolTxt).toLowerCase().includes(q)) return true;
+    return variantsOf(p).some(v => (v.name + ' ' + projCat(v) + ' ' + projSummary(v) + ' ' + (v.verStatus || '')).toLowerCase().includes(q));
   };
   const draw = () => {
     body.innerHTML = '';
     const q = (ui.q || '').trim().toLowerCase();
-    const list = roots.filter(p => (ui.tab === 'all' || projKind(p) === ui.tab) && matchProj(p, q))
+    const list = roots.filter(p => (ui.tab === 'all' || projKind(p) === ui.tab) && matchCat(p) && matchProj(p, q))
       .sort(sorters[ui.sort] || sorters.updated);
     const pinned = list.filter(p => isPinned(p.id)), rest = list.filter(p => !isPinned(p.id));
     const sections = [];
-    if (pinned.length) sections.push({title: '★ 釘選專案', list: pinned, desc: '常用專案固定置頂'});
+    const catTag = ui.cat ? (ui.cat === '__none__' ? '【未分類】' : `【${ui.cat}】`) : '';
+    if (pinned.length) sections.push({title: `★ 釘選專案${catTag}`, list: pinned, desc: '常用專案固定置頂'});
     if (ui.tab === 'all' && !q) {
-      sections.push({title: '一、發想專案與題材庫', list: rest.filter(p => projKind(p) === 'idea'), desc: '題材探索（階段 ①～②）：累積專屬點子池並展開方案版本'});
-      sections.push({title: '二、產品設計專案', list: rest.filter(p => projKind(p) === 'design'), desc: '產品設計主線（階段 ①～⑥）：含專屬點子池與旗下各點子方案版本'});
+      sections.push({title: `一、發想專案與題材庫${catTag}`, list: rest.filter(p => projKind(p) === 'idea'), desc: '題材探索（階段 ①～②）：累積專屬點子池並展開方案版本'});
+      sections.push({title: `二、產品設計專案${catTag}`, list: rest.filter(p => projKind(p) === 'design'), desc: '產品設計主線（階段 ①～⑥）：含專屬點子池與旗下各點子方案版本'});
     } else {
-      const label = q ? `搜尋結果「${ui.q.trim()}」` : (ui.tab === 'idea' ? '發想專案' : '設計專案');
-      sections.push({title: pinned.length ? '其他專案' : label, list: rest, desc: ''});
+      const label = q ? `搜尋結果「${ui.q.trim()}」${catTag}` : `${ui.tab === 'idea' ? '發想專案' : '設計專案'}${catTag}`;
+      sections.push({title: pinned.length ? `其他專案${catTag}` : label, list: rest, desc: ''});
     }
     lastSections = sections;
     if (curLay === 'toc') body.append(renderWordToc(sections, q));
@@ -3475,17 +3616,33 @@ function renameProjectDlg(p) {
 function newProjectDlg(kind, defaultTpl) {
   kind = kind || 'design';
   const name = h('input', {placeholder: kind === 'idea' ? '例：蚊子、據點長輩健康（題材）' : '例：長者單手開蓋藥盒、智慧防滑復健鞋（產品主題）'});
+  const cats = allProjCats();
+  const catSel = h('select', null,
+    h('option', {value: ''}, '先不分類（之後隨時可設）'),
+    cats.map(c => h('option', {value: c}, `🏷️ ${c}`)),
+    h('option', {value: '__custom__'}, '＋ 自行輸入新分類…'));
+  const catCustom = h('input', {placeholder: '輸入自訂分類名稱（例：兒童創意、環保節能）', style: 'display:none;margin-top:6px'});
+  if (ui.cat && ui.cat !== '__none__' && cats.includes(ui.cat)) catSel.value = ui.cat;
+  catSel.addEventListener('change', () => {
+    catCustom.style.display = catSel.value === '__custom__' ? 'block' : 'none';
+    if (catSel.value === '__custom__') catCustom.focus();
+  });
   const tplBox = h('div');
   const entries = Object.entries(TEMPLATES).filter(([k, t]) => t.kind === kind);
   const pickKey = defaultTpl && TEMPLATES[defaultTpl] ? defaultTpl : (entries[0] ? entries[0][0] : '');
   entries.forEach(([k, t]) => tplBox.append(h('label', {style: 'display:block;margin:6px 0'},
     h('input', {type: 'radio', name: 'tpl', value: k, checked: k === pickKey ? true : null}), ' ', t.name,
     h('span', {class: 'muted', style: 'font-size:12px'}, `（${t.keys.length} 個模組）`))));
-  openDlg('新增' + KIND_LABEL[kind], h('div', null, h('label', {class: 'f'}, h('span', null, kind === 'idea' ? '題材名稱' : '產品／設計主題'), name), h('p', {class: 'muted', style: 'margin:12px 0 4px'}, '選擇模板（之後可在各階段隨時增減進階工具）'), tplBox), () => {
+  openDlg('新增' + KIND_LABEL[kind], h('div', null,
+    h('label', {class: 'f'}, h('span', null, kind === 'idea' ? '題材名稱' : '產品／設計主題'), name),
+    h('label', {class: 'f', style: 'margin-top:10px'}, h('span', null, '主題分類（選填，方便在首頁依類別篩選）'), catSel, catCustom),
+    h('p', {class: 'muted', style: 'margin:12px 0 4px'}, '選擇模板（之後可在各階段隨時增減進階工具）'), tplBox), () => {
     if (!name.value.trim()) { name.focus(); return false; }
     const tpl = tplBox.querySelector('input:checked').value;
     const mods = tpl === 'paperOrig' ? PAPER_ORIG_KEYS.slice() : ALL_KEYS.filter(k => TEMPLATES[tpl].keys.includes(k));
+    const chosenCat = catSel.value === '__custom__' ? catCustom.value.trim() : catSel.value;
     const p = {id: rid(), name: name.value.trim(), template: tpl, kind, modules: mods, m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true};
+    if (chosenCat) p.category = chosenCat;
     db.projects.push(p); touch(p.id); openProject(p.id);
   }, '建立');
   setTimeout(() => name.focus(), 50);
@@ -4716,6 +4873,22 @@ function renderManage() {
   kindSel.value = projKind(p);
   kindSel.addEventListener('change', () => { p.kind = kindSel.value; touch(); renderSide(); });
 
+  const cats = allProjCats();
+  const catSel = h('select', null,
+    h('option', {value: ''}, '未分類'),
+    cats.map(c => h('option', {value: c}, `🏷️ ${c}`)),
+    h('option', {value: '__custom__'}, '＋ 自行輸入新分類…'));
+  catSel.value = String(p.category || '').trim();
+  catSel.addEventListener('change', () => {
+    if (catSel.value === '__custom__') {
+      catSel.value = String(p.category || '').trim();
+      editCategoryDlg(p);
+      return;
+    }
+    if (catSel.value) p.category = catSel.value; else delete p.category;
+    touch(p.id); renderSide();
+  });
+
   // 專案歸屬與方案版本設定（支援將舊的獨立專案歸併到母專案底下成為方案版本）
   const ownChildren = variantsOf(p);
   const otherRoots = rootProjects().filter(x => x.id !== p.id);
@@ -4741,6 +4914,7 @@ function renderManage() {
     h('div', {class: 'fields'},
       h('label', {class: 'f'}, h('span', null, '專案名稱'), nameIn),
       h('label', {class: 'f'}, h('span', null, '專案類型'), kindSel),
+      !p.locked ? h('label', {class: 'f'}, h('span', null, '主題分類（首頁可依此分類篩選）'), catSel) : null,
       !p.locked ? h('label', {class: 'f'}, h('span', null, '專案歸屬（可把舊專案歸併為某主題的方案版本）'), parSel,
         ownChildren.length ? h('div', {class: 'fex'}, `此母專案底下已有 ${ownChildren.length} 個子方案版本，不能再掛到其他專案下。`) : null) : null,
       !p.locked && isVariant(p) ? h('label', {class: 'f'}, h('span', null, '方案版本狀態'), vsSel) : null),
