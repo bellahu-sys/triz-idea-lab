@@ -384,7 +384,7 @@ dialog.wide-dlg{width:min(760px,95vw)}
   <nav class="side" id="side"></nav>
   <main id="main"></main>
 </div>
-<button class="fab primary" id="fab">記錄靈感</button>
+<button class="fab primary" id="fab" title="隨時快速記下靈感，或開啟「跨領域靈感轉譯器」請任何 AI 轉成 TRIZ 筆記、產品點子與教案">💡 記錄／轉譯靈感</button>
 
 <dialog id="dlg"></dialog>
 
@@ -399,7 +399,7 @@ dialog.wide-dlg{width:min(760px,95vw)}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v3.8';
+const APP_VERSION = 'v3.9';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -3348,7 +3348,10 @@ function renderHome() {
       h('div', {class: 'card-h'}, h('b', null, it.text || '（無標題）'), h('span', {class: 'muted', style: 'font-size:12px'}, fmtTime(it.at))),
       it.url ? h('div', null, h('span', {class: 'tag'}, platformOf(it.url)), h('a', {href: it.url, target: '_blank', rel: 'noopener'}, it.url)) : null,
       it.note ? h('div', {class: 'muted'}, it.note) : null,
-      h('div', {class: 'row', style: 'margin-top:6px'}, destKind, sel, h('button', {class: 'small danger', onclick: () => { if (confirm('刪除這則靈感？')) { db.inbox = db.inbox.filter(x => x !== it); touchInbox(); render(); } }}, '刪除'))));
+      h('div', {class: 'row', style: 'margin-top:6px'},
+        h('button', {class: 'small primary', title: '用跨領域靈感轉譯器請任何 AI 拆出 TRIZ 原理、產品點子與教案素材', onclick: () => quickCaptureDlg({tab: 'translate', text: it.text || '', url: it.url || '', note: it.note || ''})}, '🌱 AI 轉譯'),
+        destKind, sel,
+        h('button', {class: 'small danger', onclick: () => { if (confirm('刪除這則靈感？')) { db.inbox = db.inbox.filter(x => x !== it); touchInbox(); render(); } }}, '刪除'))));
   });
   inboxWrap.append(box);
 }
@@ -3647,33 +3650,283 @@ function newProjectDlg(kind, defaultTpl) {
   }, '建立');
   setTimeout(() => name.focus(), 50);
 }
-function quickCaptureDlg() {
-  const text = h('input', {placeholder: '想到什麼？'}), url = h('input', {placeholder: 'YouTube、IG、網頁連結（選填）'}), note = h('textarea', {rows: 3, placeholder: '補充筆記（選填）'});
-  const target = h('select', null, h('option', {value: ''}, '先放收件匣'), liveProjects().filter(p => !p.locked).map(p => h('option', {value: p.id}, (isVariant(p) ? '　└ ' : '') + '直接存到：' + p.name)));
-  const kind = h('select', null, h('option', {value: 'pool'}, '存成點子池的一則點子（會存到所屬母專案點子池）'), h('option', {value: 'media'}, '存成靈感素材'), h('option', {value: 'insight'}, '存成思路紀錄（之後再補完整）'));
+const CROSS_DOMAINS = [
+  '銀髮長照與照護輔具',
+  '居家與生活用品',
+  '美妝與個人照護',
+  '據點長輩課程與教案（5 分鐘破冰話題／手作靈感）',
+  '系統流程與服務設計'
+];
+function buildCrossDomainPrompt(title, url, note, domains) {
+  const today = new Date().toLocaleDateString('zh-TW');
+  const domList = domains && domains.length ? domains : CROSS_DOMAINS;
+  const out = [];
+  out.push('【TRIZ 創意設計資料庫・跨領域靈感轉譯指令】');
+  out.push('我是一位重視「跨領域學習 → 整理筆記 → TRIZ 解題 → 產品設計 → 長輩據點教案」的創意學習者。');
+  out.push('請幫我把下面這則跨領域新知（影片／文章／案例）拆解並「特性轉移」成我可以立刻存進資料庫的筆記、點子與教案靈感。');
+  out.push('', '## 1. 我看到的跨領域素材');
+  out.push(`- 標題／主題：${title || '（請依下方連結或筆記內容判斷）'}`);
+  if (url) out.push(`- 原始連結：${url}`);
+  if (note) out.push(`- 我的初步心得與重點：${note}`);
+  out.push('', '## 2. 請幫我跨領域搬家（特性轉移）到以下方向');
+  domList.forEach(d => out.push(`- ${d}`));
+  out.push('', '## 3. 請你協助拆解的 4 件事');
+  out.push('1. 用白話提煉這則素材的「核心科學／設計原理」（並點出對應的 TRIZ 發明原理或科學效應）。');
+  out.push('2. 說明這套邏輯「怎麼跨領域搬家」到我關心的領域。');
+  out.push('3. 直接發想 3 個具體、有畫面感的「產品設計／服務改善／教案點子」，收進點子池。');
+  out.push('4. 寫一段「如何轉化成據點長輩課程的 5 分鐘破冰話題或教案延伸」。');
+  out.push('', '## 4. 回覆格式規定（非常重要，讓我能一鍵貼回 TRIZ 資料庫）');
+  out.push('1. 全程使用「台灣繁體中文」與親切白話文，不要堆砌難懂術語。');
+  out.push('2. 請嚴格保留下方英文代號鍵名不要更動，字串內換行請用 \\n，並用開始與結束標記包住完整合法 JSON：');
+  const skeleton = {
+    modules: {
+      media: {
+        rows: [
+          {
+            title: title || '跨領域素材標題',
+            url: url || '',
+            note: '一句話重點摘要＋它解決了什麼問題',
+            date: today
+          }
+        ]
+      },
+      insight: {
+        items: [
+          {
+            title: `【跨領域筆記】${title || '主題名稱'}`,
+            date: today,
+            status: '待驗證',
+            method: '特性轉移／跨領域類比',
+            trigger: url ? `來源連結：${url}` : '跨領域學習筆記',
+            finding: '1) 核心原理與對應 TRIZ 發明原理：\n2) 可搬家的萬用邏輯：',
+            decision: '下一步想驗證或優先收斂的方向：',
+            extend: '【轉成據點長輩課程／教案靈感】5 分鐘開場問句與活動延伸：'
+          }
+        ]
+      },
+      pool: {
+        items: [
+          {
+            text: '衍生點子 1 標題（具體產品或服務名稱）',
+            type: '點子',
+            detail: '把原本的原理怎麼搬家應用、解決什麼生活痛點',
+            source: `跨領域轉譯：${title || '外部素材'}`,
+            tags: '跨領域轉譯,銀髮長照',
+            status: '新點子'
+          },
+          {
+            text: '衍生點子 2 標題',
+            type: '點子',
+            detail: '具體說明',
+            source: `跨領域轉譯：${title || '外部素材'}`,
+            tags: '跨領域轉譯,居家生活',
+            status: '新點子'
+          },
+          {
+            text: '衍生點子 3 標題',
+            type: '點子',
+            detail: '具體說明',
+            source: `跨領域轉譯：${title || '外部素材'}`,
+            tags: '跨領域轉譯,據點教案',
+            status: '新點子'
+          }
+        ]
+      }
+    }
+  };
+  out.push('===TRIZ_FILL_START===');
+  out.push(JSON.stringify(skeleton, null, 2));
+  out.push('===TRIZ_FILL_END===');
+  return out.join('\n');
+}
+function quickCaptureDlg(prefill) {
+  const opts = (prefill && !(prefill instanceof Event)) ? prefill : {};
+  let tab = opts.tab || 'quick';
+
+  // Tab 1: 快速記錄靈感
+  const text = h('input', {value: opts.text || '', placeholder: '想到什麼？或輸入影片／文章標題'});
+  const url = h('input', {value: opts.url || '', placeholder: 'YouTube、IG、新聞或文章連結（選填）'});
+  const note = h('textarea', {rows: 3, placeholder: '補充筆記或靈感重點（選填）'});
+  note.value = opts.note || '';
+  const allLive = liveProjects().filter(p => !p.locked);
+  const target = h('select', null,
+    h('option', {value: ''}, '先放首頁「靈感收件匣」'),
+    allLive.map(p => h('option', {value: p.id}, (isVariant(p) ? '　└ ' : '') + '直接存到：' + p.name)));
+  const kind = h('select', null,
+    h('option', {value: 'pool'}, '存成點子池的一則點子（會存到所屬母專案點子池）'),
+    h('option', {value: 'media'}, '存成靈感素材'),
+    h('option', {value: 'insight'}, '存成思路紀錄（之後再補完整）'));
   if (state.pid && cur() && !cur().deleted && !cur().locked) target.value = state.pid;
-  openDlg('記錄靈感', h('div', {style: 'display:grid;gap:8px'}, text, url, note, target, kind), () => {
-    if (!text.value.trim() && !url.value.trim()) { text.focus(); return false; }
-    const it = {text: text.value.trim(), url: url.value.trim(), note: note.value.trim(), at: now()};
-    const p = getProj(target.value);
-    if (p && kind.value === 'pool') {
-      const dst = rootOf(p);
-      poolAdd(dst, [PI(it.text || it.url, '點子', '記錄靈感', [it.note, it.url].filter(Boolean).join('\n'))]);
-      touch(dst.id);
-    } else if (p && kind.value === 'insight') {
-      if (!p.modules.includes('insight')) p.modules = ALL_KEYS.filter(k => k === 'insight' || p.modules.includes(k));
-      p.m.insight = p.m.insight || {}; p.m.insight.items = p.m.insight.items || [];
-      p.m.insight.items.push(R({title: it.text || it.url, date: new Date().toLocaleDateString('zh-TW'), status: '待驗證', finding: [it.note, it.url].filter(Boolean).join('\n')}));
-      touch(p.id);
-    } else if (p) {
-      if (!p.modules.includes('media')) p.modules.push('media');
-      p.m.media = p.m.media || {}; p.m.media.rows = p.m.media.rows || [];
-      p.m.media.rows.push(R({title: it.text, url: it.url, note: it.note, date: new Date().toLocaleDateString('zh-TW')}));
-      touch(p.id);
-    } else { db.inbox.push(it); touchInbox(); }
-    render();
-  }, '儲存');
-  setTimeout(() => text.focus(), 50);
+
+  // Tab 2: 跨領域靈感轉譯器（複製指令給任何 AI）
+  const cdTitle = h('input', {value: opts.text || '', placeholder: '例：台灣突破：精準診斷思覺失調（北榮 AI 腦影像平台）'});
+  const cdUrl = h('input', {value: opts.url || '', placeholder: '貼上 YouTube、文章或新聞網址（選填）'});
+  const cdNote = h('textarea', {rows: 3, placeholder: '這支影片或文章講了什麼？或是你有什麼初步感覺？（寫兩三句就能讓任何 AI 拆得超精準！）'});
+  cdNote.value = opts.note || '';
+  const domCbs = CROSS_DOMAINS.map(d => ({name: d, cb: h('input', {type: 'checkbox', checked: true})}));
+  const cdTa = h('textarea', {class: 'ai-prompt-box', rows: 10});
+  const cdStat = h('span');
+  const rebuildCd = () => {
+    const picked = domCbs.filter(x => x.cb.checked).map(x => x.name);
+    const txt = buildCrossDomainPrompt(cdTitle.value.trim(), cdUrl.value.trim(), cdNote.value.trim(), picked);
+    cdTa.value = txt;
+    cdStat.textContent = `指令約 ${txt.length} 字（適用 ChatGPT／Claude／Gemini／Meta 等所有 AI）`;
+  };
+  [cdTitle, cdUrl, cdNote].forEach(el => el.addEventListener('input', rebuildCd));
+  domCbs.forEach(x => x.cb.addEventListener('change', rebuildCd));
+
+  // Tab 3: 貼上 AI 轉譯結果（一鍵存入專案）
+  const roots = rootProjects().filter(p => !p.locked);
+  const dstSel = h('select', null, roots.map(p => h('option', {value: p.id}, (projCat(p) ? `[${projCat(p)}] ` : '') + p.name)));
+  if (state.pid && cur() && !cur().deleted && !cur().locked) {
+    const r = rootOf(cur());
+    if (r && roots.some(x => x.id === r.id)) dstSel.value = r.id;
+  } else {
+    const elder = roots.find(p => /銀髮|長照|長輩/.test(p.name));
+    if (elder) dstSel.value = elder.id;
+  }
+  const cdPasteTa = h('textarea', {class: 'ai-prompt-box', rows: 9, placeholder: '把任何 AI 回覆的整段文字直接貼在這裡（不用刪前後開場白），系統會自動預覽將存入的「靈感素材＋思路紀錄＋點子池」…'});
+  const cdPrevBox = h('div');
+  let cdLastPlan = null;
+  const cdApplyBtn = h('button', {class: 'primary', disabled: true}, '✅ 步驟二：確認存入選定專案');
+  const runCdPreview = () => {
+    cdPrevBox.innerHTML = '';
+    cdLastPlan = null;
+    cdApplyBtn.disabled = true;
+    const dstP = getProj(dstSel.value);
+    if (!dstP) {
+      cdPrevBox.append(h('div', {class: 'ai-warn'}, '目前沒有可存入的專案，請先在首頁新增一個專案。'));
+      return;
+    }
+    if (!cdPasteTa.value.trim()) {
+      cdPrevBox.append(h('p', {class: 'hint', style: 'margin-top:8px'}, '貼上 AI 回覆後，系統會自動檢查並列出準備寫入的「靈感素材」「思路紀錄」「點子池」項目。'));
+      return;
+    }
+    const parsed = extractJsonBlockFromAi(cdPasteTa.value);
+    if (parsed.error) {
+      cdPrevBox.append(h('div', {class: 'ai-warn'}, '⚠️ ' + parsed.error));
+      return;
+    }
+    const plan = buildAiFillPlan(dstP, parsed, 'fill_blank');
+    const totalMod = plan.filter(x => x.totalFields || x.totalRows).length;
+    const totalR = plan.reduce((a, b) => a + b.totalRows, 0);
+    const totalF = plan.reduce((a, b) => a + b.totalFields, 0);
+    if (!totalMod) {
+      cdPrevBox.append(h('div', {class: 'ai-warn'}, 'ℹ️ 內容已存在於這個專案裡（系統自動略過重複項目），或尚未找到可新增的內容。'));
+      return;
+    }
+    cdLastPlan = {dstP, plan};
+    cdApplyBtn.disabled = false;
+    const ul = h('ul');
+    plan.forEach(item => {
+      const parts = [];
+      if (item.totalFields) parts.push(`寫入 ${item.totalFields} 個欄位`);
+      if (item.totalRows) parts.push(`新增 ${item.totalRows} 筆內容`);
+      if (item.skipped) parts.push(`略過重複 ${item.skipped} 項`);
+      ul.append(h('li', null, h('b', null, item.title), '：', parts.join('、')));
+    });
+    cdPrevBox.append(h('div', {class: 'ai-preview'},
+      h('b', {style: 'color:var(--accent)'}, `✅ 檢查通過！準備存入「${dstP.name}」（共 ${totalMod} 個模組、${totalR} 筆新項目${totalF ? `＋${totalF} 欄位` : ''}）`),
+      ul));
+  };
+  cdApplyBtn.addEventListener('click', () => {
+    if (!cdLastPlan) { runCdPreview(); return; }
+    const {dstP, plan} = cdLastPlan;
+    if (dstP.locked) { alert('此為鎖定範本，請改選其他專案。'); return; }
+    const res = applyAiFillPlan(dstP, plan);
+    touch(dstP.id);
+    setSync(`已將跨領域靈感存入「${dstP.name}」`);
+    alert(`存入完成！\n已將跨領域筆記與衍生點子寫入「${dstP.name}」（共更新 ${res.modDone} 個模組、新增 ${res.rowDone} 筆資料）。`);
+    dlg.close();
+    go('project', dstP.id, res.firstKey || 'pool');
+  });
+  dstSel.addEventListener('change', () => { if (cdPasteTa.value.trim()) runCdPreview(); });
+  cdPasteTa.addEventListener('paste', () => setTimeout(runCdPreview, 30));
+
+  const bodyBox = h('div');
+  const setTab = next => {
+    tab = next;
+    [b1, b2, b3].forEach(b => { b.className = b.dataset.t === tab ? 'on' : ''; });
+    drawTab();
+  };
+  const drawTab = () => {
+    bodyBox.innerHTML = '';
+    if (tab === 'quick') {
+      bodyBox.append(
+        h('div', {style: 'display:grid;gap:8px'}, text, url, note, target, kind),
+        h('div', {class: 'row', style: 'margin-top:12px;justify-content:space-between'},
+          h('button', {class: 'small', onclick: () => {
+            if (!cdTitle.value.trim() && text.value.trim()) cdTitle.value = text.value.trim();
+            if (!cdUrl.value.trim() && url.value.trim()) cdUrl.value = url.value.trim();
+            if (!cdNote.value.trim() && note.value.trim()) cdNote.value = note.value.trim();
+            setTab('translate');
+          }}, '🌱 想請 AI 幫我轉譯成 TRIZ 筆記與點子 →'),
+          h('button', {class: 'primary', onclick: () => {
+            if (!text.value.trim() && !url.value.trim()) { text.focus(); return; }
+            const it = {text: text.value.trim(), url: url.value.trim(), note: note.value.trim(), at: now()};
+            const p = getProj(target.value);
+            if (p && kind.value === 'pool') {
+              const dst = rootOf(p);
+              poolAdd(dst, [PI(it.text || it.url, '點子', '記錄靈感', [it.note, it.url].filter(Boolean).join('\n'))]);
+              touch(dst.id);
+            } else if (p && kind.value === 'insight') {
+              if (!p.modules.includes('insight')) p.modules = ALL_KEYS.filter(k => k === 'insight' || p.modules.includes(k));
+              p.m.insight = p.m.insight || {}; p.m.insight.items = p.m.insight.items || [];
+              p.m.insight.items.push(R({title: it.text || it.url, date: new Date().toLocaleDateString('zh-TW'), status: '待驗證', finding: [it.note, it.url].filter(Boolean).join('\n')}));
+              touch(p.id);
+            } else if (p) {
+              if (!p.modules.includes('media')) p.modules.push('media');
+              p.m.media = p.m.media || {}; p.m.media.rows = p.m.media.rows || [];
+              p.m.media.rows.push(R({title: it.text, url: it.url, note: it.note, date: new Date().toLocaleDateString('zh-TW')}));
+              touch(p.id);
+            } else { db.inbox.push(it); touchInbox(); }
+            dlg.close();
+            render();
+          }}, '💾 儲存靈感')));
+      setTimeout(() => text.focus(), 30);
+    } else if (tab === 'translate') {
+      rebuildCd();
+      bodyBox.append(
+        h('p', {class: 'hint', style: 'margin:6px 0 8px'}, '看到有趣的跨領域影片、新聞或書摘？填下基本資料，一鍵複製指令貼給 ChatGPT／Claude／Gemini 等任何 AI，它就會幫你拆出 TRIZ 原理、3 個跨領域產品點子與長輩教案靈感！'),
+        h('div', {class: 'fields'},
+          h('label', {class: 'f wide'}, h('span', null, '素材標題或主題'), cdTitle),
+          h('label', {class: 'f wide'}, h('span', null, '原始連結（YouTube／文章網址，選填）'), cdUrl),
+          h('label', {class: 'f wide'}, h('span', null, '重點摘要或我的初步心得（選填，寫兩三句 AI 會拆得更準！）'), cdNote)),
+        h('div', {style: 'margin:8px 0'},
+          h('div', {style: 'font-size:12.5px;font-weight:700;color:var(--sub);margin-bottom:4px'}, '想把這個靈感「特性轉移」搬家到哪些方向？'),
+          h('div', {class: 'row', style: 'gap:10px'},
+            domCbs.map(x => h('label', {style: 'display:inline-flex;align-items:center;gap:4px;font-size:12.5px'}, x.cb, x.name)))),
+        h('div', {class: 'ai-meta'}, cdStat,
+          h('div', {class: 'row'},
+            h('button', {class: 'small primary', onclick: () => {
+              copyText(cdTa.value);
+              alert('已複製「跨領域靈感轉譯指令」！\n\n直接貼到 ChatGPT、Claude、Gemini 或任何你常用的 AI，拿到回覆後再點隔壁「3. 貼上 AI 轉譯結果」一鍵存進專案！');
+            }}, '📋 一鍵複製轉譯指令'),
+            h('button', {class: 'small', onclick: () => setTab('paste')}, '➡️ 拿到 AI 回覆了，一鍵存進專案'))),
+        cdTa);
+    } else {
+      bodyBox.append(
+        h('p', {class: 'hint', style: 'margin:6px 0 8px'}, '選好要存放的專案，把剛才 AI 回覆的整段文字貼進來（不用手動刪開場白），系統會自動安全追加到「靈感素材＋思路紀錄＋點子池」，絕不覆蓋舊資料！'),
+        h('div', {class: 'fields'},
+          h('label', {class: 'f wide'}, h('span', null, '要存入哪一個專案？'), dstSel)),
+        cdPasteTa,
+        h('div', {class: 'row', style: 'margin-top:8px;justify-content:space-between'},
+          h('div', {class: 'row'},
+            h('button', {onclick: runCdPreview}, '🔍 步驟一：檢查與預覽內容'),
+            cdApplyBtn),
+          h('button', {class: 'small', onclick: () => { cdPasteTa.value = ''; runCdPreview(); }}, '清空重貼')),
+        cdPrevBox);
+      runCdPreview();
+    }
+  };
+  const b1 = h('button', {class: tab === 'quick' ? 'on' : '', 'data-t': 'quick', onclick: () => setTab('quick')}, '1. 快速記錄靈感');
+  const b2 = h('button', {class: tab === 'translate' ? 'on' : '', 'data-t': 'translate', onclick: () => setTab('translate')}, '2. 跨領域轉譯（複製給 AI）');
+  const b3 = h('button', {class: tab === 'paste' ? 'on' : '', 'data-t': 'paste', onclick: () => setTab('paste')}, '3. 貼上 AI 轉譯結果');
+  const wrap = h('div', null,
+    h('div', {class: 'tabs', style: 'margin-bottom:10px'}, b1, b2, b3),
+    bodyBox);
+  drawTab();
+  openDlg('💡 記錄與跨領域轉譯靈感', wrap, null, '關閉', true);
 }
 
 /* ---------- 多 AI 協作接力包（Claude / Gemini / Meta 省用量專用） ---------- */

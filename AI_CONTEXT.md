@@ -54,7 +54,7 @@
 - 專案範本組合：`const TEMPLATES =`
 - 舊專案升級遷移：`function migrate()`（目前最新旗標 `_v21`，自動關聯舊 `designId` 為子方案）
 - 專案專屬點子池與多方案版本（v3.5）：`function renderVariantBar(`（頂部母專案＋多方案切換列）、`function spawnVariantDlg(`（從點子池套用模版開新方案）、`function movePoolItems(` / `function movePoolItemDlg(`（點子歸戶搬移）、`function renderPool()`（依專案分組之「點子歸戶總管」）
-- 多 AI 接力引擎：`const AI_ROLES =`、`function openAiHandoffDlg(`（單一專案設計接力 4 分頁：討論接力／`buildAiFillPrompt` 跨 AI 自動填表指令／`extractJsonBlockFromAi`＋`buildAiFillPlan`＋`applyAiFillPlan` 預覽與安全寫入／記錄結論）、`function renameProjectDlg(`（側邊欄專案快速改名）、`function openSystemAiHubDlg(`（全域系統改版＋跨專案交接中心）
+- 多 AI 接力引擎：`const AI_ROLES =`、`function openAiHandoffDlg(`（單一專案設計接力 4 分頁：討論接力／`buildAiFillPrompt` 跨 AI 自動填表指令／`extractJsonBlockFromAi`＋`buildAiFillPlan`＋`applyAiFillPlan` 預覽與安全寫入／記錄結論）、`function quickCaptureDlg(`＋`function buildCrossDomainPrompt(`（v3.9 跨領域靈感轉譯器：一鍵產生指令＋貼上預覽寫入靈感素材／思路紀錄／點子池）、`function renameProjectDlg(`（側邊欄專案快速改名）、`function openSystemAiHubDlg(`（全域系統改版＋跨專案交接中心）
 - 6 階段流程條與目錄：`function renderHome()`（Word 樹狀階層目錄：母專案＋縮排子方案＋v3.8 主題分類篩選列與 `catBadge`／`editCategoryDlg`／`autoCategorizeDialog`）、`function importOneNoteBundle()`（一鍵匯入 OneNote 專案與點子庫）、`function importBhBundle()`（一鍵匯入 BH 思維點子庫）、`function renderStageBar(`、`function openStageToolsDlg(`
 - 參考資料庫各分頁：`renderKb()`、`kbEffects()`、`kbPrinciples40()`、`kbKids50()`、`kbOneNoteTools()`、`kbBhTools()`；BH 鎖定範本於 `seedRefs()` 併同 `BH_REF_BUILDERS` 種入
 
