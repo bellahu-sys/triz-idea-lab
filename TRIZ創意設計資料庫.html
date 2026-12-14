@@ -36,7 +36,11 @@ header.top .brand{font-weight:700;font-size:17px;cursor:pointer;margin-right:aut
 nav.side{width:250px;flex:none;background:#fff;border-right:1px solid var(--line);padding:12px 0;
   position:sticky;top:52px;height:calc(100vh - 52px);overflow:auto}
 nav.side .proj{padding:0 14px 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
-nav.side .proj b{display:block;font-size:15px;margin-bottom:6px}
+nav.side .proj .proj-head{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-bottom:6px}
+nav.side .proj b{display:block;font-size:15px;margin-bottom:0;line-height:1.35;word-break:break-word}
+nav.side .proj b.editable{cursor:pointer;border-radius:4px;padding:1px 3px;margin:-1px -3px}
+nav.side .proj b.editable:hover{background:var(--accent-soft);color:var(--accent)}
+nav.side .proj .btn-rename{flex:none;font-size:11.5px;padding:2px 6px;border-radius:4px;white-space:nowrap}
 nav.side .grp{font-size:12px;color:var(--sub);padding:10px 14px 4px;letter-spacing:.05em}
 nav.side .item{display:block;padding:6px 14px 6px 18px;color:var(--ink);text-decoration:none;
   border-left:3px solid transparent;cursor:pointer;font-size:14px}
@@ -295,6 +299,10 @@ table.rt td.num{color:#8a959e;width:1%;white-space:nowrap}
 dialog.wide-dlg{width:min(760px,95vw)}
 .ai-meta{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12.5px;color:var(--sub);margin:6px 0}
 .ai-prompt-box{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55;background:#f8fafb;min-height:230px}
+.ai-preview{background:#f7fbfa;border:1px solid #cce6e1;border-radius:8px;padding:10px 12px;margin-top:10px;font-size:13px;max-height:240px;overflow:auto}
+.ai-preview ul{margin:6px 0 0 18px;padding:0}
+.ai-preview li{margin:4px 0}
+.ai-warn{background:#fff8eb;border:1px solid #f0d49a;color:#7a4e00;border-radius:6px;padding:7px 10px;font-size:12.5px;margin:6px 0}
 /* ---- 專案專屬點子池 × 多點子方案版本（v3.5） ---- */
 .vbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:13px}
 .vbar-lbl{font-size:12px;color:var(--sub);font-weight:600;margin-right:2px}
@@ -376,7 +384,7 @@ dialog.wide-dlg{width:min(760px,95vw)}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v3.6';
+const APP_VERSION = 'v3.7';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -2893,7 +2901,10 @@ function renderSide() {
   side.append(h('div', {class: 'proj'},
     h('a', {class: 'back', onclick: () => go('home')}, '← 回到專案總覽'),
     par ? h('a', {class: 'back', style: 'color:var(--accent);font-weight:600', onclick: () => openRootPool(p)}, `↑ 母專案：${compactText(par.name, 16)}（點子池）`) : null,
-    h('b', null, p.name, par ? ' ' : null, par ? verBadge(p.verStatus, true) : null),
+    h('div', {class: 'proj-head'},
+      h('b', p.locked ? null : {class: 'editable', title: '點此直接修改專案名稱', onclick: () => renameProjectDlg(p)},
+        p.name, par ? ' ' : null, par ? verBadge(p.verStatus, true) : null),
+      !p.locked ? h('button', {class: 'small btn-rename', title: '修改專案名稱', onclick: () => renameProjectDlg(p)}, '✏️ 改名') : null),
     h('div', {class: 'seg'},
       h('button', {class: state.view === 'project' ? 'on' : '', onclick: () => go('project', p.id, state.mod)}, '編輯'),
       h('button', {class: state.view === 'read' ? 'on' : '', onclick: () => go('read', p.id, state.mod)}, '閱讀')),
@@ -3440,6 +3451,27 @@ function openDlg(title, body, onOk, okText, wide) {
     onOk ? h('button', {class: 'primary', onclick: () => { if (onOk() !== false) dlg.close(); }}, okText || '確定') : null));
   dlg.showModal();
 }
+function renameProjectDlg(p) {
+  if (!p || p.locked) return;
+  const inp = h('input', {value: p.name || '', placeholder: '請輸入新的專案名稱'});
+  const doSave = () => {
+    const nv = inp.value.trim();
+    if (!nv) { inp.focus(); return false; }
+    if (nv !== p.name) {
+      p.name = nv;
+      touch(p.id);
+      setSync('已修改專案名稱');
+      render();
+    }
+    return true;
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (doSave()) dlg.close(); } });
+  openDlg('✏️ 修改專案名稱', h('div', null,
+    h('label', {class: 'f'}, h('span', null, '新專案名稱'), inp),
+    h('p', {class: 'hint', style: 'margin-top:8px'}, '改名後會自動存檔並同步更新所有選單與目錄，不會影響專案裡任何已填資料。')),
+    doSave, '儲存新名稱');
+  setTimeout(() => { inp.focus(); inp.select(); }, 50);
+}
 function newProjectDlg(kind, defaultTpl) {
   kind = kind || 'design';
   const name = h('input', {placeholder: kind === 'idea' ? '例：蚊子、據點長輩健康（題材）' : '例：長者單手開蓋藥盒、智慧防滑復健鞋（產品主題）'});
@@ -3596,12 +3628,423 @@ function buildAiHandoffPrompt(p, curKey, scope, roleKey, extraQ) {
   out.push('', '（回覆請使用繁體中文，條列精簡、少廢話，讓我方便直接貼回 TRIZ 資料庫或交接給下一個 AI。）');
   return out.join('\n');
 }
+function buildAiCoreCtxLines(p) {
+  const g = k => pm(p, k);
+  const ctxLines = [];
+  if (g('why').problem || g('opp').idea) ctxLines.push(`- 核心問題／概念：${compactText(g('opp').idea || g('why').reframed || g('why').problem, 160)}`);
+  if (g('opp').target || g('empathy').who || g('spec').user) ctxLines.push(`- 目標對象：${compactText(g('opp').target || g('empathy').who || g('spec').user, 120)}`);
+  if (g('opp').background) ctxLines.push(`- 專案背景摘要：${compactText(g('opp').background, 180)}`);
+  const sols = (g('solutions').items || []).map(x => x.name).filter(Boolean);
+  if (sols.length) ctxLines.push(`- 已產出概念／觸發解：${sols.slice(0, 6).join('、')}`);
+  if (g('proto').finalVer) ctxLines.push(`- 定案模型：${compactText(g('proto').finalVer, 100)}`);
+  if (g('graphic').brandName || g('graphic').slogan) ctxLines.push(`- 品牌視覺：${[g('graphic').brandName, g('graphic').slogan].filter(Boolean).join(' — ')}`);
+  const recentIns = (g('insight').items || []).slice(-2).map(x => `${x.title}${x.decision ? ' → 決定：' + compactText(x.decision, 80) : ''}`).filter(Boolean);
+  if (recentIns.length) ctxLines.push(`- 最近決策紀錄：${recentIns.join('；')}`);
+  return ctxLines;
+}
+function getModSchemaForFill(p, key) {
+  const mod = MOD[key];
+  if (!mod) return null;
+  const fieldMap = {};
+  const listMap = {};
+  const fields = [];
+  const lists = [];
+  (mod.sections || []).forEach(sec => {
+    if (sec.type === 'fields') {
+      (sec.fields || []).forEach(f => {
+        if (!f || !f.k || f.type === 'auto') return;
+        const opts = Array.isArray(f.options) ? f.options : null;
+        const info = {k: f.k, label: f.label || f.k, type: f.type || 'text', options: opts};
+        fieldMap[f.k] = info;
+        fields.push(info);
+      });
+    } else if (sec.type === 'table' && sec.k) {
+      const cols = (sec.cols || []).filter(c => c && c.k && c.type !== 'auto').map(c => ({
+        k: c.k, label: c.label || c.k, type: c.type || 'text', options: Array.isArray(c.options) ? c.options : null
+      }));
+      if (cols.length) {
+        const info = {k: sec.k, label: sec.label || sec.k, kind: 'table', cols};
+        listMap[sec.k] = info;
+        lists.push(info);
+      }
+    } else if (sec.type === 'cards' && sec.k) {
+      const cols = (sec.fields || []).filter(c => c && c.k && c.type !== 'auto').map(c => ({
+        k: c.k, label: c.label || c.k, type: c.type || 'text', options: Array.isArray(c.options) ? c.options : null
+      }));
+      if (cols.length) {
+        const info = {k: sec.k, label: sec.label || sec.k, kind: 'cards', cols};
+        listMap[sec.k] = info;
+        lists.push(info);
+      }
+    }
+  });
+  let special = null;
+  if (key === 'pool') {
+    special = 'pool';
+    const info = {
+      k: 'items', label: '本專案點子清單', kind: 'pool',
+      cols: [
+        {k: 'text', label: '點子或問題機會標題'},
+        {k: 'type', label: '類型', options: POOL_TYPES},
+        {k: 'detail', label: '具體說明'},
+        {k: 'source', label: '來源（例：AI 發想）'},
+        {k: 'tags', label: '標籤（逗號分隔）'},
+        {k: 'status', label: '狀態', options: POOL_STATUS}
+      ]
+    };
+    listMap.items = info;
+    lists.push(info);
+  } else if (key === 'grid') {
+    special = 'grid';
+  } else if (key === 'nine') {
+    special = 'nine';
+  }
+  return {mod, fieldMap, listMap, fields, lists, special};
+}
+function describeModForFill(p, key, onlyBlank) {
+  const sc = getModSchemaForFill(p, key);
+  if (!sc) return null;
+  const data = p.m[key] || {};
+  const lines = [];
+  const tpl = {};
+  let todoCount = 0;
+
+  sc.fields.forEach(f => {
+    if (onlyBlank && filledV(data[f.k])) return;
+    const optStr = f.options ? `（請選其一：${f.options.join('／')}）` : '';
+    lines.push(`  - "${f.k}"：${f.label}${optStr}`);
+    tpl[f.k] = f.options ? f.options[0] : '';
+    todoCount++;
+  });
+  sc.lists.forEach(ls => {
+    const existing = (data[ls.k] || []).filter(r => r && Object.entries(r).some(([k, v]) => k !== '_id' && filledV(v)));
+    if (onlyBlank && existing.length > 0) return;
+    const colDesc = ls.cols.map(c => `"${c.k}"(${c.label}${c.options ? '：' + c.options.join('/') : ''})`).join('、');
+    lines.push(`  - "${ls.k}"（陣列，建議寫 2～4 筆，每筆欄位：${colDesc}）`);
+    const sample = {};
+    ls.cols.forEach(c => { sample[c.k] = c.options ? c.options[0] : ''; });
+    tpl[ls.k] = [sample];
+    todoCount++;
+  });
+  if (sc.special === 'grid') {
+    if (!onlyBlank || !filledV(data.center)) {
+      lines.push('  - "center"：核心主題／產品');
+      tpl.center = '';
+      todoCount++;
+    }
+    const cObj = {};
+    const cDescs = [];
+    GRID_LABELS.forEach((d, i) => {
+      const lbl = gridLabel(data, i);
+      if (!onlyBlank || !filledV((data.cells || {})[i])) {
+        cDescs.push(`"${i}"(${lbl})`);
+        cObj[String(i)] = '';
+        todoCount++;
+      }
+    });
+    if (cDescs.length) {
+      lines.push(`  - "cells"（九宮格周圍八格，鍵為 0～7：${cDescs.join('、')}）`);
+      tpl.cells = cObj;
+    }
+  } else if (sc.special === 'nine') {
+    const curCells = data.cells || {};
+    const needRows = [];
+    const cObj = {};
+    NINE_LAYERS.forEach(L => {
+      L.rows.forEach(([rk, rlbl]) => {
+        const arr = curCells[rk];
+        const hasAny = Array.isArray(arr) && arr.some(filledV);
+        if (!onlyBlank || !hasAny) {
+          needRows.push(`"${rk}"(${L.name}-${rlbl})`);
+          cObj[rk] = ['使用前(過去)', '使用中(現在)', '使用後(未來)'];
+          todoCount++;
+        }
+      });
+    });
+    if (needRows.length) {
+      lines.push(`  - "cells"（九窗法三時格子，每項為 3 字串陣列 [使用前, 使用中, 使用後]：${needRows.join('、')}）`);
+      tpl.cells = cObj;
+    }
+    const curEvo = data.evo || {};
+    const evoObj = {};
+    const evoDescs = [];
+    EVO_CELLS.forEach(([et], i) => {
+      if (!onlyBlank || !filledV(curEvo[i])) {
+        evoDescs.push(`"${i}"(${et})`);
+        evoObj[String(i)] = '';
+        todoCount++;
+      }
+    });
+    if (evoDescs.length) {
+      lines.push(`  - "evo"（九宮格進化版 0～8 格：${evoDescs.join('、')}）`);
+      tpl.evo = evoObj;
+    }
+  }
+  if (!todoCount) return null;
+  return {key, title: sc.mod.title, desc: sc.mod.desc, lines, tpl, todoCount};
+}
+function getFillTargetKeys(p, curKey, scope) {
+  if (scope === 'module') return MOD[curKey] ? [curKey] : (p.modules[0] ? [p.modules[0]] : []);
+  if (scope === 'all') return p.modules.filter(k => MOD[k]);
+  if (scope && scope.startsWith('stage:')) {
+    const sid = scope.slice(6);
+    const st = STAGES.find(s => s.id === sid);
+    if (st) return p.modules.filter(k => MOD[k] && MOD[k].group === st.group);
+  }
+  const curMod = MOD[curKey] || MOD[p.modules[0]];
+  const curStage = (curMod && STAGE_BY_GROUP[curMod.group]) || STAGES[0];
+  return p.modules.filter(k => MOD[k] && MOD[k].group === curStage.group);
+}
+function buildAiFillPrompt(p, curKey, scope, onlyBlank, extraNote) {
+  const keys = getFillTargetKeys(p, curKey, scope);
+  const items = keys.map(k => describeModForFill(p, k, onlyBlank)).filter(Boolean);
+  if (!items.length) return {text: '', count: 0, modCount: 0, totalKeys: keys.length};
+
+  const out = [];
+  out.push('【TRIZ 創意設計資料庫・跨 AI 自動填表指令】');
+  out.push('請你擔任資深產品設計與 TRIZ 專家，協助我把以下專案的指定模組內容寫完整。');
+  out.push(`專案名稱：${p.name}`);
+  if (isVariant(p)) {
+    const root = rootOf(p);
+    out.push(`所屬母專案：${root.name}（本案為子方案版本｜狀態：${p.verStatus || '推進中'}）`);
+  }
+  const ctxLines = buildAiCoreCtxLines(p);
+  if (ctxLines.length) out.push('', '## 1. 專案背景與已有重點', ...ctxLines);
+
+  // 帶入相關既有內容，確保前後一致
+  const filledBlocks = [];
+  if (scope && scope.startsWith('stage:')) {
+    const st = STAGES.find(s => s.id === scope.slice(6));
+    const prevSt = st && st.no > 1 ? STAGES.find(s => s.no === st.no - 1) : null;
+    if (prevSt) {
+      p.modules.filter(k => MOD[k] && MOD[k].group === prevSt.group).forEach(k => {
+        const s = summarizeModForAi(p, k, true);
+        if (s) filledBlocks.push(s);
+      });
+    }
+  }
+  keys.forEach(k => {
+    const s = summarizeModForAi(p, k, true);
+    if (s) filledBlocks.push(s);
+  });
+  if (filledBlocks.length) {
+    out.push('', '## 2. 本專案已填內容（請延續邏輯、勿自相矛盾）', filledBlocks.slice(0, 8).join('\n\n'));
+  }
+
+  out.push('', `## 3. 請你幫我填寫以下 ${items.length} 個模組的欄位`);
+  items.forEach((it, idx) => {
+    out.push(`\n### (${idx + 1}) 模組代號 "${it.key}"：${it.title}`);
+    if (it.desc) out.push(`用途：${compactText(it.desc, 120)}`);
+    out.push(...it.lines);
+  });
+
+  if (extraNote && extraNote.trim()) {
+    out.push('', '## 4. 我的額外要求與參考補充', extraNote.trim());
+  }
+
+  const skeleton = {modules: {}};
+  items.forEach(it => { skeleton.modules[it.key] = it.tpl; });
+  out.push('', '## 5. 回覆格式規定（非常重要，請嚴格遵守以便我一鍵匯入資料庫）');
+  out.push('1. 全程使用「台灣繁體中文」，內容務必具體貼合這個產品，不要空泛敷衍。');
+  out.push('2. 請務必只改填入的值，**絕對不可更動任何英文代號鍵名**，不可加上 // 註解，字串內換行請用 \\n。');
+  out.push('3. 若表格或清單欄位有多筆，請寫出 2～4 筆具體且實用的項目。');
+  out.push('4. 請用以下開始與結束標記包住完整 JSON（標記外可簡單說明重點，但標記內只能放合法 JSON）：');
+  out.push('===TRIZ_FILL_START===');
+  out.push(JSON.stringify(skeleton, null, 2));
+  out.push('===TRIZ_FILL_END===');
+
+  return {text: out.join('\n'), count: items.reduce((a, b) => a + b.todoCount, 0), modCount: items.length, totalKeys: keys.length};
+}
+function extractJsonBlockFromAi(raw) {
+  const txt = String(raw || '').replace(/^\uFEFF/, '').trim();
+  if (!txt) return {error: '請先貼上 AI 的回覆內容。'};
+  const candidates = [];
+  const mTag = txt.match(/===TRIZ_FILL_START===([\s\S]*?)===TRIZ_FILL_END===/);
+  if (mTag) candidates.push(mTag[1].trim());
+  const fenceRe = /```(?:json)?\s*([\s\S]*?)```/gi;
+  let fm;
+  while ((fm = fenceRe.exec(txt)) !== null) candidates.push(fm[1].trim());
+  const firstB = txt.indexOf('{'), lastB = txt.lastIndexOf('}');
+  if (firstB >= 0 && lastB > firstB) candidates.push(txt.slice(firstB, lastB + 1));
+
+  for (const cand of candidates) {
+    if (!cand) continue;
+    const cleaned = cand
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/```$/i, '')
+      .replace(/,\s*([}\]])/g, '$1')
+      .trim();
+    try {
+      const obj = JSON.parse(cleaned);
+      if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+        const modsObj = (obj.modules && typeof obj.modules === 'object' && !Array.isArray(obj.modules)) ? obj.modules : obj;
+        const validKeys = Object.keys(modsObj).filter(k => MOD[k] && modsObj[k] && typeof modsObj[k] === 'object');
+        if (validKeys.length) return {modules: modsObj, validKeys, unknownKeys: Object.keys(modsObj).filter(k => !MOD[k])};
+      }
+    } catch (e) {}
+  }
+  const hasStart = txt.includes('===TRIZ_FILL_START===');
+  const hasEnd = txt.includes('===TRIZ_FILL_END===');
+  if (hasStart && !hasEnd) {
+    return {error: '偵測到 AI 的回覆似乎在半途被截斷了（有開頭標記但缺少結尾標記）。請跟 AI 說：「請繼續補完剛剛斷掉的後半段，並給我完整的 JSON 內容」，或是改選範圍較小的單一階段再試。'};
+  }
+  return {error: '目前找不到可匯入的填表資料格式。請確認你有把 AI 回覆中「===TRIZ_FILL_START===」到「===TRIZ_FILL_END===」（或整段大括號內容）完整貼進來。'};
+}
+function rowSignature(obj, cols) {
+  return cols.map(c => String(obj[c.k] ?? '').replace(/\s+/g, '').toLowerCase()).join('|');
+}
+function buildAiFillPlan(p, parsed, mode) {
+  const plan = [];
+  const today = new Date().toLocaleDateString('zh-TW');
+  parsed.validKeys.forEach(mk => {
+    const sc = getModSchemaForFill(p, mk);
+    const incoming = parsed.modules[mk];
+    if (!sc || !incoming || typeof incoming !== 'object') return;
+    const curData = p.m[mk] || {};
+    const fieldUpdates = [];
+    const listUpdates = [];
+    const gridUpdates = {center: null, cells: {}};
+    const nineUpdates = {cells: {}, evo: {}};
+    let skipped = 0;
+
+    sc.fields.forEach(f => {
+      if (!(f.k in incoming)) return;
+      const rawV = incoming[f.k];
+      if (rawV === null || rawV === undefined) return;
+      const val = typeof rawV === 'object' ? JSON.stringify(rawV) : String(rawV).trim();
+      if (!val) return;
+      if (mode === 'fill_blank' && filledV(curData[f.k])) { skipped++; return; }
+      fieldUpdates.push({k: f.k, label: f.label, val});
+    });
+
+    sc.lists.forEach(ls => {
+      const arr = incoming[ls.k];
+      if (!Array.isArray(arr) || !arr.length) return;
+      const existing = Array.isArray(curData[ls.k]) ? curData[ls.k] : [];
+      const existSigs = new Set(existing.map(r => rowSignature(r || {}, ls.cols)));
+      const cleanRows = [];
+      arr.forEach(item => {
+        if (!item || typeof item !== 'object') return;
+        const row = {};
+        let hasAny = false;
+        ls.cols.forEach(c => {
+          if (item[c.k] !== undefined && item[c.k] !== null) {
+            const sv = String(item[c.k]).trim();
+            if (sv) { row[c.k] = sv; hasAny = true; }
+          }
+        });
+        if (!hasAny) return;
+        if (ls.kind === 'pool') {
+          if (!row.type || !POOL_TYPES.includes(row.type)) row.type = '點子';
+          if (!row.status || !POOL_STATUS.includes(row.status)) row.status = '新點子';
+          if (!row.source) row.source = 'AI 協助填寫';
+          row.date = today;
+        }
+        const sig = rowSignature(row, ls.cols);
+        if (mode === 'fill_blank' && existSigs.has(sig)) { skipped++; return; }
+        existSigs.add(sig);
+        cleanRows.push(row);
+      });
+      if (cleanRows.length) listUpdates.push({k: ls.k, label: ls.label, rows: cleanRows, replace: mode === 'overwrite'});
+    });
+
+    if (sc.special === 'grid') {
+      if (typeof incoming.center === 'string' && incoming.center.trim()) {
+        if (mode === 'fill_blank' && filledV(curData.center)) skipped++;
+        else gridUpdates.center = incoming.center.trim();
+      }
+      if (incoming.cells && typeof incoming.cells === 'object') {
+        for (let i = 0; i < 8; i++) {
+          const v = incoming.cells[i] ?? incoming.cells[String(i)];
+          if (typeof v === 'string' && v.trim()) {
+            if (mode === 'fill_blank' && filledV((curData.cells || {})[i])) skipped++;
+            else gridUpdates.cells[i] = v.trim();
+          }
+        }
+      }
+    } else if (sc.special === 'nine') {
+      const validRowKeys = new Set(NINE_LAYERS.flatMap(L => L.rows.map(r => r[0])));
+      if (incoming.cells && typeof incoming.cells === 'object') {
+        Object.entries(incoming.cells).forEach(([rk, arr]) => {
+          if (!validRowKeys.has(rk) || !Array.isArray(arr)) return;
+          const curArr = (curData.cells && Array.isArray(curData.cells[rk])) ? curData.cells[rk] : ['', '', ''];
+          const nextArr = curArr.slice(0, 3);
+          while (nextArr.length < 3) nextArr.push('');
+          let changed = false;
+          for (let i = 0; i < 3; i++) {
+            const sv = arr[i] !== undefined && arr[i] !== null ? String(arr[i]).trim() : '';
+            if (!sv) continue;
+            if (mode === 'fill_blank' && filledV(nextArr[i])) { skipped++; continue; }
+            nextArr[i] = sv;
+            changed = true;
+          }
+          if (changed) nineUpdates.cells[rk] = nextArr;
+        });
+      }
+      if (incoming.evo && typeof incoming.evo === 'object') {
+        EVO_CELLS.forEach((_, i) => {
+          const v = incoming.evo[i] ?? incoming.evo[String(i)];
+          if (typeof v === 'string' && v.trim()) {
+            if (mode === 'fill_blank' && filledV((curData.evo || {})[i])) skipped++;
+            else nineUpdates.evo[i] = v.trim();
+          }
+        });
+      }
+    }
+
+    const gridCount = (gridUpdates.center ? 1 : 0) + Object.keys(gridUpdates.cells).length;
+    const nineCount = Object.keys(nineUpdates.cells).length + Object.keys(nineUpdates.evo).length;
+    const totalRows = listUpdates.reduce((a, b) => a + b.rows.length, 0);
+    const totalFields = fieldUpdates.length + gridCount + nineCount;
+    if (totalFields || totalRows || skipped) {
+      plan.push({
+        key: mk, title: sc.mod.title, willEnable: !p.modules.includes(mk),
+        fieldUpdates, listUpdates, gridUpdates, nineUpdates,
+        totalFields, totalRows, skipped
+      });
+    }
+  });
+  return plan;
+}
+function applyAiFillPlan(p, plan) {
+  let modDone = 0, fieldDone = 0, rowDone = 0;
+  let firstKey = null;
+  plan.forEach(item => {
+    if (!item.totalFields && !item.totalRows) return;
+    const data = ensureMod(p, item.key);
+    if (!firstKey) firstKey = item.key;
+    item.fieldUpdates.forEach(u => { data[u.k] = u.val; fieldDone++; });
+    item.listUpdates.forEach(lu => {
+      const wrapped = lu.rows.map(r => R(r));
+      if (lu.replace) data[lu.k] = wrapped;
+      else data[lu.k] = (Array.isArray(data[lu.k]) ? data[lu.k] : []).concat(wrapped);
+      rowDone += wrapped.length;
+    });
+    if (item.gridUpdates.center) { data.center = item.gridUpdates.center; fieldDone++; }
+    if (Object.keys(item.gridUpdates.cells).length) {
+      data.cells = data.cells || {};
+      Object.entries(item.gridUpdates.cells).forEach(([ix, v]) => { data.cells[ix] = v; fieldDone++; });
+    }
+    if (Object.keys(item.nineUpdates.cells).length) {
+      data.cells = data.cells || {};
+      Object.entries(item.nineUpdates.cells).forEach(([rk, arr]) => { data.cells[rk] = arr; fieldDone++; });
+    }
+    if (Object.keys(item.nineUpdates.evo).length) {
+      data.evo = data.evo || {};
+      Object.entries(item.nineUpdates.evo).forEach(([ix, v]) => { data.evo[ix] = v; fieldDone++; });
+    }
+    modDone++;
+  });
+  return {modDone, fieldDone, rowDone, firstKey};
+}
 function openAiHandoffDlg(p, curKey) {
   const curMod = MOD[curKey] || MOD[p.modules[0]];
   const curStage = (curMod && STAGE_BY_GROUP[curMod.group]) || STAGES[0];
   const defaultRole = curStage.id === 's4' ? 'triz' : curStage.id === 's5' ? 'mech' : curStage.id === 's6' ? 'graphic' : 'coach';
   let tab = 'export';
   const wrap = h('div');
+
+  // Tab 1: 討論接力包
   const scopeSel = h('select', null,
     h('option', {value: 'stage'}, `目前階段精簡包：${curStage.group}（最省額度・推薦）`),
     h('option', {value: 'module'}, `單一模組：只帶「${curMod ? curMod.title : ''}」（超省 Token）`),
@@ -3615,31 +4058,163 @@ function openAiHandoffDlg(p, curKey) {
     const txt = buildAiHandoffPrompt(p, curKey, scopeSel.value, roleSel.value, qIn.value);
     outTa.value = txt;
     const estTokens = Math.round(txt.length * 0.7);
-    statEl.textContent = `共 ${txt.length} 字｜預估約 ${estTokens} Tokens（適合直接貼給 Claude / Gemini / Meta）`;
+    statEl.textContent = `共 ${txt.length} 字｜預估約 ${estTokens} Tokens（適合直接貼給任何 AI）`;
   };
   [scopeSel, roleSel].forEach(el => el.addEventListener('change', rebuild));
   qIn.addEventListener('input', rebuild);
 
-  // Tab 2: 記錄本輪 AI 協作結論
-  const aiName = h('select', null, ['Claude', 'Gemini', 'Meta AI', 'ChatGPT', '其他 AI'].map(x => h('option', {value: x}, x)));
+  // Tab 2: 讓 AI 自動填表（複製指令）
+  const fillScopeSel = h('select', null,
+    h('option', {value: 'module'}, `只填目前這一頁：${curMod ? curMod.title : ''}`),
+    STAGES.map(s => {
+      const cnt = p.modules.filter(k => MOD[k] && MOD[k].group === s.group).length;
+      return cnt ? h('option', {value: 'stage:' + s.id}, `${s.group}（本專案已打勾 ${cnt} 個模組${s.id === curStage.id ? '・目前階段・推薦' : ''}）`) : null;
+    }),
+    h('option', {value: 'all'}, `全專案所有已打勾模組（共 ${p.modules.length} 個・建議分階段效果更好）`));
+  fillScopeSel.value = 'stage:' + curStage.id;
+  const onlyBlankCb = h('input', {type: 'checkbox', checked: true});
+  const fillExtraIn = h('input', {placeholder: '例：請參考我貼給你的 OneNote 筆記／聚焦日常快速上妝與單手好操作'});
+  const fillTa = h('textarea', {class: 'ai-prompt-box', rows: 11});
+  const fillStat = h('span');
+  const fillWarnBox = h('div');
+  const rebuildFill = () => {
+    const res = buildAiFillPrompt(p, curKey, fillScopeSel.value, onlyBlankCb.checked, fillExtraIn.value);
+    fillWarnBox.innerHTML = '';
+    if (!res.count) {
+      fillTa.value = '';
+      fillStat.textContent = '這個範圍的欄位都已經填滿了！若要請 AI 重新修改或擴寫，請取消勾選「只補空白欄位」。';
+      return;
+    }
+    fillTa.value = res.text;
+    fillStat.textContent = `待填 ${res.modCount} 個模組（共 ${res.count} 項）｜指令約 ${res.text.length} 字（適用 ChatGPT／Claude／Gemini／Meta 等所有 AI）`;
+    if (res.modCount > 7) {
+      fillWarnBox.append(h('div', {class: 'ai-warn'}, '💡 提醒：一次請 AI 填太多頁容易遇到字數上限而被截斷或寫得較簡略，建議上方先選「單一階段」分 6 次讓 AI 填寫，內容會更深入完整！'));
+    }
+  };
+  [fillScopeSel, onlyBlankCb].forEach(el => el.addEventListener('change', rebuildFill));
+  fillExtraIn.addEventListener('input', rebuildFill);
+
+  // Tab 3: 貼上 AI 回覆（自動填入）
+  const pasteTa = h('textarea', {class: 'ai-prompt-box', rows: 9, placeholder: '把任何 AI 產出的整段回覆直接貼到這裡（不用手動刪前後開場白，系統會自動抓取資料包）…'});
+  const fillModeSel = h('select', null,
+    h('option', {value: 'fill_blank'}, '只補空白欄位、表格／清單自動追加（最安全・推薦）'),
+    h('option', {value: 'overwrite'}, '覆蓋更新：用 AI 新內容取代對應欄位（不影響未列出的模組）'));
+  const previewBox = h('div');
+  let lastPlan = null;
+  const applyBtn = h('button', {class: 'primary', disabled: true}, '✅ 步驟二：確認寫入資料庫');
+  const runPreview = () => {
+    previewBox.innerHTML = '';
+    lastPlan = null;
+    applyBtn.disabled = true;
+    if (!pasteTa.value.trim()) {
+      previewBox.append(h('p', {class: 'hint', style: 'margin-top:8px'}, '貼上 AI 回覆後，按「🔍 步驟一：檢查與預覽內容」，確認沒問題再按寫入。'));
+      return;
+    }
+    const parsed = extractJsonBlockFromAi(pasteTa.value);
+    if (parsed.error) {
+      previewBox.append(h('div', {class: 'ai-warn'}, '⚠️ ' + parsed.error));
+      return;
+    }
+    const plan = buildAiFillPlan(p, parsed, fillModeSel.value);
+    const totalMod = plan.filter(x => x.totalFields || x.totalRows).length;
+    const totalF = plan.reduce((a, b) => a + b.totalFields, 0);
+    const totalR = plan.reduce((a, b) => a + b.totalRows, 0);
+    const totalSkip = plan.reduce((a, b) => a + b.skipped, 0);
+    if (!totalMod) {
+      previewBox.append(h('div', {class: 'ai-warn'}, totalSkip
+        ? `ℹ️ AI 回覆裡的 ${totalSkip} 項欄位你原本都已經填好了（目前為「只補空白」模式，因此未覆蓋）。若想用 AI 的版本取代，請把上方模式改為「覆蓋更新」後再按檢查。`
+        : 'ℹ️ 雖然讀取到了格式，但裡面沒有找到可填入的新文字內容。'));
+      return;
+    }
+    lastPlan = plan;
+    applyBtn.disabled = false;
+    const ul = h('ul');
+    plan.forEach(item => {
+      const parts = [];
+      if (item.totalFields) parts.push(`寫入 ${item.totalFields} 個欄位`);
+      if (item.totalRows) parts.push(`${fillModeSel.value === 'overwrite' ? '更新' : '新增'} ${item.totalRows} 筆表格／清單`);
+      if (item.skipped) parts.push(`保留既有 ${item.skipped} 項未動`);
+      if (item.willEnable) parts.push('會自動幫你打勾開啟此模組');
+      ul.append(h('li', null, h('b', null, item.title), '：', parts.join('、')));
+    });
+    previewBox.append(h('div', {class: 'ai-preview'},
+      h('b', {style: 'color:var(--accent)'}, `✅ 檢查通過！準備更新 ${totalMod} 個模組（共 ${totalF} 個欄位、${totalR} 筆清單項目）`),
+      ul,
+      parsed.unknownKeys.length ? h('p', {class: 'hint', style: 'margin:6px 0 0'}, `（已自動略過 AI 多寫的未知代號：${parsed.unknownKeys.join('、')}，不會影響資料安全）`) : null));
+  };
+  applyBtn.addEventListener('click', () => {
+    if (p.locked) { alert('此為鎖定範本，請先複製一份來練習再填入。'); return; }
+    if (!lastPlan) { runPreview(); return; }
+    const res = applyAiFillPlan(p, lastPlan);
+    touch(p.id);
+    setSync(`已自動寫入 ${res.modDone} 個模組`);
+    alert(`寫入完成！\n已更新 ${res.modDone} 個模組（共填入 ${res.fieldDone} 個欄位、${res.rowDone} 筆清單項目）。`);
+    dlg.close();
+    if (res.firstKey && !lastPlan.some(x => x.key === state.mod && (x.totalFields || x.totalRows))) {
+      go('project', p.id, res.firstKey);
+    } else {
+      render();
+    }
+  });
+  fillModeSel.addEventListener('change', () => { if (pasteTa.value.trim()) runPreview(); });
+  pasteTa.addEventListener('paste', () => setTimeout(runPreview, 30));
+
+  // Tab 4: 記錄本輪 AI 協作結論
+  const aiName = h('select', null, ['Claude', 'Gemini', 'ChatGPT', 'Meta AI', '其他 AI'].map(x => h('option', {value: x}, x)));
   const logTitle = h('input', {value: `${curStage.short}：${curMod ? curMod.title : ''} 討論`});
   const logFind = h('textarea', {rows: 5, placeholder: '貼上剛才這個 AI 給最有價值的建議、點子或修正重點…'});
   const logDec = h('textarea', {rows: 3, placeholder: '我自己最後決定採納什麼、下一步要做什麼？（換下一個 AI 時會自動帶進背景！）'});
 
   const bodyBox = h('div');
+  const setTab = next => {
+    tab = next;
+    [b1, b2, b3, b4].forEach(b => { b.className = b.dataset.t === tab ? 'on' : ''; });
+    drawTab();
+  };
   const drawTab = () => {
     bodyBox.innerHTML = '';
     if (tab === 'export') {
       rebuild();
       bodyBox.append(
-        h('p', {class: 'hint', style: 'margin:6px 0 10px'}, '為了在 Claude、Gemini、Meta 之間輪流合作且不浪費額度，系統會自動過濾空白欄位、把專案脈絡壓成最精簡的 Markdown 接力包。'),
+        h('p', {class: 'hint', style: 'margin:6px 0 10px'}, '為了在 ChatGPT、Claude、Gemini、Meta 之間輪流合作且不浪費額度，系統會自動過濾空白欄位、把專案脈絡壓成最精簡的接力包。'),
         h('div', {class: 'fields'},
           h('label', {class: 'f'}, h('span', null, '打包範圍'), scopeSel),
           h('label', {class: 'f'}, h('span', null, '指定 AI 協作角色'), roleSel),
           h('label', {class: 'f wide'}, h('span', null, '我現在卡住的問題（選填）'), qIn)),
         h('div', {class: 'ai-meta'}, statEl,
-          h('button', {class: 'small primary', onclick: () => { copyText(outTa.value); alert('已複製 AI 接力包！可直接貼到 Claude、Gemini 或 Meta 對話框。'); }}, '📋 一鍵複製接力包')),
+          h('button', {class: 'small primary', onclick: () => { copyText(outTa.value); alert('已複製 AI 討論接力包！可直接貼到你常用的任何 AI 對話框。'); }}, '📋 一鍵複製接力包')),
         outTa);
+    } else if (tab === 'fill') {
+      rebuildFill();
+      bodyBox.append(
+        h('p', {class: 'hint', style: 'margin:6px 0 8px'}, '想請 ChatGPT、Claude、Gemini 等任何 AI 幫你把專案寫完？只要 3 步：① 選範圍複製指令 → ② 貼給任何 AI（有舊筆記也能一併貼上）→ ③ 把 AI 回覆貼回隔壁「3. 貼上自動填入」分頁！預設只做本專案已打勾的模組。'),
+        h('div', {class: 'fields'},
+          h('label', {class: 'f wide'}, h('span', null, '要請 AI 填寫哪個範圍？（建議一階段一階段填，品質最好）'), fillScopeSel),
+          h('label', {class: 'f wide'}, h('span', null, '額外補充指示（選填，例：目標族群、風格、或提醒參考你貼的筆記）'), fillExtraIn)),
+        h('label', {style: 'display:inline-flex;align-items:center;gap:6px;font-size:13px;margin:6px 0'}, onlyBlankCb, '只請 AI 補還沒填的空白欄位（已寫好的內容不動，省額度）'),
+        fillWarnBox,
+        h('div', {class: 'ai-meta'}, fillStat,
+          h('div', {class: 'row'},
+            h('button', {class: 'small primary', onclick: () => {
+              if (!fillTa.value) { alert('目前範圍沒有需要補填的空白欄位喔！'); return; }
+              copyText(fillTa.value);
+              alert('已複製「AI 自動填表指令」！\n\n現在可以貼到 ChatGPT、Claude、Gemini 或任何你常用的 AI；如果有 OneNote 筆記或想法，也可以直接貼在指令後面一起送出！');
+            }}, '📋 一鍵複製填表指令'),
+            h('button', {class: 'small', onclick: () => setTab('paste')}, '➡️ 拿到 AI 回覆了，去貼上填入'))),
+        fillTa);
+    } else if (tab === 'paste') {
+      bodyBox.append(
+        h('p', {class: 'hint', style: 'margin:6px 0 8px'}, '把剛才 AI 回覆的整段文字貼到下方，先按「檢查與預覽」確認要填哪些欄位，確認沒問題再一鍵寫進資料庫！（不確定時可先去右上角「設定」下載一份全部備份。）'),
+        h('div', {class: 'fields'},
+          h('label', {class: 'f wide'}, h('span', null, '寫入保護模式'), fillModeSel)),
+        pasteTa,
+        h('div', {class: 'row', style: 'margin-top:8px;justify-content:space-between'},
+          h('div', {class: 'row'},
+            h('button', {onclick: runPreview}, '🔍 步驟一：檢查與預覽內容'),
+            applyBtn),
+          h('button', {class: 'small', onclick: () => { pasteTa.value = ''; runPreview(); }}, '清空重貼')),
+        previewBox);
+      runPreview();
     } else {
       bodyBox.append(
         h('p', {class: 'hint', style: 'margin:6px 0 10px'}, '這個 AI 額度用完或討論告一段落時，把結論記在這裡（會存入本專案「思路紀錄」），下次換別的 AI 時接力包會自動帶入這段決策！'),
@@ -3664,11 +4239,13 @@ function openAiHandoffDlg(p, curKey) {
           }}, '💾 存入思路紀錄')));
     }
   };
-  const b1 = h('button', {class: 'on', onclick: () => { tab = 'export'; b1.className = 'on'; b2.className = ''; drawTab(); }}, '1. 產生省用量接力包');
-  const b2 = h('button', {onclick: () => { tab = 'log'; b1.className = ''; b2.className = 'on'; drawTab(); }}, '2. 記錄 AI 協作結論');
+  const b1 = h('button', {class: 'on', 'data-t': 'export', onclick: () => setTab('export')}, '1. 討論接力');
+  const b2 = h('button', {'data-t': 'fill', onclick: () => setTab('fill')}, '2. 讓 AI 自動填表');
+  const b3 = h('button', {'data-t': 'paste', onclick: () => setTab('paste')}, '3. 貼上自動填入');
+  const b4 = h('button', {'data-t': 'log', onclick: () => setTab('log')}, '4. 記錄結論');
   wrap.append(
     h('div', {class: 'row', style: 'justify-content:space-between;margin-bottom:8px'},
-      h('div', {class: 'tabs'}, b1, b2),
+      h('div', {class: 'tabs'}, b1, b2, b3, b4),
       h('button', {class: 'small', onclick: () => openSystemAiHubDlg('dev')}, '⚙️ 改資料庫功能？開「系統交接包」')),
     bodyBox);
   drawTab();
