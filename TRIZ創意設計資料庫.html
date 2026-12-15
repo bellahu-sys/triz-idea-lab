@@ -420,7 +420,7 @@ dialog.wide-dlg{width:min(760px,95vw)}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v4.0';
+const APP_VERSION = 'v4.1';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -4886,6 +4886,12 @@ function openSystemAiHubDlg(initialTab) {
           }}, '💾 儲存改版日誌（同步雲端）')),
         h('h3', {style: 'margin:14px 0 6px;font-size:14px'}, `已記錄的改版交接日誌（共 ${logs.length} 筆）`),
         histBox);
+    } else if (tab === 'gh') {
+      bodyBox.append(
+        h('p', {class: 'hint', style: 'margin:6px 0 10px'}, 'Claude、Antigravity 等 AI 直接改 GitHub 上的程式時，會把進度寫在 GitHub 的交接檔（AGENTS.md、共用改版指南）。這一頁會直接讀取那些檔案，顯示最新進度、交接鐵律，以及換 AI 時要怎麼說。'),
+        h('div', {class: 'row'},
+          h('button', {class: 'primary', onclick: () => window.open('AI交接紀錄.html', '_blank')}, '開啟 GitHub 交接紀錄'),
+          h('a', {href: 'https://github.com/bellahu-sys/triz-idea-lab', target: '_blank', rel: 'noopener', style: 'margin-left:10px'}, '前往 GitHub 儲存庫')));
     } else {
       rebuildGlobal();
       bodyBox.append(
@@ -4899,7 +4905,7 @@ function openSystemAiHubDlg(initialTab) {
     }
   };
   const tabsBar = h('div', {class: 'tabs'});
-  const tDefs = [['dev', '1. 系統改版交接包'], ['log', '2. 改版交接日誌'], ['global', '3. 跨專案全域摘要']];
+  const tDefs = [['dev', '1. 系統改版交接包'], ['log', '2. 改版交接日誌'], ['global', '3. 跨專案全域摘要'], ['gh', '4. GitHub 交接紀錄']];
   const tBtns = {};
   tDefs.forEach(([k, lb]) => {
     tBtns[k] = h('button', {class: tab === k ? 'on' : '', onclick: () => { tab = k; Object.entries(tBtns).forEach(([x, b]) => b.className = x === k ? 'on' : ''); drawTab(); }}, lb);
