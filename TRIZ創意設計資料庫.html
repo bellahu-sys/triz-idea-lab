@@ -200,6 +200,8 @@ table.wtoc tbody tr.row-p{cursor:pointer}
 table.wtoc tbody tr.row-p:nth-child(even) td{background:#fafcfc}
 table.wtoc tbody tr.row-p:hover td{background:var(--accent-soft)}
 table.wtoc td.no{width:44px;text-align:center;color:var(--sub);font-variant-numeric:tabular-nums;font-weight:600}
+table.wtoc td.pcat{white-space:nowrap;width:1%;text-align:center}
+table.wtoc td.pcat .cat-pill{margin-left:0}
 table.wtoc td.pname{font-weight:700;color:#0f172a;min-width:170px}
 table.wtoc td.pname .p-pin{display:inline-block;font-size:11px;padding:0 5px;border-radius:4px;background:#fef3c7;color:#92400e;margin-right:6px;font-weight:600}
 table.wtoc td.psumm{color:#475569;font-size:13px;max-width:340px;line-height:1.45}
@@ -210,19 +212,38 @@ table.wtoc td.pdate{white-space:nowrap;width:1%;font-size:12.5px;color:var(--sub
 table.wtoc td.pops{white-space:nowrap;width:1%;text-align:center}
 .empty-hint{padding:18px;text-align:center;color:var(--sub);background:#fff;border:1px dashed var(--line);border-radius:var(--radius)}
 details.inbox > summary{cursor:pointer;font-size:18px;font-weight:700;margin:24px 0 8px}
-/* ---- 閱讀模式：一頁一個模版 ---- */
+/* ---- 閱讀模式：深度思考閱讀（v4.0） ---- */
 main.reader{max-width:none;background:#e9edef;min-height:calc(100vh - 52px)}
 .rbar{max-width:860px;margin:0 auto 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .rbar .sp{margin-left:auto;font-size:13px;color:var(--sub)}
+.rbar-box{max-width:860px;margin:0 auto 12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.rbar-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rstage-row{display:flex;gap:6px;flex-wrap:wrap;padding-top:7px;border-top:1px dashed var(--line)}
+.rstage-btn{font-size:12.5px;padding:4px 10px;border-radius:16px;border:1px solid var(--line);background:#f9fafb;color:var(--ink);cursor:pointer}
+.rstage-btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+.rstage-btn.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.digest-card{max-width:860px;margin:0 auto 16px;background:linear-gradient(180deg,#f5fbf9 0%,#fff 100%);border:1.5px solid #b7dfd6;border-radius:10px;padding:16px 20px;box-shadow:0 2px 10px rgba(15,118,110,.06)}
+.digest-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.digest-head b{font-size:15.5px;color:#0f5c52}
+.digest-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.digest-item{background:#fff;border:1px solid #d9ece7;border-radius:8px;padding:10px 12px;font-size:13.5px;line-height:1.6}
+.digest-item .dk{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:4px}
+.digest-item .dv{color:var(--ink);white-space:pre-line}
+.tts-bar{max-width:860px;margin:0 auto 12px;background:#fff8eb;border:1px solid #f0d49a;color:#7a4e00;border-radius:8px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
 .paper{background:#fff;max-width:860px;margin:0 auto 22px;padding:52px 60px 40px;border-radius:3px;
   box-shadow:0 1px 2px rgba(0,0,0,.06),0 10px 30px rgba(15,40,50,.08)}
+.paper.compact-folded{padding:18px 28px}
+.paper .phead-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .paper .kicker{font-size:12px;letter-spacing:.14em;color:var(--accent);font-weight:600}
 .paper .ptitle{font-family:"Noto Serif TC","Source Han Serif TC","PMingLiU",serif;font-size:30px;font-weight:700;line-height:1.3;margin:6px 0 12px;color:#12202a}
+.paper.compact-folded .ptitle{font-size:21px;margin:4px 0 2px}
 .paper .lead{color:var(--sub);font-size:14px;line-height:1.8;margin:0 0 8px;padding:2px 0 2px 14px;border-left:3px solid var(--accent-soft)}
 .paper .pmeta{font-size:12px;color:#8a959e;margin:0 0 6px}
 .paper .rnote{font-size:12.5px;color:var(--sub);background:#f7f8f9;border-radius:6px;padding:8px 12px;margin:10px 0 0}
 .rsec{margin-top:30px}
-.rsec > h2{font-size:17px;margin:0 0 14px;padding-bottom:7px;border-bottom:1px solid var(--line);color:#12202a}
+.rsec > h2{font-size:17px;margin:0 0 14px;padding-bottom:7px;border-bottom:1px solid var(--line);color:#12202a;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.btn-think{font-size:12px;padding:2px 9px;border-radius:12px;border:1px solid #cce6e1;background:#f4fbf9;color:#0f6a5c;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn-think:hover{background:#0f766e;color:#fff;border-color:#0f766e}
 .rsec > .rhint{font-size:12.5px;color:#8a959e;margin:-8px 0 12px}
 .rfields{display:grid;grid-template-columns:1fr 1fr;gap:16px 28px}
 .rf.wide{grid-column:1/-1}
@@ -399,7 +420,7 @@ dialog.wide-dlg{width:min(760px,95vw)}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v3.9';
+const APP_VERSION = 'v4.0';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -2978,6 +2999,7 @@ function migrate() {
   });
 }
 function render() {
+  if (typeof stopReadTts === 'function') stopReadTts();
   migrate();
   const p = cur();
   if (P_VIEWS.includes(state.view) && (!p || p.deleted)) state.view = 'home';
@@ -3224,7 +3246,8 @@ function renderHome() {
     const t = h('table', {class: 'wtoc'},
       h('thead', null, h('tr', null,
         h('th', {class: 'c'}, '項次'),
-        h('th', null, '專案名稱／主題分類／方案版本'),
+        h('th', {class: 'c'}, '分類'),
+        h('th', null, '專案名稱／方案版本'),
         h('th', null, '目前進度階段'),
         h('th', null, '主題摘要（一句話）'),
         h('th', {class: 'c'}, '完成度'),
@@ -3234,9 +3257,9 @@ function renderHome() {
     sections.forEach(sec => {
       const totalVars = sec.list.reduce((n, p) => n + variantsOf(p).length, 0);
       tb.append(h('tr', {class: 'wtoc-sec'},
-        h('td', {colspan: 7}, sec.title, h('span', {class: 'cnt'}, `共 ${sec.list.length} 個母專案${totalVars ? `（含 ${totalVars} 個方案版本）` : ''}` + (sec.desc ? '｜' + sec.desc : '')))));
+        h('td', {colspan: 8}, sec.title, h('span', {class: 'cnt'}, `共 ${sec.list.length} 個母專案${totalVars ? `（含 ${totalVars} 個方案版本）` : ''}` + (sec.desc ? '｜' + sec.desc : '')))));
       if (!sec.list.length) {
-        tb.append(h('tr', null, h('td', {colspan: 7, class: 'muted c', style: 'padding:12px'}, (ui.q || ui.cat) ? '這個分類或搜尋條件下目前沒有符合的專案。' : '目前尚無專案。')));
+        tb.append(h('tr', null, h('td', {colspan: 8, class: 'muted c', style: 'padding:12px'}, (ui.q || ui.cat) ? '這個分類或搜尋條件下目前沒有符合的專案。' : '目前尚無專案。')));
         return;
       }
       sec.list.forEach((p, idx) => {
@@ -3248,10 +3271,10 @@ function renderHome() {
         const isCol = !q && !!collapsedMap[p.id];
         tb.append(h('tr', {class: 'row-p', onclick: () => openProject(p.id)},
           h('td', {class: 'no'}, String(idx + 1)),
+          h('td', {class: 'pcat', onclick: e => e.stopPropagation()}, catBadge(p, true)),
           h('td', {class: 'pname'},
             isPinned(p.id) ? h('span', {class: 'p-pin'}, '釘選') : null,
             p.name,
-            catBadge(p, true),
             poolCnt ? h('span', {class: 'wtoc-pool-pill', title: `打開「${p.name}」的專屬點子池`, onclick: e => { e.stopPropagation(); openRootPool(p); }}, `💡 ${poolCnt}`) : null,
             vars.length ? h('button', {class: 'wtoc-tog', title: isCol ? '展開此專案底下的方案版本' : '收合方案版本', onclick: e => { e.stopPropagation(); collapsedMap[p.id] = !collapsedMap[p.id]; saveUi(); draw(); }}, `${isCol ? '▸' : '▾'} ${vars.length} 方案`) : null),
           h('td', {class: 'pstage'}, h('span', {class: 'tag' + (st.has ? '' : ' warn')}, st.label)),
@@ -3269,6 +3292,7 @@ function renderHome() {
             const vDt = fmtTime(v.updatedAt);
             tb.append(h('tr', {class: 'row-p row-child', onclick: () => openProject(v.id)},
               h('td', {class: 'no'}, `${idx + 1}-${vi + 1}`),
+              h('td', {class: 'pcat'}, h('span', {class: 'muted', style: 'font-size:11.5px'}, projCat(v) || '—')),
               h('td', {class: 'pname'}, h('span', {class: 'wtoc-tree'}, '└'), v.name, ' ', verBadge(v.verStatus, true)),
               h('td', {class: 'pstage'}, h('span', {class: 'tag' + (vSt.has ? '' : ' warn')}, vSt.label)),
               h('td', {class: 'psumm'}, projSummary(v)),
@@ -5263,7 +5287,7 @@ function rowsTable(rows, head, dropEmpty) {
 function readMandala(cells) {
   return h('div', {class: 'rmandala'}, cells.map(([t, v, center]) => h('div', {class: center ? 'c' : ''}, center ? h('div', null, h('b', null, t), v) : [h('b', null, t), v])));
 }
-function readSection(sec, data, p) {
+function readSection(sec, data, p, modKey) {
   let content = null;
   if (sec.type === 'fields') content = readFields(sec.fields, data);
   else if (sec.type === 'table') content = readTable(sec, data);
@@ -5287,19 +5311,277 @@ function readSection(sec, data, p) {
   }
   if (!content) return null;
   const title = sec.type === 'cards' ? (sec.heading || '') : (sec.label || '');
-  return h('div', {class: 'rsec'}, title ? h('h2', null, title, sec.en ? h('span', {class: 'fen'}, sec.en) : null) : null, content);
+  const thinkBtn = (p && !p.locked && modKey)
+    ? h('button', {
+        class: 'btn-think noprint',
+        title: '邊讀邊把這段的感想、疑問或新點子存進思路紀錄',
+        onclick: () => quickThinkNoteDlg(p, modKey, title || (MOD[modKey] ? MOD[modKey].title : ''), compactText(content.textContent || '', 180))
+      }, '📝 記想法')
+    : null;
+  return h('div', {class: 'rsec'},
+    title
+      ? h('h2', null, h('span', null, title, sec.en ? h('span', {class: 'fen'}, sec.en) : null), thinkBtn)
+      : (thinkBtn ? h('div', {class: 'row noprint', style: 'justify-content:flex-end;margin-bottom:6px'}, thinkBtn) : null),
+    content);
 }
 const phaseShort = {idea: '前段探索', design: '產品設計主線', common: '全程共用'};
+function quickThinkNoteDlg(p, modKey, secTitle, excerpt) {
+  if (!p || p.locked) return;
+  const mod = MOD[modKey];
+  const srcLabel = [mod ? mod.title : '', secTitle && secTitle !== (mod ? mod.title : '') ? secTitle : ''].filter(Boolean).join(' ／ ');
+  const moods = [
+    ['⭐ 很讚・採納', '已採用'],
+    ['🤔 有疑問・想調整', '待驗證'],
+    ['💡 延伸新點子', '待驗證'],
+    ['🔥 下一步行動', '待驗證']
+  ];
+  let pickedMood = moods[0];
+  const moodWrap = h('div', {class: 'cat-pick-grid'});
+  const drawMoods = () => {
+    moodWrap.innerHTML = '';
+    moods.forEach(pair => {
+      moodWrap.append(h('button', {
+        type: 'button',
+        class: 'cat-pick-btn' + (pickedMood[0] === pair[0] ? ' on' : ''),
+        onclick: () => { pickedMood = pair; drawMoods(); }
+      }, pair[0]));
+    });
+  };
+  drawMoods();
+  const noteTa = h('textarea', {rows: 4, placeholder: '寫下你看到這段時的真實想法、哪裡很讚、哪裡不太同意、或突然閃過的新靈感…'});
+  const decIn = h('input', {placeholder: '下一步想怎麼改或做什麼？（選填）'});
+  const addPoolCb = h('input', {type: 'checkbox'});
+  const doSave = () => {
+    if (!noteTa.value.trim() && !decIn.value.trim()) { noteTa.focus(); return false; }
+    const ins = ensureMod(p, 'insight');
+    ins.items = ins.items || [];
+    const today = new Date().toLocaleDateString('zh-TW');
+    const noteTxt = noteTa.value.trim();
+    const decTxt = decIn.value.trim();
+    ins.items.push(R({
+      title: `[閱讀思考｜${pickedMood[0]}] ${srcLabel || '專案閱讀筆記'}`,
+      date: today,
+      status: pickedMood[1],
+      method: '深度閱讀消化',
+      trigger: `閱讀出處：${srcLabel || p.name}${excerpt ? '\n原文摘錄：' + excerpt : ''}`,
+      finding: noteTxt,
+      decision: decTxt,
+      extend: ''
+    }));
+    if (addPoolCb.checked && noteTxt) {
+      const dst = rootOf(p);
+      poolAdd(dst, [PI(compactText(noteTxt, 60), '點子', `閱讀靈感：${srcLabel || p.name}`, [noteTxt, decTxt].filter(Boolean).join('\n'))]);
+      if (dst.id !== p.id) touch(dst.id);
+    }
+    touch(p.id);
+    setSync('已存下閱讀思考筆記');
+    render();
+    return true;
+  };
+  openDlg('📝 邊讀邊記：我的思考與決定', h('div', null,
+    srcLabel ? h('p', {class: 'hint', style: 'margin:0 0 6px'}, '正在閱讀：', h('b', null, srcLabel)) : null,
+    excerpt ? h('div', {class: 'rnote', style: 'margin:0 0 10px;max-height:76px;overflow:auto'}, '摘錄：', excerpt) : null,
+    h('div', {style: 'font-size:12.5px;font-weight:700;color:var(--sub)'}, '你對這段的感覺是？'),
+    moodWrap,
+    h('label', {class: 'f'}, h('span', null, '我的想法／吐槽／靈感'), noteTa),
+    h('label', {class: 'f', style: 'margin-top:8px'}, h('span', null, '採納決定或下一步（選填）'), decIn),
+    h('label', {style: 'display:inline-flex;align-items:center;gap:6px;font-size:13px;margin-top:10px'}, addPoolCb, '同時把這則靈感也存進本專案「點子池」')),
+    doSave, '💾 存入思路紀錄');
+  setTimeout(() => noteTa.focus(), 50);
+}
+function buildProjectDigest(p) {
+  const g = k => pm(p, k);
+  const items = [];
+  const coreProb = g('why').reframed || g('why').problem || g('opp').idea || g('isq').q3;
+  if (coreProb) items.push({k: '🎯 核心問題與題目', modKey: g('why').reframed || g('why').problem ? 'why' : 'opp', v: compactText(coreProb, 170)});
+  const targetParts = [g('empathy').who || g('opp').target || g('spec').user, g('empathy').pains ? '痛點：' + compactText(g('empathy').pains, 120) : ''].filter(Boolean);
+  if (targetParts.length) items.push({k: '👤 對象與最大痛點', modKey: 'empathy', v: targetParts.join('\n')});
+  const conceptParts = [g('chain').concept || g('chain').chosen, g('proto').finalVer ? '定案模型：' + compactText(g('proto').finalVer, 90) : ''].filter(Boolean);
+  const sols = (g('solutions').items || []).map(x => x.name).filter(Boolean);
+  if (!conceptParts.length && sols.length) conceptParts.push(sols.slice(0, 4).map((x, i) => `${i + 1}. ${x}`).join('\n'));
+  if (conceptParts.length) items.push({k: '💡 核心方向與方案', modKey: g('chain').concept || g('chain').chosen ? 'chain' : 'solutions', v: compactText(conceptParts.join('\n'), 180)});
+  const goalParts = [g('why').ifr ? '理想結果：' + compactText(g('why').ifr, 100) : '', g('why').measure ? '指標：' + compactText(g('why').measure, 110) : ''].filter(Boolean);
+  if (goalParts.length) items.push({k: '🏆 理想結果與目標指標', modKey: 'why', v: goalParts.join('\n')});
+  const insList = (g('insight').items || []).filter(x => filledV(x.title) || filledV(x.finding) || filledV(x.decision));
+  if (insList.length) {
+    const rec = insList.slice(-2).reverse().map(x => `・${compactText(x.title || x.finding, 48)}${x.decision ? ' → ' + compactText(x.decision, 50) : ''}`).join('\n');
+    items.push({k: `📝 我最近的思考紀錄（共 ${insList.length} 則）`, modKey: 'insight', v: rec});
+  }
+  return items;
+}
+function renderDigestCard(p) {
+  const items = buildProjectDigest(p);
+  if (!items.length) return null;
+  const closed = !!ui.digestClosed;
+  const card = h('div', {class: 'digest-card'});
+  card.append(h('div', {class: 'digest-head'},
+    h('b', null, '✨ 30 秒重點總覽（先看全局，再往下細讀思考）'),
+    h('div', {class: 'row noprint'},
+      !p.locked ? h('button', {class: 'btn-think', onclick: () => quickThinkNoteDlg(p, state.mod, '全專案思考總結', '')}, '📝 記一則總想法') : null,
+      h('button', {class: 'small', onclick: () => { ui.digestClosed = !closed; saveUi(); render(); }}, closed ? '展開重點卡' : '收合重點卡'))));
+  if (!closed) {
+    card.append(h('div', {class: 'digest-grid'}, items.map(it =>
+      h('div', {class: 'digest-item'},
+        h('div', {class: 'dk'},
+          h('span', null, it.k),
+          !p.locked ? h('button', {class: 'btn-think noprint', style: 'font-size:11px;padding:1px 6px', onclick: () => quickThinkNoteDlg(p, it.modKey, it.k, it.v)}, '📝') : null),
+        h('div', {class: 'dv'}, it.v)))));
+  }
+  return card;
+}
+/* ---- 閱讀模式：台灣中文語音朗讀引擎（v4.0） ---- */
+const readTtsState = {active: false, paused: false, chunks: [], idx: 0, rate: 1, onUpdate: null};
+function stopReadTts() {
+  readTtsState.active = false;
+  readTtsState.paused = false;
+  readTtsState.chunks = [];
+  readTtsState.idx = 0;
+  try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  if (typeof readTtsState.onUpdate === 'function') readTtsState.onUpdate();
+}
+function splitTextForTts(text) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  const rawParts = clean.split(/(?<=[。！？；\n])/).map(s => s.trim()).filter(Boolean);
+  const out = [];
+  let buf = '';
+  rawParts.forEach(part => {
+    if ((buf + part).length > 130) {
+      if (buf) out.push(buf);
+      if (part.length > 140) {
+        for (let i = 0; i < part.length; i += 120) out.push(part.slice(i, i + 120));
+        buf = '';
+      } else buf = part;
+    } else {
+      buf += (buf ? ' ' : '') + part;
+    }
+  });
+  if (buf) out.push(buf);
+  return out;
+}
+function pickZhVoice() {
+  try {
+    const vs = window.speechSynthesis.getVoices() || [];
+    return vs.find(v => /zh[-_]?TW/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang)) || null;
+  } catch (e) { return null; }
+}
+function collectReadSpeechChunks(container) {
+  const texts = [];
+  container.querySelectorAll('.digest-card, .paper:not(.compact-folded)').forEach(el => {
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll('.noprint, button, select, input, .pfoot').forEach(x => x.remove());
+    const t = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t) texts.push(...splitTextForTts(t));
+  });
+  return texts;
+}
+function speakNextTtsChunk() {
+  if (!readTtsState.active) return;
+  if (readTtsState.idx >= readTtsState.chunks.length) { stopReadTts(); return; }
+  if (typeof readTtsState.onUpdate === 'function') readTtsState.onUpdate();
+  const u = new SpeechSynthesisUtterance(readTtsState.chunks[readTtsState.idx]);
+  u.lang = 'zh-TW';
+  u.rate = readTtsState.rate || 1;
+  const v = pickZhVoice();
+  if (v) u.voice = v;
+  u.onend = () => {
+    if (!readTtsState.active) return;
+    readTtsState.idx++;
+    speakNextTtsChunk();
+  };
+  u.onerror = () => { stopReadTts(); };
+  window.speechSynthesis.speak(u);
+}
+function startReadTts(container, rate) {
+  if (!('speechSynthesis' in window)) { alert('這台裝置的瀏覽器目前不支援語音朗讀，建議改用新版 Chrome 或 Edge 開啟。'); return; }
+  stopReadTts();
+  const chunks = collectReadSpeechChunks(container);
+  if (!chunks.length) { alert('目前畫面上沒有展開的可朗讀文字，請先展開至少一頁內容再按朗讀！'); return; }
+  readTtsState.active = true;
+  readTtsState.paused = false;
+  readTtsState.chunks = chunks;
+  readTtsState.idx = 0;
+  readTtsState.rate = rate || 1;
+  speakNextTtsChunk();
+}
+function togglePauseReadTts() {
+  if (!readTtsState.active || !window.speechSynthesis) return;
+  if (readTtsState.paused) {
+    window.speechSynthesis.resume();
+    readTtsState.paused = false;
+  } else {
+    window.speechSynthesis.pause();
+    readTtsState.paused = true;
+  }
+  if (typeof readTtsState.onUpdate === 'function') readTtsState.onUpdate();
+}
+/* ---- 閱讀模式：一鍵下載好讀排版 Word 閱讀稿 (.doc)（v4.0） ---- */
+function exportReadWord(p, keys, scopeLabel) {
+  const validKeys = (keys || []).filter(k => MOD[k] && hasContent(p.m[k]));
+  if (!validKeys.length) { alert('目前範圍內還沒有已填寫的內容可匯出喔！'); return; }
+  const today = new Date().toLocaleDateString('zh-TW');
+  const digest = buildProjectDigest(p);
+  const digestHtml = digest.length ? `
+    <div style="background:#f3faf8;border:1.5pt solid #8cc7bc;padding:10pt 12pt;margin:10pt 0 14pt;">
+      <div style="font-size:12pt;font-weight:bold;color:#0f5c52;margin-bottom:6pt;">✨ 30 秒重點總覽</div>
+      <table style="width:100%;border-collapse:collapse;">
+        ${digest.map(d => `<tr><th style="width:115pt;background:#e6f4f1;color:#0f5c52;border:1pt solid #b8dbd4;padding:5pt 7pt;text-align:left;vertical-align:top;">${escXml(d.k)}</th><td style="border:1pt solid #b8dbd4;padding:5pt 7pt;white-space:pre-wrap;">${escXml(d.v).replace(/\n/g, '<br/>')}</td></tr>`).join('')}
+      </table>
+    </div>` : '';
+  const pagesHtml = validKeys.map((k, idx) => {
+    const paper = paperFor(p, k, {no: String(p.modules.indexOf(k) + 1).padStart(2, '0'), forExport: true});
+    paper.querySelectorAll('.noprint, button').forEach(x => x.remove());
+    return `<div${idx > 0 ? ' style="page-break-before:always;"' : ''}>${paper.innerHTML}</div>`;
+  }).join('');
+  const css = `
+    body{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:11pt;color:#1f2933;line-height:1.65}
+    .kicker{font-size:9.5pt;color:#0f766e;font-weight:bold;margin-top:8pt}
+    .ptitle{font-size:17pt;font-weight:bold;color:#12202a;margin:4pt 0 6pt}
+    .lead{font-size:10pt;color:#555;border-left:3pt solid #b7dfd6;padding-left:8pt;margin:0 0 6pt}
+    .pmeta{font-size:9pt;color:#777;margin-bottom:10pt}
+    .rsec{margin-top:14pt}
+    .rsec h2{font-size:13pt;color:#0f5c52;border-bottom:1pt solid #cbd5e1;padding-bottom:3pt;margin:10pt 0 8pt}
+    .rf{margin:6pt 0}
+    .rf .k{font-size:10pt;color:#0f766e;font-weight:bold}
+    .rf .v{font-size:10.5pt;white-space:pre-wrap;margin-top:2pt}
+    table.rt{width:100%;border-collapse:collapse;margin:6pt 0 10pt;font-size:10pt}
+    table.rt th{background:#eef4f3;color:#1f2933;border:1pt solid #94a3b8;padding:5pt 7pt;text-align:left}
+    table.rt td{border:1pt solid #cbd5e1;padding:5pt 7pt;vertical-align:top;white-space:pre-wrap}
+    .rcard{border:1pt solid #cbd5e1;padding:8pt 10pt;margin:8pt 0;background:#fafcfc}
+    .rcard h3{font-size:11.5pt;color:#12202a;margin:0 0 5pt}
+    .rnote{background:#f7f8f9;padding:6pt 8pt;font-size:9.5pt;color:#555;margin:6pt 0}
+  `;
+  const titleStr = `${p.name} — ${scopeLabel || '閱讀稿'}`;
+  const doc = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="zh-Hant"><head><meta charset="UTF-8"><title>${escXml(titleStr)}</title><style>${css}</style></head><body>
+    <h1 style="font-size:18pt;color:#0f5c52;margin:0 0 4pt;">${escXml(p.name)}（${escXml(scopeLabel || '閱讀稿')}）</h1>
+    <p style="font-size:9.5pt;color:#666;margin:0 0 10pt;">匯出日期：${today}｜共 ${validKeys.length} 頁已填模組</p>
+    ${digestHtml}${pagesHtml}</body></html>`;
+  const safeScope = String(scopeLabel || '閱讀稿').replace(/[\\/:*?"<>|\s]+/g, '');
+  download(`${p.name}_${safeScope}_${new Date().toISOString().slice(0, 10)}.doc`, '\ufeff' + doc, 'application/msword');
+}
 function paperFor(p, k, opts) {
   opts = opts || {};
   const mod = MOD[k], data = p.m[k] || {};
-  const paper = h('div', {class: 'paper'});
-  paper.append(h('div', {class: 'kicker'}, (opts.no ? opts.no + '　' : '') + phaseShort[GROUP_PHASE[mod.group]] + '　／　' + mod.group),
-    h('div', {class: 'ptitle'}, mod.title),
-    h('p', {class: 'lead'}, mod.desc),
-    h('div', {class: 'pmeta'}, p.name + '　更新 ' + fmtTime(p.updatedAt)));
+  const folded = !!opts.folded;
+  const paper = h('div', {class: 'paper' + (folded ? ' compact-folded' : '')});
+  const headBtns = [];
+  if (opts.onToggleFold) {
+    headBtns.push(h('button', {class: 'small noprint', onclick: opts.onToggleFold}, folded ? '展開這頁內容' : '收合'));
+  }
+  if (!p.locked && !opts.forExport) {
+    headBtns.push(h('button', {class: 'small noprint', onclick: () => go('project', p.id, k)}, '編輯此頁'));
+  }
+  paper.append(
+    h('div', {class: 'phead-row'},
+      h('div', null,
+        h('div', {class: 'kicker'}, (opts.no ? opts.no + '　' : '') + phaseShort[GROUP_PHASE[mod.group]] + '　／　' + mod.group),
+        h('div', {class: 'ptitle'}, mod.title)),
+      headBtns.length ? h('div', {class: 'row noprint'}, headBtns) : null),
+    !folded ? h('p', {class: 'lead'}, mod.desc) : null,
+    !folded ? h('div', {class: 'pmeta'}, p.name + '　更新 ' + fmtTime(p.updatedAt)) : null);
+  if (folded) return paper;
   if (data._note) paper.append(h('div', {class: 'rnote'}, '註：' + data._note));
-  const secs = mod.sections.map(sec => readSection(sec, data, p)).filter(Boolean);
+  const secs = mod.sections.map(sec => readSection(sec, data, p, opts.forExport ? null : k)).filter(Boolean);
   if (secs.length) paper.append(...secs);
   else paper.append(h('div', {class: 'rempty'}, h('p', null, '這一頁還沒有填寫。'),
     p.locked ? null : h('button', {class: 'primary noprint', onclick: () => go('project', p.id, k)}, '去填寫')));
@@ -5326,34 +5608,131 @@ function renderRead() {
   const key = p.modules.includes(state.mod) ? state.mod : (readPages(p)[0] || p.modules[0]);
   if (!key) { main.append(h('p', null, '此專案沒有啟用任何模組。')); return; }
   state.mod = key;
+  const scope = ui.readScope || 'stage'; // 'stage' | 'single' | 'all'
+  const curMod = MOD[key] || MOD[p.modules[0]];
+  const curStage = (curMod && STAGE_BY_GROUP[curMod.group]) || STAGES[0];
+  const foldMap = ui.readFold || (ui.readFold = {});
+  const foldKey = mk => p.id + ':' + mk;
+
   const pages = readPages(p); if (!pages.includes(key)) pages.push(key);
   const order = p.modules.filter(k => pages.includes(k));
   const i = order.indexOf(key);
+
+  let visibleKeys = [];
+  let scopeLabel = '';
+  if (scope === 'single') {
+    visibleKeys = [key];
+    scopeLabel = curMod ? curMod.title : '單頁';
+  } else if (scope === 'stage') {
+    const stAll = p.modules.filter(k => MOD[k] && MOD[k].group === curStage.group);
+    const stFilled = stAll.filter(k => hasContent(p.m[k]));
+    visibleKeys = ui.readAll ? stAll : (stFilled.length ? stFilled : [key]);
+    scopeLabel = curStage.short || curStage.group;
+  } else {
+    const allFilled = p.modules.filter(k => hasContent(p.m[k]));
+    visibleKeys = ui.readAll ? p.modules.slice() : (allFilled.length ? allFilled : [key]);
+    scopeLabel = '全專案已填內容';
+  }
+
   const allCb = h('input', {type: 'checkbox', checked: ui.readAll ? true : null});
   allCb.addEventListener('change', () => { ui.readAll = allCb.checked; saveUi(); render(); });
-  main.append(h('div', {class: 'rbar noprint'},
-    h('button', {class: 'small', onclick: () => go('project', p.id, key)}, '編輯這一頁'),
-    h('button', {class: 'small', onclick: () => window.print()}, '列印這一頁'),
-    h('button', {class: 'small', onclick: () => go('report')}, '整份報告'),
-    h('label', {style: 'font-size:13px;color:var(--sub)'}, allCb, ' 也翻閱未填的頁'),
-    h('span', {class: 'sp'}, `第 ${i + 1} / ${order.length} 頁　可用鍵盤左右鍵翻頁`)));
-  const paper = paperFor(p, key, {no: String(p.modules.indexOf(key) + 1).padStart(2, '0')});
-  const prev = order[i - 1], next = order[i + 1];
-  paper.append(h('div', {class: 'pfoot'},
-    prev ? h('button', {onclick: () => go('read', p.id, prev)}, '上一頁：' + MOD[prev].title) : h('span'),
-    h('span', null, `${i + 1} / ${order.length}`),
-    next ? h('button', {class: 'primary', onclick: () => go('read', p.id, next)}, '下一頁：' + MOD[next].title) : h('span')));
-  main.append(paper);
+  const rateSel = h('select', {style: 'width:auto;padding:3px 6px;font-size:12.5px'},
+    h('option', {value: '0.85'}, '慢速 0.85x'),
+    h('option', {value: '1'}, '正常 1.0x'),
+    h('option', {value: '1.2'}, '輕快 1.2x'));
+  rateSel.value = String(ui.ttsRate || '1');
+  rateSel.addEventListener('change', () => { ui.ttsRate = rateSel.value; saveUi(); });
+
+  const modeBtn = (m, lbl) => h('button', {
+    class: scope === m ? 'on' : '',
+    onclick: () => { ui.readScope = m; saveUi(); render(); }
+  }, lbl);
+
+  const stageBtns = STAGES.map(st => {
+    const stMods = p.modules.filter(k => MOD[k] && MOD[k].group === st.group);
+    if (!stMods.length) return null;
+    const fCnt = stMods.filter(k => hasContent(p.m[k])).length;
+    return h('button', {
+      class: 'rstage-btn' + (st.id === curStage.id && scope === 'stage' ? ' on' : ''),
+      onclick: () => {
+        ui.readScope = 'stage';
+        saveUi();
+        const firstFilled = stMods.find(k => hasContent(p.m[k])) || stMods[0];
+        go('read', p.id, firstFilled);
+      }
+    }, `${st.short}（${fCnt}/${stMods.length}）`);
+  }).filter(Boolean);
+
+  const ttsHost = h('div');
+  const contentHost = h('div');
+  const drawTtsBar = () => {
+    ttsHost.innerHTML = '';
+    if (!readTtsState.active) return;
+    ttsHost.append(h('div', {class: 'tts-bar noprint'},
+      h('span', null, `🔊 正在朗讀第 ${Math.min(readTtsState.idx + 1, readTtsState.chunks.length)} / ${readTtsState.chunks.length} 段${readTtsState.paused ? '（已暫停）' : '…'}`),
+      h('div', {class: 'row'},
+        h('button', {class: 'small', onclick: togglePauseReadTts}, readTtsState.paused ? '▶ 繼續朗讀' : '⏸ 暫停'),
+        h('button', {class: 'small danger', onclick: stopReadTts}, '⏹ 停止朗讀'))));
+  };
+  readTtsState.onUpdate = drawTtsBar;
+
+  const barBox = h('div', {class: 'rbar-box noprint'},
+    h('div', {class: 'rbar-row'},
+      h('div', {class: 'tabs'},
+        modeBtn('stage', '🧭 整階段連讀（推薦）'),
+        modeBtn('single', '📄 單頁細讀'),
+        modeBtn('all', '📚 全專案連讀')),
+      h('button', {class: 'small primary', title: '用中文語音把目前展開的重點唸給你聽', onclick: () => startReadTts(contentHost, Number(rateSel.value) || 1)}, '🔊 唸給我聽'),
+      rateSel,
+      h('button', {class: 'small', title: '下載排版乾淨的 Word 檔，方便列印劃重點或貼進 OneNote', onclick: () => exportReadWord(p, visibleKeys, scopeLabel)}, '📄 下載 Word 閱讀稿'),
+      h('button', {class: 'small', onclick: () => window.print()}, '🖨️ 列印'),
+      h('button', {class: 'small', onclick: () => go('report')}, '整份報告')),
+    h('div', {class: 'rbar-row'},
+      h('label', {style: 'font-size:12.5px;color:var(--sub);display:inline-flex;align-items:center;gap:5px'}, allCb, '也顯示未填的頁'),
+      scope !== 'single' && visibleKeys.length > 1 ? h('div', {class: 'row'},
+        h('button', {class: 'small', onclick: () => { visibleKeys.forEach(k => delete foldMap[foldKey(k)]); saveUi(); render(); }}, '全部展開'),
+        h('button', {class: 'small', onclick: () => { visibleKeys.forEach(k => { foldMap[foldKey(k)] = true; }); saveUi(); render(); }}, '全部收合')) : null,
+      h('span', {class: 'muted', style: 'margin-left:auto;font-size:12.5px'},
+        scope === 'single' ? `第 ${i + 1} / ${order.length} 頁（可用鍵盤左右鍵翻頁）` : `目前連讀：${scopeLabel}（共 ${visibleKeys.length} 頁｜看到有感的段落點「📝 記想法」就能收進思路紀錄）`)),
+    scope === 'stage' ? h('div', {class: 'rstage-row'}, stageBtns) : null);
+
+  main.append(barBox, ttsHost, contentHost);
+
+  const digestEl = renderDigestCard(p);
+  if (digestEl) contentHost.append(digestEl);
+
+  visibleKeys.forEach(mk => {
+    const isFolded = scope !== 'single' && !!foldMap[foldKey(mk)];
+    const paper = paperFor(p, mk, {
+      no: String(p.modules.indexOf(mk) + 1).padStart(2, '0'),
+      folded: isFolded,
+      onToggleFold: scope !== 'single' ? () => {
+        if (foldMap[foldKey(mk)]) delete foldMap[foldKey(mk)];
+        else foldMap[foldKey(mk)] = true;
+        saveUi();
+        render();
+      } : null
+    });
+    if (scope === 'single') {
+      const prev = order[i - 1], next = order[i + 1];
+      paper.append(h('div', {class: 'pfoot'},
+        prev ? h('button', {onclick: () => go('read', p.id, prev)}, '上一頁：' + MOD[prev].title) : h('span'),
+        h('span', null, `${i + 1} / ${order.length}`),
+        next ? h('button', {class: 'primary', onclick: () => go('read', p.id, next)}, '下一頁：' + MOD[next].title) : h('span')));
+    }
+    contentHost.append(paper);
+  });
 }
 function renderReport() {
   const p = cur();
   main.className = 'reader';
+  const filled = p.modules.filter(k => hasContent(p.m[k]));
   main.append(h('div', {class: 'rbar noprint'},
     h('button', {class: 'primary', onclick: () => window.print()}, '列印／存成 PDF'),
+    h('button', {onclick: () => exportReadWord(p, filled, '完整專案報告')}, '📄 下載 Word 閱讀稿 (.doc)'),
     h('button', {onclick: () => exportXls(p)}, '匯出 Excel'),
     h('button', {onclick: () => go('read', p.id, state.mod)}, '回到閱讀模式'),
     h('span', {class: 'sp'}, '只列出已填寫的頁；每一頁列印時自動換頁')));
-  const filled = p.modules.filter(k => hasContent(p.m[k]));
   main.append(h('div', {class: 'paper cover'},
     h('div', {class: 'kicker'}, KIND_LABEL[projKind(p)] + '報告'),
     h('div', {class: 'ptitle'}, p.name),
@@ -5362,7 +5741,7 @@ function renderReport() {
   filled.forEach(k => main.append(paperFor(p, k, {no: String(p.modules.indexOf(k) + 1).padStart(2, '0')})));
 }
 document.addEventListener('keydown', e => {
-  if (state.view !== 'read' || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (state.view !== 'read' || (ui.readScope || 'stage') !== 'single' || e.altKey || e.ctrlKey || e.metaKey) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return;
   if (e.key === 'ArrowRight') { readStep(1); e.preventDefault(); }
   if (e.key === 'ArrowLeft') { readStep(-1); e.preventDefault(); }
