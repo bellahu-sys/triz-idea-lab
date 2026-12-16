@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TRIZ 手機速記</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TRIZ速記">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f7f8;--panel:#fff;--ink:#1f2933;--sub:#5f6b76;--line:#dde2e6;--accent:#0f766e;--soft:#e6f3f1;--warn:#b45309;--bad:#b91c1c;--good:#15803d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:16px;line-height:1.6}
+a{color:var(--accent);word-break:break-all}
+button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.small{padding:4px 10px;font-size:14px}
+button.link{border:none;background:none;color:var(--accent);padding:4px 2px}
+button:disabled{opacity:.5}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;width:100%}
+textarea{resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--soft);border-color:var(--accent)}
+header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+header b{font-size:17px;margin-right:auto}
+#sync{font-size:12px;color:var(--sub);text-align:right}
+#sync.bad{color:var(--warn)}
+main{padding:14px 14px calc(84px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;border:none;border-radius:0;background:none;padding:12px 0;font-size:15px;color:var(--sub)}
+nav.tabs button.on{color:var(--accent);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.lbl{display:block;font-size:14px;color:var(--sub);margin:12px 0 4px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:999px;padding:6px 14px;background:#fff;font-size:15px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.muted{color:var(--sub);font-size:14px}
+.tag{display:inline-block;font-size:12px;border-radius:4px;padding:0 6px;background:var(--soft);color:var(--accent);margin-right:6px;vertical-align:1px}
+.tag.warn{background:#fef3c7;color:var(--warn)}
+.tag.gray{background:#eef0f2;color:var(--sub)}
+.preview{display:flex;gap:10px;align-items:center;margin-top:8px}
+.preview img{width:120px;height:68px;object-fit:cover;border-radius:6px;flex:none;background:#eee}
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1f2933;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;z-index:30;max-width:90%;text-align:center}
+.plist .card{cursor:pointer}
+.plist .sub{margin-left:18px;border-left:3px solid var(--soft)}
+.ptitle{font-weight:600}
+h2{font-size:20px;margin:4px 0 6px;line-height:1.4}
+h3.stage{font-size:15px;color:var(--accent);margin:20px 2px 8px}
+details.mod{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+details.mod>summary{list-style:none;padding:12px 14px;cursor:pointer;display:flex;gap:8px;align-items:baseline}
+details.mod>summary::-webkit-details-marker{display:none}
+details.mod>summary::before{content:"+";color:var(--sub);width:14px;flex:none}
+details.mod[open]>summary::before{content:"−"}
+details.mod>summary .t{font-weight:600;flex:1}
+.modbody{padding:0 14px 12px;border-top:1px solid var(--line)}
+.sec-l{font-size:13px;color:var(--sub);font-weight:600;margin:12px 0 4px}
+.f{margin:6px 0}
+.f .k{font-size:13px;color:var(--sub)}
+.f .v,.txt{white-space:pre-wrap;word-break:break-word}
+.item{border-top:1px dashed var(--line);padding:8px 0}
+.item:first-child{border-top:none}
+.item .head{font-weight:600}
+.ytimg{display:block;width:100%;max-width:320px;border-radius:6px;margin:4px 0}
+.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.grid9 div{border:1px solid var(--line);border-radius:6px;padding:6px;font-size:13px;min-height:60px;white-space:pre-wrap;word-break:break-word}
+.grid9 div b{display:block;color:var(--accent);font-size:12px}
+.grid9 .c{background:var(--soft);font-weight:600}
+.pending{border-left:4px solid var(--warn)}
+.empty{text-align:center;color:var(--sub);padding:30px 10px}
+</style>
+</head>
+<body>
+<header><b id="brand">TRIZ 手機速記</b><div id="sync"></div></header>
+<main id="main"></main>
+<nav class="tabs">
+  <button data-v="cap">記錄</button>
+  <button data-v="list">專案</button>
+  <button data-v="box">我的紀錄</button>
+</nav>
+<script>
+"use strict";
+/* 手機速記：隨手記點子、分享影片連結、閱讀專案（唯讀）
+   寫入：只寫雲端 __mobile__ 這一列（captures 只增不改）；完整版 TRIZ創意設計資料庫.html 開啟時會把紀錄放進指定專案或收件匣。
+   不直接改專案資料，避免和電腦上正在編輯的內容互相覆蓋。 */
+const SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
+const SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
+const MAIN_FILE = 'TRIZ創意設計資料庫.html';
+const MOBILE_ROW = '__mobile__';
+const LS = {cache: 'triz_m_cache', queue: 'triz_m_queue', last: 'triz_m_last', schema: 'triz_m_schema'};
+const GRID_LABELS = ['功能', '外觀造型', '材質', '使用者', '使用情境', '價格', '通路／銷售', '問題點'];
+const KINDS = [['media', '素材（連結）'], ['pool', '點子'], ['insight', '思路']];
+const KIND_NAME = {media: '靈感素材', pool: '點子池', insight: '思路紀錄'};
+
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class') e.className = v;
+    else if (k === 'value') e.value = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  kids.flat(9).forEach(c => { if (c != null && c !== false) e.append(c instanceof Node ? c : String(c)); });
+  return e;
+}
+const ap = (el, ...kids) => el.append(...kids.flat(9).filter(c => c != null && c !== false));
+const $main = () => document.getElementById('main');
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const jget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn(e); } };
+function fmt(t) { if (!t) return ''; const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('zh-TW', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false}); }
+function setSync(t, bad) { const e = document.getElementById('sync'); e.textContent = t; e.className = bad ? 'bad' : ''; }
+let toastTimer;
+function toast(t) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  const e = h('div', {class: 'toast'}, t); document.body.append(e);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => e.remove(), 2600);
+}
+function ytId(url) { const m = String(url || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/); return m ? m[1] : null; }
+function platformOf(url) {
+  try {
+    const host = new URL(url).hostname.replace(/^(www|m)\./, '');
+    const map = [[/youtube\.com|youtu\.be/, 'YouTube'], [/instagram/, 'Instagram'], [/facebook|fb\./, 'Facebook'], [/tiktok/, 'TikTok'], [/pinterest|pin\.it/, 'Pinterest'], [/threads/, 'Threads'], [/behance/, 'Behance'], [/dribbble/, 'Dribbble'], [/patent|tipo|twpat/, '專利']];
+    const f = map.find(([re]) => re.test(host)); return f ? f[1] : host;
+  } catch (e) { return ''; }
+}
+const URL_RE = /https?:\/\/[^\s<>"'，。、）]+/;
+function linkify(text) {
+  const out = []; let s = String(text);
+  const re = new RegExp(URL_RE.source, 'g'); let m, last = 0;
+  while ((m = re.exec(s))) { out.push(s.slice(last, m.index)); out.push(h('a', {href: m[0], target: '_blank', rel: 'noopener'}, m[0])); last = m.index + m[0].length; }
+  out.push(s.slice(last)); return out;
+}
+
+/* ---------- 雲端 ---------- */
+async function sb(path, opts = {}) {
+  const r = await fetch(SB_URL + '/rest/v1/' + path, Object.assign({cache: 'no-store'}, opts, {
+    headers: Object.assign({apikey: SB_KEY, 'Content-Type': 'application/json'}, opts.headers || {})}));
+  if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 160));
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+let cache = jget(LS.cache, {list: [], inbox: [], pins: [], seen: [], captures: [], projects: {}, at: 0});
+const saveCache = () => {
+  // 專案內容最多保留 12 份，避免手機空間不夠
+  const ids = Object.keys(cache.projects || {});
+  if (ids.length > 12) ids.sort((a, b) => (cache.projects[a]._seenAt || 0) - (cache.projects[b]._seenAt || 0)).slice(0, ids.length - 12).forEach(i => delete cache.projects[i]);
+  jset(LS.cache, cache);
+};
+let online = null;
+async function refreshAll() {
+  setSync('同步中…');
+  try {
+    const [list, ib, mob] = await Promise.all([
+      sb('triz_projects?select=id,name,updated_at,deleted,kind:data->>kind,category:data->>category,parentId:data->>parentId,locked:data->>locked,verStatus:data->>verStatus,example:data->>example&order=updated_at.desc'),
+      sb('triz_projects?select=inbox:data->inbox,pins:data->pins,seen:data->mobileSeen&id=eq.__inbox__'),
+      sb('triz_projects?select=data&id=eq.' + MOBILE_ROW)]);
+    cache.list = (list || []).filter(r => !r.deleted && !String(r.id).startsWith('__') && r.locked !== 'true');
+    const i0 = (ib || [])[0] || {};
+    cache.inbox = Array.isArray(i0.inbox) ? i0.inbox : [];
+    cache.pins = Array.isArray(i0.pins) ? i0.pins : [];
+    cache.seen = Array.isArray(i0.seen) ? i0.seen : [];
+    cache.captures = (((mob || [])[0] || {}).data || {}).captures || [];
+    cache.at = Date.now(); saveCache(); online = true;
+    await flushQueue();
+    setSync('已同步 ' + new Date().toLocaleTimeString('zh-TW', {hour12: false, hour: '2-digit', minute: '2-digit'}));
+    return true;
+  } catch (e) {
+    online = false; console.warn(e);
+    setSync(cache.at ? '離線：顯示 ' + fmt(cache.at) + ' 的資料' : '連不上雲端', true);
+    return false;
+  }
+}
+async function loadProject(id) {
+  try {
+    const rows = await sb('triz_projects?select=data,updated_at&id=eq.' + encodeURIComponent(id));
+    const d = rows && rows[0] && rows[0].data;
+    if (d) { d._seenAt = Date.now(); cache.projects[id] = d; saveCache(); return d; }
+  } catch (e) { console.warn(e); setSync('離線：顯示上次看過的內容', true); }
+  const c = cache.projects[id]; if (c) { c._seenAt = Date.now(); return c; }
+  return null;
+}
+
+/* ---------- 紀錄佇列：先存手機，有網路就上傳 ---------- */
+const queue = () => jget(LS.queue, []);
+let flushing = false;
+async function flushQueue() {
+  const q = queue(); if (!q.length || flushing) return q.length;
+  flushing = true;
+  try {
+    const rows = await sb('triz_projects?select=data&id=eq.' + MOBILE_ROW);
+    const cur = ((rows || [])[0] || {}).data || {};
+    const caps = Array.isArray(cur.captures) ? cur.captures : [];
+    const have = new Set(caps.map(c => c.id));
+    q.forEach(c => { if (!have.has(c.id)) caps.push(c); });
+    const t = Date.now();
+    const data = {id: MOBILE_ROW, name: '手機速記（系統用，請勿刪除）', deleted: true, modules: [], m: {}, captures: caps, updatedAt: t, createdAt: cur.createdAt || t};
+    await sb('triz_projects?on_conflict=id', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'},
+      body: JSON.stringify([{id: MOBILE_ROW, name: data.name, data, updated_at: new Date(t).toISOString(), deleted: true}])});
+    const sent = new Set(q.map(c => c.id));
+    jset(LS.queue, queue().filter(c => !sent.has(c.id)));
+    cache.captures = caps; saveCache();
+    return 0;
+  } catch (e) { console.warn(e); return q.length; }
+  finally { flushing = false; }
+}
+function allCaptures() {
+  const up = new Set((cache.captures || []).map(c => c.id));
+  return [...(cache.captures || []), ...queue().filter(c => !up.has(c.id)).map(c => Object.assign({_local: true}, c))].sort((a, b) => (b.at || 0) - (a.at || 0));
+}
+function capStatus(c) {
+  if (c._local) return h('span', {class: 'tag warn'}, '尚未上傳');
+  if ((cache.seen || []).includes(c.id)) return h('span', {class: 'tag'}, '已放入');
+  return h('span', {class: 'tag gray'}, '已上傳，等完整版放入');
+}
+
+/* ---------- 模組結構：直接讀完整版的 MODULES，模組有增減也會跟著更新 ---------- */
+let schema = jget(LS.schema, null);
+function sliceArr(src, anchor) {
+  const i = src.indexOf(anchor); if (i < 0) return null;
+  const e = src.indexOf('\n];', i); if (e < 0) return null;
+  return src.slice(i + anchor.length - 1, e + 2);
+}
+async function loadSchema() {
+  try {
+    const src = await (await fetch(MAIN_FILE, {cache: 'no-cache'})).text();
+    const ver = (src.match(/APP_VERSION = '([^']+)'/) || [])[1] || '';
+    if (schema && schema.ver === ver && schema.mods && schema.mods.length) return;
+    const dummy = new Proxy(function () {}, {get: (t, p) => p === Symbol.toPrimitive ? () => '' : dummy, apply: () => dummy, construct: () => dummy});
+    const scope = new Proxy({}, {has: (t, p) => typeof p === 'string' && !(p in window), get: (t, p) => p === Symbol.unscopables ? undefined : dummy});
+    const ev = s => new Function('scope', 'with(scope){return ' + s + '}')(scope);
+    const MODS = ev(sliceArr(src, 'const MODULES = ['));
+    const STAGES = ev(sliceArr(src, 'const STAGES = ['));
+    const str = v => typeof v === 'string' ? v : '';
+    const pairs = a => Array.isArray(a) ? a.filter(x => x && typeof x.k === 'string').map(x => [x.k, str(x.label)]) : [];
+    schema = {ver,
+      mods: MODS.filter(m => m && typeof m.key === 'string').map(m => ({key: m.key, title: str(m.title), group: str(m.group),
+        secs: (Array.isArray(m.sections) ? m.sections : []).filter(s => s && typeof s.type === 'string').map(s => ({type: s.type, label: str(s.label), k: str(s.k), titleKey: str(s.titleKey), fields: pairs(s.fields), cols: pairs(s.cols)}))})),
+      stages: STAGES.filter(s => s && typeof s.group === 'string').map(s => ({group: s.group, keys: [...(Array.isArray(s.core) ? s.core : []), ...(Array.isArray(s.adv) ? s.adv : [])].filter(k => typeof k === 'string')}))};
+    jset(LS.schema, schema);
+  } catch (e) { console.warn('讀取模組結構失敗，改用通用顯示', e); }
+}
+
+/* ---------- 畫面切換 ---------- */
+function go(hash) { if (location.hash !== hash) location.hash = hash; else route(); }
+window.addEventListener('hashchange', route);
+document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => go('#/' + b.dataset.v)));
+function setTab(v) { document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+function route() {
+  capRefresh = null;
+  const [, v, arg] = location.hash.split('/');
+  window.scrollTo(0, 0);
+  if (v === 'p' && arg) { setTab('list'); return viewProject(decodeURIComponent(arg)); }
+  if (v === 'list') { setTab('list'); softRefresh(); return viewList(); }
+  if (v === 'box') { setTab('box'); softRefresh(); return viewBox(); }
+  setTab('cap'); viewCapture();
+}
+
+/* ---------- 記錄 ---------- */
+let prefill = null; // {text,url,note,projId,kind,trigger,back}
+let capRefresh = null;
+function rootsWithVariants() {
+  const list = cache.list.slice();
+  const ids = new Set(list.map(p => p.id));
+  const roots = list.filter(p => !p.parentId || !ids.has(p.parentId));
+  const pins = cache.pins || [];
+  roots.sort((a, b) => (pins.includes(b.id) - pins.includes(a.id)) || String(b.updated_at).localeCompare(String(a.updated_at)));
+  const out = [];
+  roots.forEach(r => { out.push({p: r, sub: false}); list.filter(x => x.parentId === r.id).forEach(x => out.push({p: x, sub: true})); });
+  return out;
+}
+function viewCapture() {
+  const m = $main(); m.innerHTML = '';
+  const pf = prefill || {}; prefill = null;
+  const last = jget(LS.last, {});
+  const url = h('input', {type: 'url', inputmode: 'url', placeholder: '貼上 YouTube、IG、FB、網頁連結（可不填）', value: pf.url || ''});
+  const text = h('input', {placeholder: '一句話：想到什麼？或影片在講什麼', value: pf.text || ''});
+  const note = h('textarea', {rows: 3, placeholder: '補充：為什麼有感覺、可以用在哪裡（可不填）'});
+  note.value = pf.note || '';
+  const target = h('select', null, h('option', {value: ''}, '收件匣（之後再分類）'),
+    rootsWithVariants().map(({p, sub}) => h('option', {value: p.id}, (sub ? '　└ ' : '') + p.name)));
+  target.value = pf.projId != null ? pf.projId : (last.projId && cache.list.some(p => p.id === last.projId) ? last.projId : '');
+  let kind = pf.kind || (pf.url ? 'media' : (last.kind || 'media'));
+  const chipBox = h('div', {class: 'chips'});
+  const kindWrap = h('div', null, h('span', {class: 'lbl'}, '存成'), chipBox, h('div', {class: 'muted', style: 'margin-top:4px'}, '點子會放進該專案的母專案點子池。'));
+  const drawChips = () => {
+    chipBox.innerHTML = '';
+    KINDS.forEach(([k, l]) => ap(chipBox, h('button', {class: 'chip' + (kind === k ? ' on' : ''), type: 'button', onclick: () => { kind = k; drawChips(); }}, l)));
+    kindWrap.style.display = target.value ? '' : 'none';
+  };
+  target.addEventListener('change', drawChips);
+  // 雲端專案清單更新後，只換選單內容，不清掉正在寫的內容
+  capRefresh = () => {
+    const v = target.value;
+    target.innerHTML = '';
+    ap(target, h('option', {value: ''}, '收件匣（之後再分類）'), rootsWithVariants().map(({p, sub}) => h('option', {value: p.id}, (sub ? '　└ ' : '') + p.name)));
+    const want = v || (pf.projId != null ? pf.projId : (last.projId || ''));
+    target.value = cache.list.some(p => p.id === want) ? want : '';
+    drawChips();
+  };
+  const prev = h('div');
+  let lastPreview = '';
+  const showPreview = async () => {
+    const u = url.value.trim(); if (u === lastPreview) return; lastPreview = u; prev.innerHTML = '';
+    if (!u) return;
+    const id = ytId(u);
+    const box = h('div', {class: 'preview'}, id ? h('img', {src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, alt: '', onerror: e => { e.target.style.display = 'none'; }}) : null,
+      h('div', null, h('span', {class: 'tag'}, platformOf(u) || '連結')));
+    ap(prev, box);
+    if (id && !text.value.trim()) {
+      const title = await ytTitle(u);
+      if (title && !text.value.trim() && url.value.trim() === u) { text.value = title; }
+    }
+    if (!pf.kind && url.value.trim()) { kind = 'media'; drawChips(); }
+  };
+  url.addEventListener('change', showPreview); url.addEventListener('blur', showPreview);
+  url.addEventListener('input', () => { if (URL_RE.test(url.value)) showPreview(); });
+  const paste = h('button', {class: 'small', type: 'button', onclick: async () => {
+    try {
+      const t = (await navigator.clipboard.readText()).trim();
+      if (!t) return toast('剪貼簿是空的');
+      const mm = t.match(URL_RE);
+      if (mm) { url.value = mm[0]; const rest = t.replace(mm[0], '').trim(); if (rest && !text.value.trim()) text.value = rest.slice(0, 120); showPreview(); }
+      else if (!text.value.trim()) text.value = t; else note.value = (note.value ? note.value + '\n' : '') + t;
+    } catch (e) { url.focus(); toast('請長按欄位，選「貼上」'); }
+  }}, '貼上');
+  const save = h('button', {class: 'primary', style: 'width:100%;padding:12px;margin-top:16px;font-size:17px', onclick: async () => {
+    const c = {id: 'm_' + rid(), text: text.value.trim(), url: url.value.trim(), note: note.value.trim(),
+      projId: target.value || '', projName: target.value ? (cache.list.find(p => p.id === target.value) || {}).name || '' : '',
+      kind: target.value ? kind : 'inbox', trigger: pf.trigger || '', at: Date.now()};
+    if (!c.text && !c.url) { text.focus(); return toast('寫一句話或貼一個連結'); }
+    jset(LS.last, {projId: c.projId, kind: target.value ? kind : (last.kind || 'media')});
+    jset(LS.queue, [...queue(), c]);
+    save.disabled = true;
+    const left = await flushQueue();
+    save.disabled = false;
+    toast(left ? '已存在手機，有網路時會自動上傳' : '已存到雲端' + (c.projName ? `：${c.projName}・${KIND_NAME[c.kind]}` : '：收件匣'));
+    if (pf.back) return go(pf.back);
+    url.value = ''; text.value = ''; note.value = ''; prev.innerHTML = ''; lastPreview = '';
+  }}, '存起來');
+  ap(m, 
+    pf.back ? h('button', {class: 'link', onclick: () => go(pf.back)}, '‹ 回到剛才的專案') : null,
+    pf.trigger ? h('div', {class: 'muted'}, pf.trigger) : null,
+    h('div', {class: 'card'},
+      h('div', {class: 'row'}, h('span', {class: 'lbl grow', style: 'margin-top:0'}, '連結'), paste),
+      url, prev,
+      h('span', {class: 'lbl'}, '想法／標題'), text,
+      h('span', {class: 'lbl'}, '筆記'), note,
+      h('span', {class: 'lbl'}, '存到'), target,
+      kindWrap, save),
+    h('p', {class: 'muted'}, '小技巧：在 YouTube、IG 按「分享」，選「TRIZ速記」就會自動帶入連結（需先把這頁加到主畫面，Android 適用）。iPhone 請複製連結後按「貼上」。'));
+  drawChips();
+  if (pf.url) showPreview();
+  if (!pf.url && !pf.text) setTimeout(() => (pf.trigger ? text : url).focus({preventScroll: true}), 50);
+}
+async function ytTitle(u) {
+  for (const api of ['https://www.youtube.com/oembed?format=json&url=', 'https://noembed.com/embed?url=']) {
+    try { const r = await fetch(api + encodeURIComponent(u)); if (r.ok) { const j = await r.json(); if (j && j.title) return j.title; } } catch (e) {}
+  }
+  return '';
+}
+
+/* ---------- 專案清單 ---------- */
+let listFilter = {q: '', kind: ''};
+function viewList() {
+  const m = $main(); m.innerHTML = '';
+  const q = h('input', {type: 'search', placeholder: '搜尋專案名稱或分類', value: listFilter.q});
+  const chips = h('div', {class: 'chips', style: 'margin:10px 0'});
+  const box = h('div', {class: 'plist'});
+  const draw = () => {
+    chips.innerHTML = '';
+    [['', '全部'], ['idea', '發想'], ['design', '設計']].forEach(([k, l]) => ap(chips, h('button', {class: 'chip' + (listFilter.kind === k ? ' on' : ''), onclick: () => { listFilter.kind = k; draw(); }}, l)));
+    box.innerHTML = '';
+    const kw = listFilter.q.trim().toLowerCase();
+    const items = rootsWithVariants().filter(({p}) => (!listFilter.kind || p.kind === listFilter.kind) && (!kw || (p.name + ' ' + (p.category || '')).toLowerCase().includes(kw)));
+    if (!items.length) ap(box, h('div', {class: 'empty'}, cache.list.length ? '沒有符合的專案' : '還沒有資料，請確認網路後下拉重新整理'));
+    const pending = allCaptures().filter(c => c.projId && !(cache.seen || []).includes(c.id));
+    items.forEach(({p, sub}) => {
+      const n = pending.filter(c => c.projId === p.id).length;
+      ap(box, h('div', {class: 'card' + (sub ? ' sub' : ''), onclick: () => go('#/p/' + encodeURIComponent(p.id))},
+        h('div', {class: 'ptitle'}, (cache.pins || []).includes(p.id) ? h('span', {class: 'tag'}, '釘選') : null, p.name || '（未命名）'),
+        h('div', {class: 'muted'}, [p.kind === 'design' ? '設計' : '發想', p.category, p.verStatus, fmt(p.updated_at)].filter(Boolean).join('・'),
+          n ? h('span', {class: 'tag warn', style: 'margin-left:6px'}, `手機記錄 ${n} 則待放入`) : null)));
+    });
+  };
+  q.addEventListener('input', () => { listFilter.q = q.value; draw(); });
+  ap(m, q, chips, box);
+  draw();
+}
+
+/* ---------- 閱讀專案（唯讀） ---------- */
+const isEmpty = v => {
+  if (v == null) return true;
+  if (typeof v === 'string') return !v.trim();
+  if (typeof v === 'number') return false;
+  if (typeof v === 'boolean') return true;
+  if (Array.isArray(v)) return v.every(isEmpty);
+  if (typeof v === 'object') return Object.keys(v).filter(k => !k.startsWith('_') && k !== 'cap').every(k => isEmpty(v[k]));
+  return true;
+};
+const txt = v => typeof v === 'string' || typeof v === 'number' ? h('div', {class: 'txt'}, linkify(v)) : generic(v, 1);
+function urlBlock(u) {
+  const id = ytId(u);
+  return h('div', null, id ? h('a', {href: u, target: '_blank', rel: 'noopener'}, h('img', {class: 'ytimg', src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, alt: '', onerror: e => { e.target.style.display = 'none'; }, loading: 'lazy'})) : null,
+    h('span', {class: 'tag'}, platformOf(u)), h('a', {href: u, target: '_blank', rel: 'noopener'}, id ? '開啟影片' : u));
+}
+function fieldLine(label, v) {
+  if (isEmpty(v)) return null;
+  const isUrl = typeof v === 'string' && /^https?:\/\/\S+$/.test(v.trim());
+  return h('div', {class: 'f'}, label ? h('div', {class: 'k'}, label) : null, isUrl ? urlBlock(v.trim()) : h('div', {class: 'v'}, typeof v === 'object' ? generic(v, 1) : linkify(v)));
+}
+function generic(v, depth) {
+  if (isEmpty(v)) return null;
+  if (typeof v !== 'object') return h('div', {class: 'txt'}, linkify(v));
+  if (depth > 3) return h('div', {class: 'txt muted'}, '…');
+  if (Array.isArray(v)) {
+    const list = v.filter(x => !isEmpty(x));
+    if (list.every(x => typeof x !== 'object')) return h('div', {class: 'txt'}, linkify(list.join('\n')));
+    return h('div', null, list.map(x => h('div', {class: 'item'}, generic(x, depth + 1))));
+  }
+  return h('div', null, Object.keys(v).filter(k => !k.startsWith('_') && k !== 'cap' && !isEmpty(v[k])).map(k => fieldLine(k, v[k])));
+}
+function rowItem(row, cols, titleKey) {
+  const tk = titleKey || (cols[0] && cols[0][0]);
+  const head = tk && !isEmpty(row[tk]) ? row[tk] : '';
+  const rest = cols.filter(([k]) => k !== tk);
+  const known = new Set(cols.map(c => c[0]));
+  const extra = Object.keys(row).filter(k => !known.has(k) && !k.startsWith('_') && k !== 'cap' && !isEmpty(row[k]));
+  return h('div', {class: 'item'},
+    head ? (/^https?:\/\//.test(String(head)) ? urlBlock(String(head)) : h('div', {class: 'head'}, linkify(String(head)))) : null,
+    rest.map(([k, l]) => fieldLine(l, row[k])), extra.map(k => fieldLine(k, row[k])));
+}
+function renderPool(d) {
+  const items = (d.items || []).filter(x => !isEmpty(x.text));
+  if (!items.length) return null;
+  const order = {'選定': 0, '候選': 1, '新點子': 2, '擱置': 3};
+  return h('div', null, items.slice().sort((a, b) => (order[a.status] ?? 2) - (order[b.status] ?? 2)).map(it => h('div', {class: 'item'},
+    h('div', {class: 'head'}, it.status ? h('span', {class: 'tag' + (it.status === '擱置' ? ' gray' : '')}, it.status) : null, it.type ? h('span', {class: 'tag gray'}, it.type) : null, linkify(it.text)),
+    it.detail ? h('div', {class: 'txt muted'}, linkify(it.detail)) : null,
+    it.source ? h('div', {class: 'muted', style: 'font-size:12px'}, '來源：' + it.source) : null)));
+}
+function renderGrid(d) {
+  const cells = d.cells || {}; if (isEmpty(cells) && isEmpty(d.center)) return null;
+  const lab = i => (d.labels && d.labels[i] != null) ? d.labels[i] : GRID_LABELS[i];
+  const order = [0, 1, 2, 7, null, 3, 6, 5, 4];
+  return h('div', {class: 'grid9'}, order.map(i => i == null ? h('div', {class: 'c'}, d.center || d.topic || '主題') : h('div', null, h('b', null, lab(i)), cells[i] || '')));
+}
+function renderModule(mod, d) {
+  if (mod.key === 'pool') return renderPool(d);
+  const body = h('div');
+  const used = new Set();
+  if (mod.key === 'grid') { used.add('cells'); used.add('labels'); used.add('center'); const g = renderGrid(d); if (g) ap(body, g); }
+  (mod.secs || []).forEach(s => {
+    if (s.type === 'fields') {
+      s.fields.forEach(([k]) => used.add(k));
+      const lines = s.fields.map(([k, l]) => fieldLine(l, d[k])).filter(Boolean);
+      if (lines.length) ap(body, s.label ? h('div', {class: 'sec-l'}, s.label) : null, lines);
+    } else if ((s.type === 'table' || s.type === 'cards') && s.k) {
+      used.add(s.k);
+      const rows = (Array.isArray(d[s.k]) ? d[s.k] : []).filter(r => !isEmpty(r));
+      if (rows.length) ap(body, s.label ? h('div', {class: 'sec-l'}, s.label + `（${rows.length}）`) : null,
+        h('div', null, rows.map(r => rowItem(r, s.type === 'cards' ? s.fields : s.cols, s.titleKey))));
+    }
+  });
+  // 其他欄位（自訂畫面的資料）用通用方式顯示
+  const rest = Object.keys(d || {}).filter(k => !used.has(k) && !k.startsWith('_') && k !== 'cap' && !isEmpty(d[k]));
+  if (rest.length) ap(body, h('div', {class: 'sec-l'}, '其他內容'), rest.map(k => fieldLine(k, d[k])));
+  return body.childNodes.length ? body : null;
+}
+function snippet(d) {
+  const out = [];
+  const walk = v => { if (out.join('').length > 60 || v == null) return; if (typeof v === 'string') { if (v.trim()) out.push(v.trim()); } else if (typeof v === 'object') Object.keys(v).filter(k => !k.startsWith('_')).forEach(k => walk(v[k])); };
+  walk(d); return out.join('・').replace(/\s+/g, ' ').slice(0, 60);
+}
+async function viewProject(id) {
+  const m = $main(); m.innerHTML = '';
+  ap(m, h('div', {class: 'empty'}, '讀取中…'));
+  const p = await loadProject(id);
+  m.innerHTML = '';
+  const back = h('button', {class: 'link', onclick: () => go('#/list')}, '‹ 專案清單');
+  if (!p) { ap(m, back, h('div', {class: 'empty'}, '讀不到這個專案（可能沒有網路，且之前沒看過）')); return; }
+  const note = extra => { prefill = Object.assign({projId: p.id, back: '#/p/' + encodeURIComponent(p.id)}, extra); go('#/cap'); };
+  const parent = p.parentId && cache.list.find(x => x.id === p.parentId);
+  ap(m, back,
+    h('h2', null, p.name || '（未命名）'),
+    h('div', {class: 'muted'}, [p.kind === 'design' ? '設計專案' : '發想專案', p.category, p.verStatus, p.updatedAt ? '更新 ' + fmt(p.updatedAt) : ''].filter(Boolean).join('・')),
+    parent ? h('div', {class: 'muted'}, '母專案：', h('a', {href: '#/p/' + encodeURIComponent(parent.id)}, parent.name)) : null,
+    h('div', {class: 'row', style: 'margin:12px 0'},
+      h('button', {class: 'primary', onclick: () => note({kind: 'pool'})}, '記一個點子'),
+      h('button', {onclick: () => note({kind: 'media'})}, '加素材連結'),
+      h('button', {onclick: () => note({kind: 'insight', trigger: `閱讀「${p.name}」時想到的`})}, '記想法')));
+  const pend = allCaptures().filter(c => c.projId === p.id && !(cache.seen || []).includes(c.id));
+  if (pend.length) ap(m, h('div', {class: 'card pending'},
+    h('div', {class: 'sec-l', style: 'margin-top:0'}, `手機記錄，待放入（${pend.length}）`),
+    h('div', {class: 'muted'}, '下次打開完整資料庫時會自動放進這個專案。'),
+    pend.map(c => h('div', {class: 'item'}, h('div', {class: 'head'}, h('span', {class: 'tag gray'}, KIND_NAME[c.kind] || '收件匣'), c.text || c.url),
+      c.url && c.text ? urlBlock(c.url) : null, c.note ? h('div', {class: 'txt muted'}, c.note) : null))));
+  const mods = (schema && schema.mods) || [];
+  const MOD = Object.fromEntries(mods.map(x => [x.key, x]));
+  const enabled = (p.modules || []).filter(k => p.m && !isEmpty(p.m[k]));
+  const extraKeys = Object.keys(p.m || {}).filter(k => !enabled.includes(k) && !isEmpty(p.m[k]) && (p.modules || []).includes(k));
+  const keys = [...enabled, ...extraKeys];
+  if (!keys.length) { ap(m, h('div', {class: 'empty'}, '這個專案還沒有填寫內容。')); return; }
+  const groups = [];
+  const stages = (schema && schema.stages) || [];
+  const placed = new Set();
+  stages.forEach(s => { const ks = s.keys.filter(k => keys.includes(k)); ks.forEach(k => placed.add(k)); if (ks.length) groups.push([s.group, ks]); });
+  const rest = keys.filter(k => !placed.has(k));
+  const byGroup = {};
+  rest.forEach(k => { const g = (MOD[k] && MOD[k].group) || '其他'; (byGroup[g] = byGroup[g] || []).push(k); });
+  Object.keys(byGroup).forEach(g => { const ex = groups.find(x => x[0] === g); if (ex) ex[1].push(...byGroup[g]); else groups.push([g, byGroup[g]]); });
+  const all = [];
+  const toggleAll = h('button', {class: 'small', onclick: () => { const open = !all.every(d => d.open); all.forEach(d => d.open = open); toggleAll.textContent = open ? '全部收合' : '全部展開'; }}, '全部展開');
+  ap(m, h('div', {class: 'row'}, h('span', {class: 'muted grow'}, `已填 ${keys.length} 個模版`), toggleAll));
+  groups.forEach(([g, ks]) => {
+    ap(m, h('h3', {class: 'stage'}, g));
+    ks.forEach(k => {
+      const mod = MOD[k] || {key: k, title: k, secs: []};
+      const d = p.m[k];
+      const det = h('details', {class: 'mod'});
+      let built = false;
+      ap(det, h('summary', null, h('span', {class: 't'}, mod.title || k)));
+      const body = h('div', {class: 'modbody'});
+      ap(det, body);
+      det.addEventListener('toggle', () => {
+        if (!det.open || built) return; built = true;
+        const r = renderModule(mod, d) || generic(d, 1);
+        ap(body, r || h('div', {class: 'muted'}, '（沒有內容）'),
+          h('div', {style: 'margin-top:10px'}, h('button', {class: 'small', onclick: () => note({kind: 'insight', trigger: `閱讀「${p.name}」的「${mod.title || k}」時`})}, '在這裡記想法')));
+      });
+      const sn = snippet(d);
+      if (sn) ap(det.querySelector('summary'), h('span', {class: 'muted', style: 'font-size:12px;max-width:45%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis'}, sn));
+      all.push(det); ap(m, det);
+    });
+  });
+}
+
+/* ---------- 我的紀錄 ---------- */
+function viewBox() {
+  const m = $main(); m.innerHTML = '';
+  const caps = allCaptures();
+  const q = queue().length;
+  ap(m, h('div', {class: 'row', style: 'margin-bottom:10px'},
+    h('span', {class: 'grow muted'}, q ? `${q} 則還在手機上，連上網路會自動上傳` : '手機記錄都已上傳'),
+    h('button', {class: 'small', onclick: async () => { await refreshAll(); viewBox(); }}, '重新整理')));
+  ap(m, h('div', {class: 'sec-l'}, `手機記錄（${caps.length}）`));
+  if (!caps.length) ap(m, h('div', {class: 'empty'}, '還沒有記錄。'));
+  caps.slice(0, 200).forEach(c => ap(m, h('div', {class: 'card'},
+    h('div', null, capStatus(c), h('span', {class: 'muted'}, fmt(c.at))),
+    h('div', {class: 'head', style: 'font-weight:600;margin-top:4px'}, c.text || '（無標題）'),
+    c.url ? urlBlock(c.url) : null,
+    c.note ? h('div', {class: 'txt muted'}, c.note) : null,
+    h('div', {class: 'muted', style: 'font-size:13px'}, c.projId ? `→ ${c.projName || '專案'}・${KIND_NAME[c.kind] || ''}` : '→ 收件匣'))));
+  const inbox = (cache.inbox || []).slice().reverse();
+  ap(m, h('div', {class: 'sec-l', style: 'margin-top:20px'}, `完整版的靈感收件匣（${inbox.length}）`));
+  if (!inbox.length) ap(m, h('div', {class: 'muted'}, '收件匣是空的。'));
+  inbox.forEach(it => ap(m, h('div', {class: 'card'},
+    h('div', {class: 'muted'}, fmt(it.at)),
+    h('div', {style: 'font-weight:600'}, it.text || '（無標題）'),
+    it.url ? urlBlock(it.url) : null, it.note ? h('div', {class: 'txt muted'}, it.note) : null)));
+  ap(m, h('p', {class: 'muted', style: 'margin-top:20px'}, '要分類、編輯請到 ', h('a', {href: MAIN_FILE}, '完整資料庫'), '（電腦上使用較方便）。'));
+}
+
+// 切到清單、紀錄或回到這個 App 時，超過 30 秒沒更新就在背景重新抓一次
+let softing = false;
+function softRefresh() {
+  if (softing || Date.now() - (cache.at || 0) < 30000) return;
+  softing = true;
+  refreshAll().then(ok => { softing = false; const v = location.hash.split('/')[1]; if (ok && (v === 'list' || v === 'box')) route(); else if (ok && capRefresh) capRefresh(); });
+}
+
+/* ---------- 啟動 ---------- */
+function readShare() {
+  const sp = new URLSearchParams(location.search);
+  const title = (sp.get('title') || '').trim(), text = (sp.get('text') || '').trim(), u = (sp.get('url') || '').trim();
+  if (!title && !text && !u) return;
+  let link = u; let words = text;
+  const mm = (text + ' ' + title).match(URL_RE);
+  if (!link && mm) link = mm[0];
+  if (link) words = words.replace(link, '').trim();
+  prefill = {url: link, text: (title && title !== link ? title : '') || words.slice(0, 120), note: title && words && words !== title ? words : '', kind: link ? 'media' : undefined};
+  history.replaceState(null, '', location.pathname + '#/cap');
+}
+readShare();
+route();
+refreshAll().then(ok => { if (!ok) return; const v = location.hash.split('/')[1]; if (v === 'list' || v === 'box') route(); else if (capRefresh) capRefresh(); });
+const hadSchema = !!(schema && schema.mods);
+loadSchema().then(() => { if (!hadSchema && schema && location.hash.startsWith('#/p/')) route(); });
+window.addEventListener('online', () => refreshAll());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { flushQueue(); softRefresh(); } });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+</script>
+</body>
+</html>
