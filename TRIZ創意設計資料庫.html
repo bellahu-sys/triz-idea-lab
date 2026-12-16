@@ -420,7 +420,7 @@ dialog.wide-dlg{width:min(760px,95vw)}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v4.1';
+const APP_VERSION = 'v4.2';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -999,6 +999,57 @@ function promptsFor(b, p) {
     ['影片腳本與分鏡', `請寫一支 60 到 90 秒的產品介紹影片腳本與分鏡表，每一鏡列出：秒數、畫面、旁白、字幕。\n順序：問題情境 → 為什麼會發生 → 我們的點子與用到的發明原則 → 怎麼使用 → 好處 → 結尾標語。\n產品：${v('name')}；${v('oneLine')}\n使用者：${v('user')}\n問題：${v('problem')}\n功能：\n${v('features')}\n發明原則：${v('principles')}\n賣點：\n${v('appeal')}\n旁白的語氣要適合：${who}。`],
     ['比賽簡報大綱', `請做一份 8 到 10 頁的比賽簡報大綱，每一頁寫出：標題、要點（三點以內）、建議放的圖片。\n順序：封面 → 我們發現的問題 → 問題的原因 → 我們的點子 → 用到的發明原則（每個原則怎麼用在作品上）→ 作品構造、模型測試與使用方式 → 和市面商品比較 → 平面包裝與商業定位 → 結論與未來 → 謝謝。${sc ? '\n評審評分項目：' + sc + '，每一項都要有對應的頁面或說法。' : ''}\n產品：${v('name')}；${v('oneLine')}\n使用者：${v('user')}\n問題：${v('problem')}\n功能：\n${v('features')}\n發明原則：${v('principles')}\n賣點：\n${v('appeal')}\n報告的人與聽的人：${who}。`]
   ];
+}
+/* 簡報提示詞：Canva、NotebookLM（v4.2） */
+const DECK_TYPES = {
+  contest: {label: '比賽簡報（評審）', pages: '8 到 10 頁', audience: '比賽評審',
+    order: ['封面（產品名稱＋一句話介紹）', '我們發現的問題', '問題的原因', '我們的點子', '用到的發明原則（每個原則怎麼用在作品上）', '作品構造、模型測試與使用方式', '和市面商品比較', '平面包裝與商業定位', '結論與未來', '謝謝'],
+    style: '專業、清楚、有說服力；每頁重點三點以內，圖片比文字多。'},
+  pitch: {label: '設計提案（一般介紹）', pages: '10 到 12 頁', audience: '老師、合作夥伴、一般聽眾',
+    order: ['封面（產品名稱＋一句話介紹）', '為什麼要做：要解決什麼問題、現在怎麼做、是不是只有這個方式', '發散過程：怎麼找到這個題目', '聚焦：為什麼選這個主題', 'TRIZ 分析：矛盾與用到的發明原則', '解決方案與構造', '和競品、專利比有什麼不同', '原型或示範', '思考過程的回饋：改過哪些想法、為什麼改', '未來改善與商品化', '謝謝'],
+    style: '乾淨、有條理，像設計提案；每頁一個重點。'},
+  elder: {label: '教學：據點長輩', pages: '6 到 8 頁', audience: '社區據點的長輩',
+    order: ['封面：今天要聊的生活小問題', '大家有沒有遇過這個麻煩？（用生活照片開場）', '以前都怎麼做？', '請大家想一想：可以怎麼改？（給兩三個選項讓長輩選）', '揭曉我們的點子', '它是怎麼做到的（用一個發明原則簡單說）', '大家覺得好不好用？（舉手投票）', '謝謝大家'],
+    style: '字要非常大（標題 60 級以上、內文 40 級以上）、一頁一句話、用真實生活照片、顏色對比強、不要英文、不要專有名詞，口語、溫暖。'},
+  kids: {label: '教學：陪讀班孩子', pages: '8 到 10 頁', audience: '國小到高中的孩子',
+    order: ['封面：今天的發明任務', '你有沒有遇過這個問題？', '為什麼會這樣？（找原因）', '挑戰時間：你會怎麼解決？（小組討論）', '發明家的祕密武器：發明原則', '我們的點子揭曉', '它怎麼運作（畫圖說明）', '投票：你最喜歡哪個點子？', '換你當發明家：回家想一想', '謝謝'],
+    style: '活潑、像遊戲闖關；圖多字少、用插畫和對話框；每頁留一個問題給孩子回答。'}
+};
+function deckSource(b, p) {
+  const v = k => String(b[k] || '').trim();
+  const g = k => pm(p, k);
+  const L = [];
+  const add = (t, x) => { x = String(x || '').trim(); if (x) L.push('【' + t + '】\n' + x); };
+  add('產品名稱', v('name') || p.name);
+  add('一句話介紹', v('oneLine'));
+  add('使用者', v('user'));
+  add('使用情境', v('scene'));
+  const w = g('why');
+  add('目前的做法', [w.action, w.who, w.freq, w.cost].filter(Boolean).join('；'));
+  add('要解決的問題', v('problem') || w.problem);
+  add('為什麼選這個主題', g('select').decision);
+  add('功能重點', v('features'));
+  add('用到的發明原則或創意問句', v('principles'));
+  add('材質與色彩', v('material'));
+  add('尺寸與重量', v('size'));
+  add('和市面商品比較', (g('competitor').items || []).filter(x => x.name).map(x => '・' + x.name + (x.solves ? '：能解決 ' + x.solves : '') + (x.derived ? '；問題是 ' + x.derived : '')).join('\n'));
+  add('賣點', v('appeal'));
+  add('思考過程（原本以為 → 發現 → 因此改變）', (g('insight').items || []).filter(x => x.title || x.finding).slice(0, 6).map(x => '・' + [x.title, x.before && '原本以為：' + x.before, x.finding && '發現：' + x.finding, x.decision && '因此：' + x.decision].filter(Boolean).join('；')).join('\n'));
+  add('結論', g('conclusion').result);
+  add('未來改善', g('conclusion').next);
+  return L.join('\n\n');
+}
+function deckPromptsFor(b, p) {
+  const t = DECK_TYPES[b.deckType] || DECK_TYPES.contest;
+  const sc = b.deckType === 'contest' || !b.deckType ? contestScoring(p) : '';
+  const gr = pm(p, 'graphic');
+  const look = [gr.style && '風格：' + gr.style, gr.palette && '配色：' + gr.palette].filter(Boolean).join('；');
+  const name = String(b.name || '').trim() || p.name || '（請先填寫產品名稱）';
+  const order = t.order.map((x, i) => (i + 1) + '. ' + x).join('\n');
+  const src = deckSource(b, p);
+  const canva = `請用台灣繁體中文做一份簡報，主題是「${name}」。\n用途：${t.label}；聽眾：${t.audience}；頁數：${t.pages}。\n每頁順序：\n${order}\n版面要求：${t.style}${look ? '\n' + look : ''}${sc ? '\n評審評分項目：' + sc + '，每一項都要有對應的頁面。' : ''}\n每頁留一個放圖片的位置；不要放任何品牌商標，也不要放真實人物的臉。\n\n以下是作品資料，請只用這些內容，沒有的不要自己編：\n${src}`;
+  const nlm = `請根據我上傳的來源資料做一份簡報，用途是「${t.label}」，用台灣繁體中文。\n聽眾：${t.audience}；頁數：${t.pages}。\n請照這個順序安排每一頁：\n${order}\n風格：${t.style}${sc ? '\n評審評分項目：' + sc + '，每一項都要講到。' : ''}\n只使用來源裡的內容，來源沒有寫的地方請標「（待補）」，不要自己編造數字或功能。${b.deckType === 'pitch' || b.deckType === 'contest' || !b.deckType ? '\n「思考過程」那段請保留：原本以為什麼、後來發現什麼、因此改了什麼。' : ''}`;
+  return {canva, nlmSource: '「' + name + '」作品資料\n\n' + src, nlm};
 }
 function copyText(t) {
   const done = () => setSync('已複製到剪貼簿');
@@ -1871,7 +1922,27 @@ const MODULES = [
       },
       read: (data, p) => hasContent(data) ? h('div', null, promptsFor(data, p).map(([t, x]) => h('div', {class: 'rcard'}, h('h3', null, t), h('div', {class: 'rf'}, h('div', {class: 'v', style: 'font-size:14px'}, x))))) : null,
       rows: data => [['AI 提示詞'], ...promptsFor(data, cur() || {m: {}}).map(([t, x]) => [t, x])]},
-     {type: 'table', k: 'assets', label: 'C. 素材紀錄',
+     {type: 'custom', label: 'C. 簡報提示詞（Canva／NotebookLM）',
+      render(data, el, ctx) {
+        el.append(h('h3', null, 'C. 簡報提示詞（Canva／NotebookLM）'),
+          h('p', {class: 'hint'}, '先選簡報用途，提示詞會依上方簡報包和專案內容自動產生。Canva：在 Canva 首頁的 AI 輸入框選「簡報」，貼上 Canva 提示詞；如果顯示太長，可以刪掉最後的作品資料，只留前半段。NotebookLM：先按「新增來源」→「複製的文字」，貼上「來源資料」（也可以上傳閱讀模式下載的 Word 閱讀稿）；再到右側「Studio」選「簡報」，在自訂說明貼上「簡報指令」，或直接貼在對話框。'));
+        const sel = h('select', {onchange: () => { data.deckType = sel.value; touch(); ctx.refresh(); }},
+          Object.entries(DECK_TYPES).map(([k, t]) => h('option', {value: k}, t.label)));
+        sel.value = data.deckType || 'contest';
+        el.append(h('div', {class: 'row', style: 'margin-bottom:8px'}, h('b', null, '簡報用途：'), sel));
+        const box = h('div'); el.append(box);
+        ctx.computed.push(() => {
+          box.innerHTML = '';
+          const d = deckPromptsFor(data, ctx.p || {m: {}});
+          [['Canva 提示詞', d.canva, 8], ['NotebookLM ① 來源資料（貼到「新增來源 → 複製的文字」）', d.nlmSource, 6], ['NotebookLM ② 簡報指令（貼到 Studio 簡報的自訂說明或對話框）', d.nlm, 6]].forEach(([title, text, n]) => {
+            const ta = h('textarea', {rows: n, readonly: true}); ta.value = text;
+            box.append(h('div', {class: 'card'}, h('div', {class: 'card-h'}, h('b', null, title), h('button', {class: 'small keep', onclick: () => copyText(ta.value)}, '複製')), ta));
+          });
+        });
+      },
+      read: (data, p) => hasContent(data) ? (d => h('div', null, [['Canva 提示詞', d.canva], ['NotebookLM 簡報指令', d.nlm]].map(([t, x]) => h('div', {class: 'rcard'}, h('h3', null, t), h('div', {class: 'rf'}, h('div', {class: 'v', style: 'font-size:14px'}, x))))))(deckPromptsFor(data, p)) : null,
+      rows: data => { const d = deckPromptsFor(data, cur() || {m: {}}); return [['簡報提示詞'], ['Canva', d.canva], ['NotebookLM 來源資料', d.nlmSource], ['NotebookLM 簡報指令', d.nlm]]; }},
+     {type: 'table', k: 'assets', label: 'D. 素材紀錄',
       hint: '每做一個版本記一筆。結果放雲端硬碟或相簿後，把連結貼在「連結」。提醒：還沒申請專利或比賽還沒結束前，先不要把效果圖、影片公開貼到網路；照片裡有長輩或孩子，要先取得本人或家長同意。',
       cols: [{k: 'type', label: '類型', type: 'select', options: ['示意圖', '情境圖', '3D 模型', '實體模型', '海報', '影片', '簡報', '其他']},
         {k: 'ver', label: '版本'}, {k: 'tool', label: '使用的工具'}, {k: 'prompt', label: '提示詞或做法', type: 'textarea'},
