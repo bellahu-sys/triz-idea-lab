@@ -28,6 +28,7 @@
 | `兒童創意50問資料庫.js` | 10 大類 50 題創意問句 | 改問句才動 | `window.KB_KIDS_50` |
 | `OneNote整合資料.js` | OneNote 設計／配色／版型／CIS／AI 工具包（19 筆）＋一鍵匯入 2 主力專案／34 則點子 | 新增 OneNote 索引才動 | `window.KB_ONENOTE_TOOLS`, `window.ONENOTE_IMPORT_BUNDLE` |
 | `BH思維整合資料.js` | BH 思維待整合 PDF（208 頁）整理：點子庫匯入（45 則）、13 份鎖定範本（`ref-bh-*`，含七十七發明原則）、參考資料庫「BH 思維工具」17 張卡、思考方法 6 個 | 新增 BH 範本才動 | `window.BH_IMPORT_BUNDLE`, `window.createBhRefs(ctx)`, `window.KB_BH_TOOLS`, `window.BH_THINK_METHODS` |
+| `手機速記.html`＋`manifest.webmanifest`＋`sw.js` | 手機版（v4.4）：記錄點子／素材、Android 分享進來、唯讀閱讀專案。只寫雲端 `__mobile__` 列（captures 只增不改），主檔 `pullRemote`→`mergeMobileCaptures`→`applyCapture` 放入並記 `db.mobileSeen`；閱讀時從主檔字串讀 `const MODULES = [`、`const STAGES = [`（請保持這兩個開頭與結尾 `\n];` 的寫法） | 改手機功能才動 | 獨立頁面 |
 
 ---
 
@@ -81,6 +82,7 @@ db = {
   pins: [projId],
   kb: { fav: {}, notes: {}, items: [] },
   devLog: [{ id, date, ai, scope, done, next }], // 系統改版交接日誌（隨 __inbox__ 同步雲端）
+  mobileSeen: [captureId], // v4.4 已放入的手機速記紀錄（隨 __inbox__ 同步雲端）
   settings: { sbUrl, sbKey, autoSync, disabled, kbImgUrl }
 }
 ```

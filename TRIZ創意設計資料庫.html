@@ -420,7 +420,7 @@ dialog.wide-dlg{width:min(760px,95vw)}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v4.3';
+const APP_VERSION = 'v4.4';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -2899,6 +2899,7 @@ function loadDB() {
   if (!db.settings.sbUrl && !db.settings.disabled) db.settings.sbUrl = DEFAULT_SB_URL;
   if (!db.settings.sbKey && !db.settings.disabled && /^(sb_|eyJ)/.test(DEFAULT_SB_KEY)) db.settings.sbKey = DEFAULT_SB_KEY;
   db.inbox = db.inbox || [];
+  db.projects = db.projects.filter(p => p.id !== '__mobile__');
   if (!db.projects.length && !db.seeded && !sbReady()) { db.projects.push(buildExample()); db.seeded = true; saveLocal(); }
   seedRefs();
 }
@@ -2931,12 +2932,12 @@ async function sbFetch(path, opts = {}) {
   return txt ? JSON.parse(txt) : null;
 }
 function rowFor(id) {
-  if (id === '__inbox__') return {id, name: '收件匣', data: {inbox: db.inbox, matrix: db.matrix || {}, thinkMethods: db.thinkMethods || [], qbooks: db.qbooks || {}, pins: db.pins || [], kb: db.kb || {}, devLog: db.devLog || [], updatedAt: db.inboxUpdatedAt || 0}, updated_at: new Date(db.inboxUpdatedAt || now()).toISOString(), deleted: false};
+  if (id === '__inbox__') return {id, name: '收件匣', data: {inbox: db.inbox, matrix: db.matrix || {}, thinkMethods: db.thinkMethods || [], qbooks: db.qbooks || {}, pins: db.pins || [], kb: db.kb || {}, devLog: db.devLog || [], mobileSeen: db.mobileSeen || [], updatedAt: db.inboxUpdatedAt || 0}, updated_at: new Date(db.inboxUpdatedAt || now()).toISOString(), deleted: false};
   const p = getProj(id); if (!p) return null;
   return {id: p.id, name: p.name, data: p, updated_at: new Date(p.updatedAt).toISOString(), deleted: !!p.deleted};
 }
 async function pushRows(ids) {
-  const rows = ids.map(rowFor).filter(Boolean);
+  const rows = ids.filter(i => i !== MOBILE_ROW).map(rowFor).filter(Boolean);
   if (!rows.length) return;
   await sbFetch('triz_projects?on_conflict=id', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify(rows)});
 }
@@ -2952,9 +2953,11 @@ async function pullRemote(silent) {
   setSync('下載雲端資料…');
   try {
     const rows = await sbFetch('triz_projects?select=id,data,updated_at');
-    let changed = 0;
+    let changed = 0, mobileRow = null;
     (rows || []).forEach(r => {
+      if (r.id === MOBILE_ROW) { mobileRow = r.data; return; }
       if (r.id === '__inbox__') {
+        if (r.data && Array.isArray(r.data.mobileSeen)) db.mobileSeen = [...new Set([...(db.mobileSeen || []), ...r.data.mobileSeen])];
         if ((r.data.updatedAt || 0) > (db.inboxUpdatedAt || 0)) { db.inbox = r.data.inbox || []; db.inboxUpdatedAt = r.data.updatedAt; changed++; }
         db.matrix = Object.assign({}, db.matrix || {}, r.data.matrix || {});
         if ((r.data.updatedAt || 0) >= (db.inboxUpdatedAt || 0) && Array.isArray(r.data.thinkMethods)) db.thinkMethods = r.data.thinkMethods;
@@ -2969,12 +2972,15 @@ async function pullRemote(silent) {
       if (!local) { db.projects.push(remote); changed++; }
       else if ((remote.updatedAt || 0) > (local.updatedAt || 0)) { Object.assign(local, remote); changed++; }
     });
+    db.projects = db.projects.filter(p => p.id !== MOBILE_ROW);
+    const nMobile = mergeMobileCaptures(mobileRow);
+    if (nMobile) changed++;
     const remoteIds = new Set((rows || []).map(r => r.id));
     db.projects.forEach(p => { const rr = (rows || []).find(x => x.id === p.id); if (!remoteIds.has(p.id) || (rr && (rr.data.updatedAt || 0) < p.updatedAt)) dirty.add(p.id); });
     if (!remoteIds.has('__inbox__') && db.inbox.length) dirty.add('__inbox__');
     saveLocal();
     await pushDirty();
-    setSync('已同步雲端 ' + new Date().toLocaleTimeString('zh-TW', {hour12: false}));
+    setSync((nMobile ? `已放入手機記錄 ${nMobile} 則・` : '') + '已同步雲端 ' + new Date().toLocaleTimeString('zh-TW', {hour12: false}));
     if (changed && !silent) render();
     return changed;
   } catch (e) { setSync('雲端連線失敗（使用本機資料）', true); console.warn(e); if (!silent) alert('雲端同步失敗：' + e.message); }
@@ -3500,7 +3506,8 @@ function renderHome() {
   // 靈感收件匣（可收合）
   const inboxWrap = h('details', {class: 'inbox'}); if (db.inbox.length) inboxWrap.open = true;
   inboxWrap.append(h('summary', null, `靈感收件匣（${db.inbox.length}）`),
-    h('p', {class: 'desc'}, '隨手記下的想法與連結先放這裡，之後可直接移入指定專案的「專屬點子池」或「靈感素材」。右下角「記錄靈感」隨時可用。'));
+    h('p', {class: 'desc'}, '隨手記下的想法與連結先放這裡，之後可直接移入指定專案的「專屬點子池」或「靈感素材」。右下角「記錄靈感」隨時可用。',
+      ' 在手機上請用 ', h('a', {href: '手機速記.html', target: '_blank', rel: 'noopener'}, '手機速記'), '：可分享 YouTube 連結進來、閱讀專案，記錄會在這裡打開時自動放入。'));
   main.append(inboxWrap);
   const box = h('div', {class: 'sec'});
   if (!db.inbox.length) box.append(h('p', {class: 'muted', style: 'margin:0'}, '收件匣是空的。'));
@@ -3916,6 +3923,49 @@ function buildCrossDomainPrompt(title, url, note, domains) {
   out.push('===TRIZ_FILL_END===');
   return out.join('\n');
 }
+/* ---------- 記錄靈感：存到收件匣或指定專案（手機速記也共用） ---------- */
+// kind：pool 點子池（存到母專案）、media 靈感素材、insight 思路紀錄；projId 空白＝首頁收件匣。cap＝手機紀錄編號（防重複）
+function applyCapture(it, projId, kind, cap) {
+  const p = projId ? getProj(projId) : null;
+  const day = new Date(it.at || now()).toLocaleDateString('zh-TW');
+  if (p && !p.deleted && !p.locked && kind === 'pool') {
+    const dst = rootOf(p) || p;
+    poolAdd(dst, [PI(it.text || it.url, '點子', cap ? '手機速記' : '記錄靈感', [it.note, it.url].filter(Boolean).join('\n'))]);
+    touch(dst.id);
+  } else if (p && !p.deleted && !p.locked && kind === 'insight') {
+    if (!p.modules.includes('insight')) p.modules = ALL_KEYS.filter(k => k === 'insight' || p.modules.includes(k));
+    p.m.insight = p.m.insight || {}; p.m.insight.items = p.m.insight.items || [];
+    if (cap && p.m.insight.items.some(x => x.cap === cap)) return;
+    p.m.insight.items.push(R(Object.assign({title: it.text || it.url, date: day, status: '待驗證', trigger: it.trigger || '', finding: [it.note, it.url].filter(Boolean).join('\n')}, cap ? {cap} : {})));
+    touch(p.id);
+  } else if (p && !p.deleted && !p.locked) {
+    if (!p.modules.includes('media')) p.modules.push('media');
+    p.m.media = p.m.media || {}; p.m.media.rows = p.m.media.rows || [];
+    if (cap && p.m.media.rows.some(x => x.cap === cap)) return;
+    p.m.media.rows.push(R(Object.assign({title: it.text, url: it.url, note: it.note || '', date: day}, cap ? {cap} : {})));
+    touch(p.id);
+  } else {
+    if (cap && db.inbox.some(x => x.cap === cap)) return;
+    db.inbox.push(Object.assign({text: it.text || '', url: it.url || '', note: it.note || '', at: it.at || now()}, cap ? {cap} : {}));
+    touchInbox();
+  }
+}
+// 手機速記.html 把紀錄寫在雲端 __mobile__ 這一列（只增不改）；完整版開啟時把還沒放過的紀錄放進指定位置
+const MOBILE_ROW = '__mobile__';
+function mergeMobileCaptures(row) {
+  const caps = (row && Array.isArray(row.captures)) ? row.captures : [];
+  db.mobileSeen = db.mobileSeen || [];
+  const seen = new Set(db.mobileSeen);
+  let n = 0;
+  caps.forEach(c => {
+    if (!c || !c.id || seen.has(c.id)) return;
+    applyCapture({text: c.text || '', url: c.url || '', note: c.note || '', trigger: c.trigger || '', at: c.at || now()}, c.projId || '', c.kind || 'media', c.id);
+    seen.add(c.id); db.mobileSeen.push(c.id); n++;
+  });
+  if (n) touchInbox();
+  return n;
+}
+
 function quickCaptureDlg(prefill) {
   const opts = (prefill && !(prefill instanceof Event)) ? prefill : {};
   let tab = opts.tab || 'quick';
@@ -4041,22 +4091,7 @@ function quickCaptureDlg(prefill) {
           h('button', {class: 'primary', onclick: () => {
             if (!text.value.trim() && !url.value.trim()) { text.focus(); return; }
             const it = {text: text.value.trim(), url: url.value.trim(), note: note.value.trim(), at: now()};
-            const p = getProj(target.value);
-            if (p && kind.value === 'pool') {
-              const dst = rootOf(p);
-              poolAdd(dst, [PI(it.text || it.url, '點子', '記錄靈感', [it.note, it.url].filter(Boolean).join('\n'))]);
-              touch(dst.id);
-            } else if (p && kind.value === 'insight') {
-              if (!p.modules.includes('insight')) p.modules = ALL_KEYS.filter(k => k === 'insight' || p.modules.includes(k));
-              p.m.insight = p.m.insight || {}; p.m.insight.items = p.m.insight.items || [];
-              p.m.insight.items.push(R({title: it.text || it.url, date: new Date().toLocaleDateString('zh-TW'), status: '待驗證', finding: [it.note, it.url].filter(Boolean).join('\n')}));
-              touch(p.id);
-            } else if (p) {
-              if (!p.modules.includes('media')) p.modules.push('media');
-              p.m.media = p.m.media || {}; p.m.media.rows = p.m.media.rows || [];
-              p.m.media.rows.push(R({title: it.text, url: it.url, note: it.note, date: new Date().toLocaleDateString('zh-TW')}));
-              touch(p.id);
-            } else { db.inbox.push(it); touchInbox(); }
+            applyCapture(it, target.value, kind.value);
             dlg.close();
             render();
           }}, '💾 儲存靈感')));
@@ -6891,6 +6926,13 @@ if (sbReady()) pullRemote(true).then(n => {
   if (!db.projects.length && !db.seeded) { db.projects.push(buildExample()); db.seeded = true; touch(db.projects[0].id); }
   if (n !== undefined) { seedRefs(); pushDirty(); }
   db.seeded = true; saveLocal(); render();
+});
+// 回到這個分頁時重新抓雲端（手機速記的新紀錄會自動放入）；一分鐘最多一次，正在輸入時不重畫
+let lastFocusPull = Date.now();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !sbReady() || Date.now() - lastFocusPull < 60000) return;
+  lastFocusPull = Date.now();
+  pullRemote(true).then(n => { const a = document.activeElement; if (n && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) render(); });
 });
 window.addEventListener('beforeunload', () => { clearTimeout(saveTimer); localStorage.setItem(DB_KEY, JSON.stringify(db)); });
 </script>
