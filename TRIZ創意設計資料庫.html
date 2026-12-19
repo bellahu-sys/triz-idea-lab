@@ -50,6 +50,8 @@ nav.side .phase{font-size:13px;font-weight:700;color:var(--ink);padding:14px 14p
 nav.side .proj + .phase{border-top:none;margin-top:0;padding-top:4px}
 nav.side .item .dot{float:right;color:var(--accent);font-size:12px}
 main{flex:1;min-width:0;padding:20px 24px 80px;max-width:1200px}
+body.noside nav.side,body.noside #menuBtn{display:none!important}
+body.noside main{max-width:1360px;margin:0 auto}
 h1{font-size:22px;margin:0 0 4px}
 h2{font-size:18px;margin:24px 0 8px}
 h3{font-size:15px;margin:0 0 8px}
@@ -485,7 +487,7 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v4.5';
+const APP_VERSION = 'v4.6';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -3248,23 +3250,12 @@ function hasContent(data) {
 }
 function renderSide() {
   side.innerHTML = '';
+  document.body.classList.remove('noside');
   const p = cur();
   if (!p || p.deleted || !P_VIEWS.includes(state.view)) {
-    // 首頁等畫面：只放導覽、釘選與最近開啟，專案清單統一在右側「專案總覽」找
-    const nav = (v, label) => h('a', {class: 'item' + (state.view === v ? ' on' : ''), onclick: () => go(v)}, label);
-    side.append(h('div', {class: 'grp'}, '導覽'), nav('home', '專案總覽'), nav('pool', '點子歸戶總管'), nav('refs', '範本庫'), nav('lib', 'TRIZ 工具庫'), nav('kb', '參考資料庫'), nav('settings', '設定與備份'),
-      h('a', {class: 'item', style: 'color:var(--accent);font-weight:600', onclick: () => openSystemAiHubDlg()}, '🤖 AI 交接中心（改版／全域）'));
-    const live = id => { const x = getProj(id); return x && !x.deleted ? x : null; };
-    const pins = (db.pins || []).map(live).filter(Boolean);
-    if (pins.length) {
-      side.append(h('div', {class: 'grp'}, '釘選'));
-      pins.forEach(x => side.append(h('a', {class: 'item recent', title: x.name, onclick: () => openProject(x.id)}, x.name)));
-    }
-    const rec = (ui.recent || []).map(live).filter(x => x && !isPinned(x.id)).slice(0, 6);
-    if (rec.length) {
-      side.append(h('div', {class: 'grp'}, '最近開啟'));
-      rec.forEach(x => side.append(h('a', {class: 'item recent', title: x.name, onclick: () => openProject(x.id)}, x.name)));
-    }
+    // 首頁等畫面（v4.6）：上方導覽列已有相同功能，左側欄整欄收起，版面留給內容
+    document.body.classList.add('noside');
+    side.classList.remove('open');
     return;
   }
   const mode = ['read', 'report'].includes(state.view) ? 'read' : 'project';
