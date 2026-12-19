@@ -43,10 +43,10 @@ nav.side .proj b.editable:hover{background:var(--accent-soft);color:var(--accent
 nav.side .proj .btn-rename{flex:none;font-size:11.5px;padding:2px 6px;border-radius:4px;white-space:nowrap}
 nav.side .grp{font-size:12px;color:var(--sub);padding:10px 14px 4px;letter-spacing:.05em}
 nav.side .item{display:block;padding:6px 14px 6px 18px;color:var(--ink);text-decoration:none;
-  border-left:3px solid transparent;cursor:pointer;font-size:14px}
+  border-left:3px solid transparent;cursor:pointer;font-size:13.5px}
 nav.side .item:hover{background:var(--bg)}
 nav.side .item.on{border-left-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
-nav.side .phase{font-size:13px;font-weight:700;color:var(--ink);padding:14px 14px 0;border-top:1px solid var(--line);margin-top:6px}
+nav.side .phase{font-size:12px;font-weight:600;color:var(--sub);letter-spacing:.03em;padding:14px 14px 0;border-top:1px solid var(--line);margin-top:6px}
 nav.side .proj + .phase{border-top:none;margin-top:0;padding-top:4px}
 nav.side .item .dot{float:right;color:var(--accent);font-size:12px}
 main{flex:1;min-width:0;padding:20px 24px 80px;max-width:1200px}
@@ -155,11 +155,11 @@ nav.side .tools{display:flex;gap:10px;padding:6px 14px 0;font-size:12px}
 nav.side .tools a{color:var(--sub);cursor:pointer}
 nav.side .tools a:hover{color:var(--accent)}
 nav.side .gh{display:flex;align-items:center;gap:6px;width:100%;border:none;border-radius:0;background:none;
-  padding:7px 14px;font-size:13px;color:var(--ink);text-align:left}
+  padding:8px 14px;font-size:15px;font-weight:700;color:var(--ink);text-align:left}
 nav.side .gh:hover{background:var(--bg);color:var(--ink)}
 nav.side .gh .arr{width:10px;color:var(--sub);font-size:10px}
 nav.side .gh .cnt{margin-left:auto;font-size:11px;color:var(--sub)}
-nav.side .gh.has-on{color:var(--accent);font-weight:600}
+nav.side .gh.has-on{color:var(--accent);font-weight:700}
 nav.side .gbody .item{padding-left:30px}
 nav.side .item .dot.no{color:#b8c0c6}
 nav.side .recent{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -217,25 +217,32 @@ table.wtoc td.pops{white-space:nowrap;width:1%;text-align:center}
 details.inbox > summary{cursor:pointer;font-size:18px;font-weight:700;margin:24px 0 8px}
 /* ---- 閱讀模式：深度思考閱讀（v4.0） ---- */
 main.reader{max-width:none;background:#e9edef;min-height:calc(100vh - 52px)}
-.proj-panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:0 0 14px}
+.proj-panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 14px}
 main.reader .proj-panel{max-width:860px;margin:0 auto 16px;box-sizing:border-box}
-.proj-panel .pp-top{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-bottom:6px}
-.proj-panel .pp-back{color:var(--sub);cursor:pointer}
+.proj-panel .pp-back{color:var(--sub);cursor:pointer;font-size:13px;white-space:nowrap}
 .proj-panel .pp-back:hover{color:var(--accent)}
 .proj-panel .pp-parent{color:var(--accent);font-weight:600}
 .proj-panel .pp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .proj-panel .pp-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
-.proj-panel .pp-name b{font-size:18px;line-height:1.35;word-break:break-word}
+.proj-panel .pp-name b{font-size:17px;line-height:1.35;word-break:break-word}
 .proj-panel .pp-name b.editable{cursor:pointer;border-radius:4px;padding:1px 3px;margin:-1px -3px}
 .proj-panel .pp-name b.editable:hover{background:var(--accent-soft);color:var(--accent)}
 .proj-panel .pp-name .cat-pill{margin-left:0}
 .proj-panel .pp-seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
-.proj-panel .pp-seg button{border:none;border-radius:0;padding:5px 22px;font-size:13px}
+.proj-panel .pp-seg button{border:none;border-radius:0;padding:4px 16px;font-size:13px}
 .proj-panel .pp-seg button.on{background:var(--accent);color:#fff}
-.proj-panel .pp-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
+.proj-panel .pp-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
+.proj-panel .pp-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .proj-panel .pp-sep{width:1px;height:20px;background:var(--line);margin:0 4px}
 .proj-panel .pp-check{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--sub);cursor:pointer;white-space:nowrap}
-.proj-panel .vbar{border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0 0;margin:10px 0 0;background:transparent}
+.proj-panel .vbar{border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 0 0;margin:8px 0 0;background:transparent}
+.proj-panel .stage-bar{display:flex;flex-wrap:wrap;gap:5px;border-top:1px solid var(--line);padding:8px 0 0;margin:8px 0 0}
+.proj-panel .stage-step{flex-direction:row;align-items:center;gap:6px;padding:3px 11px;border-radius:14px}
+.proj-panel .stage-step .st{font-size:12.5px}
+.proj-panel .stage-step .sn{font-size:11px}
+.proj-panel .stage-guide{background:transparent;border:0;border-radius:0;padding:6px 0 0;margin:0;font-size:12.5px;gap:8px}
+.proj-panel .stage-guide .sg-txt{color:var(--sub)}
+.proj-panel .stage-guide .sg-out{font-size:12.5px;margin:0}
 .rbar{max-width:860px;margin:0 auto 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .rbar .sp{margin-left:auto;font-size:13px;color:var(--sub)}
 .rbar-box{max-width:860px;margin:0 auto 12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
@@ -517,7 +524,7 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v5.0';
+const APP_VERSION = 'v5.1';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -3285,35 +3292,39 @@ function hasContent(data) {
 function projPanel(p) {
   const par = isVariant(p) ? rootOf(p) : null;
   const panel = h('div', {class: 'proj-panel noprint'});
-  panel.append(h('div', {class: 'pp-top'},
-    h('a', {class: 'pp-back', onclick: () => go('home')}, '← 回到專案總覽'),
-    par ? h('a', {class: 'pp-back pp-parent', onclick: () => openRootPool(p)}, `↑ 母專案：${compactText(par.name, 16)}（點子池）`) : null));
-  panel.append(h('div', {class: 'pp-head'},
+  const head = h('div', {class: 'pp-head'},
     h('div', {class: 'pp-name'},
+      h('a', {class: 'pp-back', title: '回到專案總覽', onclick: () => go('home')}, '← 總覽'),
+      par ? h('a', {class: 'pp-back pp-parent', title: '回到母專案點子池', onclick: () => openRootPool(p)}, `↑ ${compactText(par.name, 10)}`) : null,
       h('b', p.locked ? null : {class: 'editable', title: '點此直接修改專案名稱', onclick: () => renameProjectDlg(p)}, p.name),
       par ? verBadge(p.verStatus, true) : null,
       !p.locked ? h('button', {class: 'small keep', title: '修改專案名稱', onclick: () => renameProjectDlg(p)}, '改名') : null,
       !p.locked ? catBadge(p, true) : null),
-    h('div', {class: 'pp-seg'},
+    h('div', {class: 'pp-right'}));
+  const seg = h('div', {class: 'pp-seg'},
       h('button', {class: 'keep' + (state.view === 'project' ? ' on' : ''), onclick: () => go('project', p.id, state.mod)}, '編輯'),
-      h('button', {class: 'keep' + (state.view === 'read' ? ' on' : ''), onclick: () => go('read', p.id, state.mod)}, '閱讀'))));
+      h('button', {class: 'keep' + (state.view === 'read' ? ' on' : ''), onclick: () => go('read', p.id, state.mod)}, '閱讀'));
   const tools = h('div', {class: 'pp-tools'},
     h('button', {class: 'small primary keep', title: '打包目前這個產品設計專案的進度給 Claude / Gemini / Meta；若要改系統功能請點右上角「AI 交接」', onclick: () => openAiHandoffDlg(p, state.mod)}, '專案設計接力包'),
     h('button', {class: 'small keep', onclick: () => go('report')}, '列印全部'),
     h('button', {class: 'small keep', onclick: () => exportXls(p)}, '匯出 Excel'),
     h('button', {class: 'small keep' + (state.view === 'manage' ? ' primary' : ''), onclick: () => go('manage')}, '模組設定'));
+  let readOpts = null;
   if (state.view === 'read') {
     const allCb = h('input', {type: 'checkbox', checked: ui.readAll ? true : null});
     allCb.addEventListener('change', () => { ui.readAll = allCb.checked; saveUi(); render(); });
-    tools.append(h('span', {class: 'pp-sep'}),
+    readOpts = h('div', {class: 'pp-tools'},
       h('label', {class: 'pp-check'}, allCb, '顯示未填欄位'),
       h('button', {class: 'small keep', title: '列印目前這一頁', onclick: () => window.print()}, '列印本頁'));
   }
-  panel.append(tools);
-  if (!p.locked) {
-    const vb = renderVariantBar(p);
-    if (vb) panel.append(vb);
-  }
+  head.querySelector('.pp-right').append(tools, seg);
+  panel.append(head);
+  const vb = p.locked ? null : renderVariantBar(p);
+  if (vb) {
+    if (readOpts) { const act = vb.querySelector('.vbar-act'); readOpts.append(h('span', {class: 'pp-sep'})); act.prepend(readOpts); }
+    panel.append(vb);
+  } else if (readOpts) { readOpts.style.marginTop = '8px'; panel.append(readOpts); }
+  if (state.view === 'project' && !p.locked && p.modules.includes(state.mod)) panel.append(renderStageBar(p, state.mod));
   return panel;
 }
 function renderSide() {
@@ -5314,25 +5325,14 @@ function renderStageBar(p, curKey) {
           touch(p.id); go('project', p.id, s.core[0]);
         }
       }},
-      h('span', {class: 'sn'}, `階段 ${s.no}`, h('span', null, isOff ? '未開啟' : `${filled}/${mods.length}`)),
-      h('span', {class: 'st'}, s.short)));
+      h('span', {class: 'st'}, `${s.no} ${s.short}`), h('span', {class: 'sn'}, isOff ? '未開啟' : `${filled}/${mods.length}`)));
   });
   wrap.append(bar);
   if (curStage) {
     const hasAdv = (curStage.adv || []).length > 0;
     wrap.append(h('div', {class: 'stage-guide'},
-      h('div', {class: 'sg-txt'},
-        h('div', null, h('b', null, curStage.group + ' 目標：'), curStage.goal),
-        h('div', {class: 'sg-out'}, '本階段產出：' + curStage.output)),
-      h('div', {class: 'row'},
-        h('button', {class: 'small keep', title: '開啟您在 OneNote 整理的配色、平面構成、包裝、AI 簡報與 TRIZ 工具索引', onclick: () => {
-          const catMap = {color: 'color', proto: 'ai', build: 'ai', graphic: 'brand', express: 'ai', appeal: 'layout'};
-          const targetCat = catMap[curKey] || (curStage.id === 's5' ? 'color' : curStage.id === 's6' ? 'layout' : 'triz');
-          ui.kb = Object.assign(ui.kb || {}, {tab: 'onenote', onCat: targetCat});
-          saveUi(); go('kb');
-        }}, '🎨 查 OneNote 工具包'),
-        hasAdv && !p.locked ? h('button', {class: 'small', onclick: () => openStageToolsDlg(p, curStage)}, '＋ 本階段進階工具') : null,
-        h('button', {class: 'small primary keep', onclick: () => openAiHandoffDlg(p, curKey)}, '🤖 專案設計接力包'))));
+      h('div', {class: 'sg-txt'}, h('b', null, '目標：'), curStage.goal, h('span', {class: 'sg-out'}, '　產出：' + curStage.output)),
+      hasAdv && !p.locked ? h('button', {class: 'small', onclick: () => openStageToolsDlg(p, curStage)}, '＋ 本階段進階工具') : null));
   }
   return wrap;
 }
@@ -5401,7 +5401,6 @@ function renderProject() {
   const data = p.m[key] || (p.m[key] = {});
   const idx = p.modules.indexOf(key);
   const ctx = {p, computed: [], refresh: () => ctx.computed.forEach(fn => fn()), rerender: () => { const y = window.scrollY; render(); window.scrollTo(0, y); }};
-  if (!p.locked) main.append(renderStageBar(p, key));
   main.append(h('div', {class: 'row', style: 'justify-content:space-between'},
       h('div', {class: 'muted', style: 'font-size:13px'}, p.name, '　／　', mod.group, `　（第 ${idx + 1} / ${p.modules.length} 個）`,
         h('span', {class: CORE_KEYS.has(key) ? 'badge-core' : 'badge-adv'}, CORE_KEYS.has(key) ? '核心' : '進階選配')),
