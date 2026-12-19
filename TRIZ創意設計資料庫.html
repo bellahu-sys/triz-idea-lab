@@ -51,6 +51,7 @@ nav.side .proj + .phase{border-top:none;margin-top:0;padding-top:4px}
 nav.side .item .dot{float:right;color:var(--accent);font-size:12px}
 main{flex:1;min-width:0;padding:20px 24px 80px;max-width:1200px}
 body.noside nav.side,body.noside #menuBtn{display:none!important}
+header.top button.on:not(.primary){background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
 body.noside main{max-width:1360px;margin:0 auto}
 h1{font-size:22px;margin:0 0 4px}
 h2{font-size:18px;margin:24px 0 8px}
@@ -462,6 +463,7 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
   <span id="syncState">本機</span>
   <button class="small" id="btnHome">專案</button>
   <button class="small" id="btnPool" title="依專案檢視所有點子，並將散落點子歸戶回原專案">點子歸戶</button>
+  <button class="small" id="btnInbox" title="隨手記下的想法與連結，之後再移入專案">收件匣</button>
   <button class="small" id="btnRefs">範本庫</button>
   <button class="small" id="btnLib">工具庫</button>
   <button class="small" id="btnKb">參考資料</button>
@@ -487,7 +489,7 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v4.6';
+const APP_VERSION = 'v4.7';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -3104,7 +3106,7 @@ const openGroups = new Set(); let openGroupsPid = null;
 function saveUi() {
   try { localStorage.setItem('triz_ui', JSON.stringify(state)); localStorage.setItem('triz_home', JSON.stringify(ui)); } catch (e) {}
 }
-const VIEWS = ['home', 'project', 'read', 'report', 'manage', 'lib', 'kb', 'refs', 'pool', 'settings'];
+const VIEWS = ['home', 'inbox', 'project', 'read', 'report', 'manage', 'lib', 'kb', 'refs', 'pool', 'settings'];
 const P_VIEWS = ['project', 'read', 'report', 'manage'];
 /* 用網址 # 記錄目前畫面：瀏覽器或手機的「返回」會回到上一個畫面，而不是離開資料庫 */
 function hashOf() {
@@ -3242,8 +3244,10 @@ function render() {
     saveUi();
   }
   renderSide();
+  const bIn = document.getElementById('btnInbox');
+  if (bIn) { bIn.textContent = db.inbox.length ? `收件匣（${db.inbox.length}）` : '收件匣'; bIn.classList.toggle('on', state.view === 'inbox'); }
   main.innerHTML = '';
-  ({home: renderHome, project: renderProject, read: renderRead, report: renderReport, manage: renderManage, lib: renderLib, kb: renderKb, refs: renderRefs, pool: renderPool, settings: renderSettings}[state.view] || renderHome)();
+  ({home: renderHome, inbox: renderInbox, project: renderProject, read: renderRead, report: renderReport, manage: renderManage, lib: renderLib, kb: renderKb, refs: renderRefs, pool: renderPool, settings: renderSettings}[state.view] || renderHome)();
 }
 function hasContent(data) {
   return Object.entries(data || {}).some(([k, v]) => !k.startsWith('_') && (Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : String(v || '').trim())));
@@ -3392,7 +3396,7 @@ function renderHome() {
   const curLay = ui.layout === 'card' ? 'card' : 'toc';
   const collapsedMap = ui.collapsedParents || (ui.collapsedParents = {});
   main.append(h('h1', null, '產品設計專案總覽'),
-    h('p', {class: 'desc'}, '左邊選主題分類，右邊依「發想專案／設計專案」分組列出；點專案名稱就能開啟。老師範本全部鎖定保留在右上角「範本庫」。'));
+    h('p', {class: 'desc'}, '左邊選主題分類，右邊依「發想專案／設計專案」分組列出；點專案名稱就能開啟。老師範本在上方「範本庫」，隨手記的靈感在上方「收件匣」。'));
   // 產品設計 6 大階段使用指南（預設收合）
   const guideWrap = h('details', {class: 'home-flow noprint'});
   if (ui.guideOpen === true) guideWrap.open = true;
@@ -3610,13 +3614,13 @@ function renderHome() {
   search.addEventListener('input', () => { ui.q = search.value; saveUi(); draw(); });
   sortSel.addEventListener('change', () => { ui.sort = sortSel.value; saveUi(); draw(); });
   draw();
-
-  // 靈感收件匣（可收合）
-  const inboxWrap = h('details', {class: 'inbox'}); if (db.inbox.length) inboxWrap.open = true;
-  inboxWrap.append(h('summary', null, `靈感收件匣（${db.inbox.length}）`),
+}
+/* ---------- 靈感收件匣（v4.7 獨立分頁） ---------- */
+function renderInbox() {
+  const roots = rootProjects();
+  main.append(h('h1', null, `靈感收件匣（${db.inbox.length}）`),
     h('p', {class: 'desc'}, '隨手記下的想法與連結先放這裡，之後可直接移入指定專案的「專屬點子池」或「靈感素材」。右下角「記錄靈感」隨時可用。',
       ' 在手機上請用 ', h('a', {href: '手機速記.html', target: '_blank', rel: 'noopener'}, '手機速記'), '：可分享 YouTube 連結進來、閱讀專案，記錄會在這裡打開時自動放入。'));
-  main.append(inboxWrap);
   const box = h('div', {class: 'sec'});
   if (!db.inbox.length) box.append(h('p', {class: 'muted', style: 'margin:0'}, '收件匣是空的。'));
   db.inbox.slice().reverse().forEach(it => {
@@ -3645,7 +3649,7 @@ function renderHome() {
         destKind, sel,
         h('button', {class: 'small danger', onclick: () => { if (confirm('刪除這則靈感？')) { db.inbox = db.inbox.filter(x => x !== it); touchInbox(); render(); } }}, '刪除'))));
   });
-  inboxWrap.append(box);
+  main.append(box);
 }
 
 /* ---------- 點子歸戶總管（依專案分組，不再混成一鍋） ---------- */
@@ -4086,7 +4090,7 @@ function quickCaptureDlg(prefill) {
   note.value = opts.note || '';
   const allLive = liveProjects().filter(p => !p.locked);
   const target = h('select', null,
-    h('option', {value: ''}, '先放首頁「靈感收件匣」'),
+    h('option', {value: ''}, '先放「靈感收件匣」'),
     allLive.map(p => h('option', {value: p.id}, (isVariant(p) ? '　└ ' : '') + '直接存到：' + p.name)));
   const kind = h('select', null,
     h('option', {value: 'pool'}, '存成點子池的一則點子（會存到所屬母專案點子池）'),
@@ -7022,6 +7026,7 @@ document.getElementById('btnLib').onclick = () => go('lib');
 document.getElementById('btnRefs').onclick = () => go('refs');
 document.getElementById('btnKb').onclick = () => go('kb');
 document.getElementById('btnPool').onclick = () => go('pool');
+document.getElementById('btnInbox').onclick = () => go('inbox');
 document.getElementById('btnAiHub').onclick = () => openSystemAiHubDlg();
 document.getElementById('btnSet').onclick = () => go('settings');
 document.getElementById('menuBtn').onclick = () => side.classList.toggle('open');
