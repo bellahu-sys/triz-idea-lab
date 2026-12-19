@@ -253,6 +253,15 @@ main.reader{max-width:none;background:#e9edef;min-height:calc(100vh - 52px)}
 .rf .k{font-size:12.5px;color:var(--accent);font-weight:600;margin-bottom:3px}
 .rf .v{white-space:pre-wrap;font-size:15px;line-height:1.8;word-break:break-word}
 .rf .sub{font-size:12px;color:#8a959e;margin-top:2px}
+.redit{cursor:text;border-radius:5px;margin:-2px -5px;padding:2px 5px;transition:background .15s}
+.redit:hover{background:#ecfdf8;box-shadow:inset 0 0 0 1px #9fd8cc}
+.redit.rph{color:#9aa5ae;font-style:italic;font-size:13.5px}
+.redit .rph{color:#9aa5ae;font-style:italic}
+.rinline{display:grid;gap:5px}
+.rinline textarea,.rinline input,.rinline select{width:100%;font-size:15px;line-height:1.7}
+.rinline .rtip{font-size:12px;color:#8a959e}
+table.rt td.redit{margin:0;padding:8px 10px;border-radius:0}
+@media print{.redit{margin:0;padding:0}.redit:hover{background:none;box-shadow:none}}
 table.rt{border-collapse:collapse;width:100%;font-size:14px;line-height:1.65}
 table.rt th{background:#f3f6f6;color:#33424d;font-weight:600;font-size:13px;text-align:left;padding:8px 10px;border-bottom:2px solid #dfe5e8;vertical-align:bottom}
 table.rt td{padding:8px 10px;border-bottom:1px solid #eceff1;vertical-align:top;white-space:pre-wrap;word-break:break-word}
@@ -489,7 +498,7 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v4.7';
+const APP_VERSION = 'v4.8';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -5555,33 +5564,83 @@ function readHint(f, obj) {
   let t = ''; try { t = f.hint(obj) || ''; } catch (e) { return null; }
   return /^(對應|建議原則|繞過)/.test(t) ? t : null;
 }
-function readFields(fields, obj) {
+/* ---- 閱讀模式直接編輯（v4.8）：點文字就地修改，離開後自動存檔 ---- */
+const READ_EDIT_TYPES = ['textarea', 'text', 'select', 'number', 'url'];
+const canReadEdit = (f, ed) => !!ed && !ed.p.locked && (!f.type || READ_EDIT_TYPES.includes(f.type));
+function readEditable(el, f, obj, data, ed) {
+  if (!canReadEdit(f, ed)) return el;
+  el.classList.add('redit');
+  el.title = '點一下就能直接修改';
+  const paint = () => {
+    el.innerHTML = '';
+    const v = obj[f.k];
+    if (filledV(v)) el.append(rVal(v, f.type));
+    else el.append(h('span', {class: 'rph'}, '（點此填寫）'));
+  };
+  el.addEventListener('click', e => {
+    if (e.target.closest('a') || el.querySelector('.rinline')) return;
+    const before = obj[f.k] ?? '';
+    let ctl;
+    if (f.type === 'select') {
+      let opts = (typeof f.options === 'function' ? f.options(data) : f.options) || [];
+      if (before && !opts.includes(before)) opts = opts.concat([before]);
+      ctl = h('select', null, h('option', {value: ''}, '—'), opts.map(o => h('option', {value: o}, o)));
+    } else if (f.type === 'textarea' || String(before).includes('\n') || String(before).length > 60) {
+      ctl = h('textarea', {rows: Math.max(f.rows || 3, Math.min(14, String(before).split('\n').length + 1)), placeholder: f.ph || ''});
+    } else ctl = h('input', {type: f.type === 'number' ? 'number' : 'text', placeholder: f.ph || ''});
+    ctl.value = before;
+    ctl.addEventListener('input', () => { obj[f.k] = ctl.value; touch(ed.p.id); });
+    let done = false;
+    const finish = cancel => {
+      if (done) return; done = true;
+      if (cancel) { obj[f.k] = before; touch(ed.p.id); }
+      el.classList.remove('rph');
+      paint();
+    };
+    ctl.addEventListener('blur', () => finish(false));
+    ctl.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape') { ev.preventDefault(); finish(true); }
+      else if (ev.key === 'Enter' && (ctl.tagName !== 'TEXTAREA' || ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); ctl.blur(); }
+    });
+    if (f.type === 'select') ctl.addEventListener('change', () => { obj[f.k] = ctl.value; touch(ed.p.id); ctl.blur(); });
+    el.innerHTML = '';
+    el.append(h('div', {class: 'rinline noprint'}, ctl,
+      h('span', {class: 'rtip'}, f.type === 'select' ? '選好就自動存檔；按 Esc 取消' : (ctl.tagName === 'TEXTAREA' ? '點到別處就自動存檔；Ctrl＋Enter 完成；Esc 取消' : '按 Enter 或點到別處就自動存檔；Esc 取消'))));
+    ctl.focus();
+    if (ctl.setSelectionRange && ctl.type !== 'number') { const n = String(ctl.value).length; try { ctl.setSelectionRange(n, n); } catch (err) {} }
+  });
+  return el;
+}
+function readFields(fields, obj, ed, data) {
   const box = h('div', {class: 'rfields'});
+  const showEmpty = !!ed && !!ui.readAll;
   fields.forEach(f => {
     const v = obj[f.k];
-    if (!filledV(v) || (f.type === 'color' && v === '#ffffff')) return;
-    const s = String(v);
-    const wide = f.wide || (f.type === 'textarea' && (s.length > 40 || s.includes('\n')));
-    const hint = readHint(f, obj);
-    box.append(h('div', {class: 'rf' + (wide ? ' wide' : '')}, h('div', {class: 'k'}, f.label), h('div', {class: 'v'}, rVal(v, f.type)), hint ? h('div', {class: 'sub'}, hint) : null));
+    const empty = !filledV(v) || (f.type === 'color' && v === '#ffffff');
+    if (empty && !(showEmpty && canReadEdit(f, ed))) return;
+    const s = String(v ?? '');
+    const wide = f.wide || (f.type === 'textarea' && (empty || s.length > 40 || s.includes('\n')));
+    const hint = empty ? null : readHint(f, obj);
+    const vEl = readEditable(h('div', {class: 'v'}, empty ? h('span', {class: 'rph'}, '（點此填寫）') : rVal(v, f.type)), f, obj, data || obj, ed);
+    box.append(h('div', {class: 'rf' + (wide ? ' wide' : '') + (empty ? ' noprint' : '')}, h('div', {class: 'k'}, f.label), vEl, hint ? h('div', {class: 'sub'}, hint) : null));
   });
   return box.children.length ? box : null;
 }
-function readTable(sec, data) {
+function readTable(sec, data, ed) {
   const rows = (data[sec.k] || []).filter(r => sec.cols.some(c => c.type !== 'auto' && filledV(r[c.k])));
   if (!rows.length) return null;
   const val = (c, r) => c.type === 'auto' ? c.fn(r, data) : r[c.k];
   const cols = sec.cols.filter(c => rows.some(r => filledV(val(c, r))));
   return h('div', {class: 'tbl-wrap'}, h('table', {class: 'rt'},
     h('tr', null, h('th', null, '#'), cols.map(c => h('th', null, c.label))),
-    rows.map((r, i) => h('tr', null, h('td', {class: 'num'}, String(i + 1)), cols.map(c => h('td', null, rVal(val(c, r), c.type)))))));
+    rows.map((r, i) => h('tr', null, h('td', {class: 'num'}, String(i + 1)), cols.map(c => c.type === 'auto' ? h('td', null, rVal(val(c, r), c.type)) : readEditable(h('td', null, rVal(val(c, r), c.type)), c, r, data, ed))))));
 }
-function readCards(sec, data) {
+function readCards(sec, data, ed) {
   const items = (data[sec.k] || []).filter(c => sec.fields.some(f => filledV(c[f.k])));
   if (!items.length) return null;
   return h('div', null, items.map((c, i) => h('div', {class: 'rcard'},
     h('h3', null, c[sec.titleKey] || `${sec.label} ${i + 1}`),
-    readFields(sec.fields.filter(f => f.k !== sec.titleKey), c))));
+    readFields(sec.fields.filter(f => f.k !== sec.titleKey), c, ed, data))));
 }
 function rowsTable(rows, head, dropEmpty) {
   let body = head ? rows.slice(1) : rows;
@@ -5594,11 +5653,11 @@ function rowsTable(rows, head, dropEmpty) {
 function readMandala(cells) {
   return h('div', {class: 'rmandala'}, cells.map(([t, v, center]) => h('div', {class: center ? 'c' : ''}, center ? h('div', null, h('b', null, t), v) : [h('b', null, t), v])));
 }
-function readSection(sec, data, p, modKey) {
+function readSection(sec, data, p, modKey, ed) {
   let content = null;
-  if (sec.type === 'fields') content = readFields(sec.fields, data);
-  else if (sec.type === 'table') content = readTable(sec, data);
-  else if (sec.type === 'cards') content = readCards(sec, data);
+  if (sec.type === 'fields') content = readFields(sec.fields, data, ed, data);
+  else if (sec.type === 'table') content = readTable(sec, data, ed);
+  else if (sec.type === 'cards') content = readCards(sec, data, ed);
   else if (sec.type === 'custom') {
     if (sec.read === false) return null;
     if (typeof sec.read === 'function') content = sec.read(data, p);
@@ -5888,7 +5947,9 @@ function paperFor(p, k, opts) {
     !folded ? h('div', {class: 'pmeta'}, p.name + '　更新 ' + fmtTime(p.updatedAt)) : null);
   if (folded) return paper;
   if (data._note) paper.append(h('div', {class: 'rnote'}, '註：' + data._note));
-  const secs = mod.sections.map(sec => readSection(sec, data, p, opts.forExport ? null : k)).filter(Boolean);
+  const ed = opts.editable && !p.locked && !opts.forExport ? {p, k} : null;
+  if (ed && !p.m[k]) p.m[k] = data;
+  const secs = mod.sections.map(sec => readSection(sec, data, p, opts.forExport ? null : k, ed)).filter(Boolean);
   if (secs.length) paper.append(...secs);
   else paper.append(h('div', {class: 'rempty'}, h('p', null, '這一頁還沒有填寫。'),
     p.locked ? null : h('button', {class: 'primary noprint', onclick: () => go('project', p.id, k)}, '去填寫')));
@@ -5915,7 +5976,7 @@ function renderRead() {
   const key = p.modules.includes(state.mod) ? state.mod : (readPages(p)[0] || p.modules[0]);
   if (!key) { main.append(h('p', null, '此專案沒有啟用任何模組。')); return; }
   state.mod = key;
-  const scope = ui.readScope || 'stage'; // 'stage' | 'single' | 'all'
+  const scope = 'stage'; // v4.8：只保留整階段連讀（單頁細讀、全專案連讀、語音朗讀已移除）
   const curMod = MOD[key] || MOD[p.modules[0]];
   const curStage = (curMod && STAGE_BY_GROUP[curMod.group]) || STAGES[0];
   const foldMap = ui.readFold || (ui.readFold = {});
@@ -5986,21 +6047,17 @@ function renderRead() {
   const barBox = h('div', {class: 'rbar-box noprint'},
     h('div', {class: 'rbar-row'},
       h('div', {class: 'tabs'},
-        modeBtn('stage', '🧭 整階段連讀（推薦）'),
-        modeBtn('single', '📄 單頁細讀'),
-        modeBtn('all', '📚 全專案連讀')),
-      h('button', {class: 'small primary', title: '用中文語音把目前展開的重點唸給你聽', onclick: () => startReadTts(contentHost, Number(rateSel.value) || 1)}, '🔊 唸給我聽'),
-      rateSel,
+        modeBtn('stage', '整階段連讀')),
       h('button', {class: 'small', title: '下載排版乾淨的 Word 檔，方便列印劃重點或貼進 OneNote', onclick: () => exportReadWord(p, visibleKeys, scopeLabel)}, '📄 下載 Word 閱讀稿'),
       h('button', {class: 'small', onclick: () => window.print()}, '🖨️ 列印'),
       h('button', {class: 'small', onclick: () => go('report')}, '整份報告')),
     h('div', {class: 'rbar-row'},
-      h('label', {style: 'font-size:12.5px;color:var(--sub);display:inline-flex;align-items:center;gap:5px'}, allCb, '也顯示未填的頁'),
+      h('label', {style: 'font-size:12.5px;color:var(--sub);display:inline-flex;align-items:center;gap:5px'}, allCb, '也顯示未填的頁與欄位（可直接填寫）'),
       scope !== 'single' && visibleKeys.length > 1 ? h('div', {class: 'row'},
         h('button', {class: 'small', onclick: () => { visibleKeys.forEach(k => delete foldMap[foldKey(k)]); saveUi(); render(); }}, '全部展開'),
         h('button', {class: 'small', onclick: () => { visibleKeys.forEach(k => { foldMap[foldKey(k)] = true; }); saveUi(); render(); }}, '全部收合')) : null,
       h('span', {class: 'muted', style: 'margin-left:auto;font-size:12.5px'},
-        scope === 'single' ? `第 ${i + 1} / ${order.length} 頁（可用鍵盤左右鍵翻頁）` : `目前連讀：${scopeLabel}（共 ${visibleKeys.length} 頁｜看到有感的段落點「📝 記想法」就能收進思路紀錄）`)),
+        scope === 'single' ? `第 ${i + 1} / ${order.length} 頁（可用鍵盤左右鍵翻頁）` : `目前連讀：${scopeLabel}（共 ${visibleKeys.length} 頁｜點文字就能直接修改，點到別處自動存檔）`)),
     scope === 'stage' ? h('div', {class: 'rstage-row'}, stageBtns) : null);
 
   main.append(barBox, ttsHost, contentHost);
@@ -6013,6 +6070,7 @@ function renderRead() {
     const paper = paperFor(p, mk, {
       no: String(p.modules.indexOf(mk) + 1).padStart(2, '0'),
       folded: isFolded,
+      editable: true,
       onToggleFold: scope !== 'single' ? () => {
         if (foldMap[foldKey(mk)]) delete foldMap[foldKey(mk)];
         else foldMap[foldKey(mk)] = true;
