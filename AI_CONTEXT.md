@@ -40,6 +40,7 @@
 - **④ TRIZ 分析與解題**（`s4`）：`fa`★、`cca`★、`keyprob`★、`tc`★、`pc`★、`solutions`★、`ideal`★（已前移至此收斂！） ｜ 進階：`cem`, `sufield`（v3.6 質場分析與 76 標準解）
 - **⑤ 結構造型與模型**（`s5`）：`concept`★、`build`★、`spec`★、`color`★、`proto`★（v3.0 新增） ｜ 進階：`bom`
 - **⑥ 平面視覺與發表**（`s6`）：`appeal`★、`graphic`★（v3.0 新增）、`express`★、`conclusion`★ ｜ 進階：`contest`
+- **⑦ 市場行銷**（`s7`，v5.6 新增）：`stp`★（目標市場與定位）、`mix4p`★（行銷組合 4P）、`launch`★（上市推廣計畫）、`feedback`★（使用者回饋與改版）
 - **★ 思路與素材**（`common`）：`insight`★、`media`★ ｜ 進階：`refnote`（v3.6 講義原文照錄）
 
 （標註 `★` 為 `CORE_KEYS` 核心主線模組；其餘為進階選配，可在各階段一鍵增減。）
