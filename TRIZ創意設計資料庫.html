@@ -45,6 +45,11 @@ nav.side .grp{font-size:12px;color:var(--sub);padding:10px 14px 4px;letter-spaci
 nav.side .item{display:block;padding:6px 14px 6px 18px;color:var(--ink);text-decoration:none;
   border-left:3px solid transparent;cursor:pointer;font-size:13.5px}
 nav.side .item:hover{background:var(--bg)}
+nav.side .common-row{display:flex;gap:6px;flex-wrap:wrap;margin:0 10px 8px}
+nav.side .common-chip{flex:1 1 auto;text-align:center;font-size:13px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+nav.side .common-chip:hover{border-color:var(--accent);color:var(--accent)}
+nav.side .common-chip.filled{border-color:#a7dfd4}
+nav.side .common-chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 nav.side .item.pool-top{font-size:14.5px;font-weight:700;padding:9px 12px;margin:4px 10px 8px;border:1px solid #f5b8d9;border-left:4px solid #ec4899;border-radius:8px;background:#fce8f3;color:#9d174d}
 nav.side .item.pool-top:hover{background:#f9d5ea;color:#831843}
 nav.side .item.pool-top.on{background:#f9d5ea;border-color:#ec4899;color:#831843}
@@ -527,7 +532,7 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v5.5';
+const APP_VERSION = 'v5.6';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -795,7 +800,7 @@ function createQuickRootProj(name, tplKey) {
   const kind = (TEMPLATES[tpl] && TEMPLATES[tpl].kind) || 'design';
   const mods = tpl === 'paperOrig' ? PAPER_ORIG_KEYS.slice() : ALL_KEYS.filter(k => TEMPLATES[tpl].keys.includes(k));
   const np = {id: rid(), name: name.trim(), template: tpl, kind, modules: mods, m: {}, createdAt: now(), updatedAt: now(),
-    _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true};
+    _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true};
   db.projects.push(np); touch(np.id);
   return np;
 }
@@ -931,7 +936,7 @@ function spawnVariantDlg(srcProj, opts) {
       id: rid(), name: vName, template: tpl, kind: 'design',
       parentId: root.id, sourcePoolId: pickedItem ? pickedItem._id : '', verStatus: stSel.value,
       modules: mods, m: {}, createdAt: now(), updatedAt: now(),
-      _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true
+      _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true
     };
     copyKeys.forEach(k => { np.m[k] = JSON.parse(JSON.stringify(root.m[k])); });
     const ideaText = (pickedItem && pickedItem.text) || (opts.cand && opts.cand.text) || opts.defaultName || vName;
@@ -1491,6 +1496,10 @@ const STAGES = [
    goal: '把定案產品轉化為專業視覺溝通：核心賣點、品牌平面／包裝／展板規範、AI 渲染素材與競賽簡報。',
    output: '品牌與平面視覺系統、海報／包裝／展板交件檔、結案建議',
    core: ['appeal', 'graphic', 'express', 'conclusion'], adv: ['contest']},
+  {id: 's7', no: 7, group: '⑦ 市場行銷', short: '市場行銷', phase: 'design',
+   goal: '把產品推到對的人手上：選定目標市場與定位、規劃 4P 行銷組合與上市推廣，並用使用者回饋決定下一版。',
+   output: '定位一句話、定價與通路、上市推廣時程、回饋紀錄與改版重點',
+   core: ['stp', 'mix4p', 'launch', 'feedback'], adv: []},
   {id: 'common', no: 0, group: '★ 思路與素材', short: '思路素材', phase: 'common',
    goal: '跨階段隨時記錄靈感、外部連結與 Claude／Gemini／Meta 的 AI 協作決策紀錄。',
    output: '可回溯的思考脈絡、靈感牆與 AI 協作日誌',
@@ -1500,7 +1509,7 @@ const GROUPS = STAGES.map(s => s.group);
 const GROUP_PHASE = Object.fromEntries(STAGES.map(s => [s.group, s.phase]));
 const STAGE_BY_GROUP = Object.fromEntries(STAGES.map(s => [s.group, s]));
 const CORE_KEYS = new Set(STAGES.flatMap(s => s.core));
-const PHASE_LABEL = {idea: '前段探索（①～② 找問題、定題目）', design: '產品設計主線（③～⑥ TRIZ 解題 → 模型 → 平面）', common: '全程共用（記錄與 AI 協作）'};
+const PHASE_LABEL = {idea: '前段探索（①～② 找問題、定題目）', design: '產品設計主線（③～⑦ TRIZ 解題 → 模型 → 平面 → 行銷）', common: '全程共用（記錄與 AI 協作）'};
 
 function gridSection(o) {
   // o: {title, hint, rowsKey, colsKey, cellsKey, rowLabel, colLabel, mode:'toggle'|'number'|'score', weightKey}
@@ -2175,6 +2184,64 @@ const MODULES = [
       cols: [{k: 'item', label: '文件'}, {k: 'note', label: '格式與注意事項', type: 'textarea'}, {k: 'done', label: '狀態', type: 'select', options: ['未開始', '進行中', '完成', '已寄出']}]},
      {type: 'table', k: 'plan', label: 'E. 準備時程',
       cols: [{k: 'date', label: '日期'}, {k: 'todo', label: '要做的事', type: 'textarea'}, {k: 'who', label: '誰負責'}, {k: 'ok', label: '完成', type: 'select', options: ['', '完成']}]}]},
+  {key: 'stp', group: '⑦ 市場行銷', title: '目標市場與定位',
+   desc: '先決定賣給誰、站在什麼位置：市場區隔 → 目標客群 → 定位一句話，並寫清楚和競品差在哪裡。',
+   sections: [
+     {type: 'table', k: 'segs', label: 'A. 市場區隔', hint: '把可能的買家分成幾群，比較哪一群最值得先做。', cols: [
+       {k: 'seg', label: '區隔（例：上班族女性、彩妝師）'}, {k: 'size', label: '規模／人數'}, {k: 'need', label: '主要需求', type: 'textarea'},
+       {k: 'fit', label: '適合度', type: 'select', options: ['高', '中', '低']}, {k: 'note', label: '說明', type: 'textarea'}]},
+     {type: 'fields', label: 'B. 目標客群', fields: [
+       {k: 'target', label: '主要目標客群', type: 'textarea', wide: true, ph: '例：25～40 歲、每天上妝的上班族女性'},
+       {k: 'persona', label: '典型使用者描述（一個具體的人）', type: 'textarea', wide: true},
+       {k: 'buyer', label: '誰付錢（使用者本人／家人／機構）', type: 'text'}]},
+     {type: 'fields', label: 'C. 定位', fields: [
+       {k: 'posStmt', label: '定位一句話', type: 'textarea', wide: true, ph: '給（目標客群）的（產品類別），能（主要好處）；不像（競品），因為（理由）'},
+       {k: 'diff', label: '與競品最大的差異', type: 'textarea', wide: true},
+       {k: 'proof', label: '支持理由（技術、專利、實測數據）', type: 'textarea', wide: true}]}]},
+  {key: 'mix4p', group: '⑦ 市場行銷', title: '行銷組合 4P',
+   desc: '產品、價格、通路、推廣四件事一起想：賣什麼、賣多少錢、在哪裡賣、怎麼讓人知道。',
+   sections: [
+     {type: 'fields', label: 'A. 產品 Product', fields: [
+       {k: 'coreBenefit', label: '核心價值（買它解決什麼）', type: 'textarea', wide: true},
+       {k: 'lineup', label: '規格與款式', type: 'textarea'}, {k: 'package', label: '包裝與配件', type: 'textarea'},
+       {k: 'service', label: '保固與售後服務', type: 'textarea', wide: true}]},
+     {type: 'table', k: 'cost', label: 'B. 價格 Price：單位成本', hint: '一個產品要花多少錢做出來（材料、加工、包裝、運費、平台抽成…）。', cols: [
+       {k: 'item', label: '成本項目'}, {k: 'amount', label: '金額（元／個）', type: 'number'}, {k: 'note', label: '說明'}]},
+     {type: 'fields', label: 'B. 價格 Price：定價', fields: [
+       {k: 'costTotal', label: '單位成本合計（元）', type: 'number'}, {k: 'price', label: '建議售價（元）', type: 'number'},
+       {k: 'compPrice', label: '競品價格區間', type: 'text'},
+       {k: 'priceWhy', label: '定價理由（成本加成／對照競品／依價值定價）', type: 'textarea', wide: true}]},
+     {type: 'table', k: 'channels', label: 'C. 通路 Place', cols: [
+       {k: 'ch', label: '通路（官網、電商、實體店、募資平台…）'}, {k: 'why', label: '為什麼選', type: 'textarea'},
+       {k: 'fee', label: '費用／抽成'}, {k: 'pri', label: '優先順序', type: 'select', options: ['先做', '之後', '暫不']}]},
+     {type: 'table', k: 'promos', label: 'D. 推廣 Promotion', cols: [
+       {k: 'way', label: '方式（社群、口碑、試用、比賽、媒體…）'}, {k: 'msg', label: '主要訊息', type: 'textarea'},
+       {k: 'who', label: '對象'}, {k: 'note', label: '說明', type: 'textarea'}]}]},
+  {key: 'launch', group: '⑦ 市場行銷', title: '上市推廣計畫',
+   desc: '把行銷組合排成時程：先定上市目標與預算，再排每一步工作、推廣管道與成效指標。',
+   sections: [
+     {type: 'fields', label: 'A. 上市目標', fields: [
+       {k: 'goal', label: '上市目標（盡量寫成數字）', type: 'textarea', wide: true, ph: '例：募資 3 個月內 300 位支持者'},
+       {k: 'launchDate', label: '預計上市時間', type: 'text'}, {k: 'budget', label: '總預算', type: 'text'}]},
+     {type: 'table', k: 'plan', label: 'B. 時程與工作', cols: [
+       {k: 'when', label: '時間'}, {k: 'task', label: '工作', type: 'textarea'}, {k: 'owner', label: '負責人'},
+       {k: 'status', label: '狀態', type: 'select', options: ['未開始', '進行中', '完成']}]},
+     {type: 'table', k: 'chs', label: 'C. 推廣管道與成效指標', cols: [
+       {k: 'ch', label: '管道（社群、募資平台、展覽、比賽…）'}, {k: 'content', label: '內容／素材', type: 'textarea'},
+       {k: 'budget', label: '預算'}, {k: 'kpi', label: '成效指標（追蹤數、轉換率…）'}]},
+     {type: 'fields', label: 'D. 風險與備案', fields: [{k: 'risk', label: '可能的風險與備案', type: 'textarea', wide: true}]}]},
+  {key: 'feedback', group: '⑦ 市場行銷', title: '使用者回饋與改版',
+   desc: '收集試用者、買家、評審的回饋與銷售數字，決定下一版要改什麼；值得解決的問題可以再送回點子池。',
+   sections: [
+     {type: 'table', k: 'items', label: 'A. 回饋紀錄', cols: [
+       {k: 'date', label: '日期'}, {k: 'source', label: '來源', type: 'select', options: ['試用', '購買者', '比賽評審', '社群留言', '其他']},
+       {k: 'who', label: '回饋者'}, {k: 'content', label: '回饋內容', type: 'textarea'},
+       {k: 'kind', label: '類型', type: 'select', options: ['優點', '問題', '建議']}, {k: 'action', label: '處理方式', type: 'textarea'}]},
+     {type: 'fields', label: 'B. 銷售與成效', fields: [
+       {k: 'sales', label: '銷售／預購數字', type: 'textarea'}, {k: 'kpiResult', label: '和上市目標比較', type: 'textarea'}]},
+     {type: 'fields', label: 'C. 下一版改什麼', fields: [
+       {k: 'next', label: '下一版改進重點', type: 'textarea', wide: true},
+       {k: 'toPool', label: '值得再發想的問題（可抄到點子池）', type: 'textarea', wide: true}]}]},
   {key: 'insight', group: '★ 思路與素材', title: '思路紀錄',
    desc: '把思考過程留下來：在什麼情況下、用了哪個思考方法、問了什麼問題、發現什麼、因此改變了什麼決定，以及還可以延伸到哪裡。每個專案都有；所有專案的紀錄可以在「工具庫 → 思考方法庫」依方法彙整查看。',
    sections: [{type: 'cards', k: 'items', label: '思路', titleKey: 'title', fields: [
@@ -2839,23 +2906,24 @@ const STAGE_ORDERED_KEYS = [
   'fa', 'cca', 'keyprob', 'cem', 'sufield', 'tc', 'pc', 'solutions', 'ideal',
   'concept', 'build', 'spec', 'color', 'proto', 'bom',
   'appeal', 'graphic', 'express', 'contest', 'conclusion',
+  'stp', 'mix4p', 'launch', 'feedback',
   'insight', 'media', 'refnote'
 ];
 const ALL_KEYS = STAGE_ORDERED_KEYS.filter(k => MOD[k]).concat(MODULES.map(m => m.key).filter(k => !STAGE_ORDERED_KEYS.includes(k)));
 const PAPER_ORIG_KEYS = ['opp', 'empathy', 'grid', 'isq', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'media'];
 const PRODUCT_CORE_KEYS = STAGES.flatMap(s => s.core);
-const DESIGN_CORE_KEYS = STAGES.filter(s => ['s3', 's4', 's5', 's6', 'common'].includes(s.id)).flatMap(s => s.core);
-const DESIGN_KEYS = ['opp', 'isq', 'competitor', 'standard', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal', 'concept', 'build', 'spec', 'color', 'proto', 'bom', 'appeal', 'graphic', 'express', 'contest', 'conclusion', 'insight', 'media'];
+const DESIGN_CORE_KEYS = STAGES.filter(s => ['s3', 's4', 's5', 's6', 's7', 'common'].includes(s.id)).flatMap(s => s.core);
+const DESIGN_KEYS = ['opp', 'isq', 'competitor', 'standard', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal', 'concept', 'build', 'spec', 'color', 'proto', 'bom', 'appeal', 'graphic', 'express', 'contest', 'conclusion', 'stp', 'mix4p', 'launch', 'feedback', 'insight', 'media'];
 const TEMPLATES = {
   /* 設計專案：產品設計主線（從問題或選定主題一路做到模型與平面設計） */
-  product6: {kind: 'design', name: '★ 產品設計全流程（①問題 → ②選題 → ③定義 → ④TRIZ → ⑤模型 → ⑥平面・核心主線）', keys: PRODUCT_CORE_KEYS},
-  trizDesign: {kind: 'design', name: '設計專案・核心主線（選定主題後：③定義 → ④TRIZ → ⑤模型 → ⑥平面）', keys: DESIGN_CORE_KEYS},
+  product6: {kind: 'design', name: '★ 產品設計全流程（①問題 → ②選題 → ③定義 → ④TRIZ → ⑤模型 → ⑥平面 → ⑦行銷・核心主線）', keys: PRODUCT_CORE_KEYS},
+  trizDesign: {kind: 'design', name: '設計專案・核心主線（選定主題後：③定義 → ④TRIZ → ⑤模型 → ⑥平面 → ⑦行銷）', keys: DESIGN_CORE_KEYS},
   trizDesignFull: {kind: 'design', name: '設計專案・完整進階（含專利、法規、CEM、BOM、競賽）', keys: DESIGN_KEYS},
   triz: {kind: 'design', name: 'TRIZ 系統解題專攻（照教材：ISQ → 功能 → 因果 → 矛盾 → 理想性）', keys: ['isq', 'isq2', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal', 'insight']},
   design: {kind: 'design', name: '模型與平面產出專攻（造型、構造、模型驗證、平面包裝、AI 素材）', keys: ['concept', 'solutions', 'build', 'spec', 'color', 'proto', 'bom', 'appeal', 'graphic', 'express', 'contest', 'insight', 'media']},
   service: {kind: 'design', name: '服務／流程創新（含服務藍圖、資料與隱私）', keys: ['why', 'chain', 'opp', 'empathy', 'isq2', 'nine', 'blueprint', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal', 'datamap', 'privacy', 'conclusion', 'insight', 'media']},
   isqT: {kind: 'design', name: 'ISQ 創新情境問卷（作業／練習用）', keys: ['isq2', 'nine', 'insight', 'media']},
-  market: {kind: 'design', name: '市場與專利調查', keys: ['opp', 'swot', 'scan', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'insight', 'media']},
+  market: {kind: 'design', name: '市場與專利調查', keys: ['opp', 'swot', 'scan', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'stp', 'mix4p', 'insight', 'media']},
   kidsContest: {kind: 'design', name: '兒童創意競賽（精簡：問題 → 發明原則 → 作品 → 比賽）', keys: ['opp', 'why', 'chain', 'pc', 'solutions', 'ideal', 'spec', 'color', 'appeal', 'express', 'contest', 'insight', 'media']},
   full: {kind: 'design', name: '全部模組大全套（48 個模組一次展開）', keys: ALL_KEYS},
   paperOrig: {kind: 'design', name: '論文原版架構（第一版，100% 保留原順序對照）', keys: PAPER_ORIG_KEYS},
@@ -3249,6 +3317,13 @@ function migrate() {
         touch(p.id);
       }
     }
+    if (!p._v22 && !p.locked) { // v5.6：設計專案加入 ⑦ 市場行銷
+      p._v22 = true;
+      if (projKind(p) === 'design' && p.modules.some(k => MOD[k] && MOD[k].group === '⑥ 平面視覺與發表')) {
+        p.modules = ALL_KEYS.filter(k => ['stp', 'mix4p', 'launch', 'feedback'].includes(k) || p.modules.includes(k));
+        touch(p.id);
+      }
+    }
     if (!p._v21 && !p.locked) {
       p._v21 = true;
       const root = rootOf(p);
@@ -3309,7 +3384,7 @@ function projPanel(p) {
       !p.locked ? catBadge(p, true) : null),
     h('div', {class: 'pp-right'}));
   // v5.5：拿掉編輯／閱讀切換；只有進到完整編輯頁（九宮格、新增列等）時才顯示「完成，回到閱讀」
-  const seg = state.view === 'read' ? null : h('button', {class: 'primary keep', onclick: () => go('read', p.id, state.mod)}, '完成，回到閱讀');
+  const seg = state.view === 'read' ? null : h('button', {class: 'small primary keep', onclick: () => go('read', p.id, state.mod)}, '完成，回到閱讀');
   const tools = h('div', {class: 'pp-tools'},
     h('button', {class: 'small primary keep', title: '打包目前這個產品設計專案的進度給 Claude / Gemini / Meta；若要改系統功能請點右上角「AI 交接」', onclick: () => openAiHandoffDlg(p, state.mod)}, '專案設計接力包'),
     h('button', {class: 'small keep', onclick: () => go('report')}, '列印全部'),
@@ -3362,8 +3437,14 @@ function renderSide() {
       onclick: () => { if (root.id === p.id && hasPool) go(mode, p.id, 'pool'); else openRootPool(p); }},
       h('span', {class: 'dot'}, `${poolCnt} 則`), '點子池（本專案專屬）', h('span', {class: 'pool-sub'}, '腦力激盪精華區：點子可開新方案')));
   }
+  // v5.6：全程共用（思路紀錄、靈感素材…）放在點子池下方一行小按鈕
+  const commonKeys = p.modules.filter(k => MOD[k] && GROUP_PHASE[MOD[k].group] === 'common');
+  if (commonKeys.length) side.append(h('div', {class: 'common-row'}, commonKeys.map(k => h('a', {
+    class: 'common-chip' + (state.mod === k && state.view !== 'manage' ? ' on' : '') + (hasContent(p.m[k]) ? ' filled' : ''),
+    title: MOD[k].desc || MOD[k].title, onclick: () => go(mode, p.id, k)}, MOD[k].title))));
   let lastPhase = '';
   groupsHere.forEach(g => {
+    if (GROUP_PHASE[g] === 'common') return;
     const items = p.modules.filter(k => MOD[k] && MOD[k].group === g && k !== 'pool');
     if (!items.length) return;
     if (GROUP_PHASE[g] !== lastPhase) { lastPhase = GROUP_PHASE[g]; side.append(h('div', {class: 'phase'}, PHASE_LABEL[lastPhase])); }
@@ -3745,7 +3826,7 @@ function importOneNoteBundle() {
     if (exists) { skipped++; return; }
     const cp = JSON.parse(JSON.stringify(src));
     cp.createdAt = cp.updatedAt = now();
-    Object.assign(cp, {_v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true});
+    Object.assign(cp, {_v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true});
     db.projects.push(cp);
     touch(cp.id);
     added++;
@@ -3771,7 +3852,7 @@ function importBhBundle() {
     if (db.projects.some(x => !x.deleted && (x.id === src.id || x.name === src.name))) return;
     const cp = JSON.parse(JSON.stringify(src));
     cp.createdAt = cp.updatedAt = now();
-    Object.assign(cp, {_v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true});
+    Object.assign(cp, {_v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true});
     db.projects.push(cp); touch(cp.id); added++;
   });
   if (added) {
@@ -4016,7 +4097,7 @@ function newProjectDlg(kind, defaultTpl, presetCat) {
     const tpl = tplBox.querySelector('input:checked').value;
     const mods = tpl === 'paperOrig' ? PAPER_ORIG_KEYS.slice() : ALL_KEYS.filter(k => TEMPLATES[tpl].keys.includes(k));
     const chosenCat = catSel.value === '__custom__' ? catCustom.value.trim() : catSel.value;
-    const p = {id: rid(), name: name.value.trim(), template: tpl, kind, modules: mods, m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true};
+    const p = {id: rid(), name: name.value.trim(), template: tpl, kind, modules: mods, m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true};
     if (chosenCat) p.category = chosenCat;
     db.projects.push(p); touch(p.id); openProject(p.id);
   }, '建立');
