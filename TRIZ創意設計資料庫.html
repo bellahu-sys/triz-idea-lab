@@ -361,6 +361,15 @@ dialog.wide-dlg{width:min(760px,95vw)}
 .vpill .vname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vbar-act{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .vbar-act select{width:auto;padding:3px 8px;font-size:12px;height:28px}
+.side .side-vbar{flex-direction:column;align-items:stretch;gap:5px;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 14px 12px;margin:0;background:transparent}
+.side .side-vbar .vbar-lbl{margin:0}
+.side .side-vbar .vpill{max-width:none;justify-content:flex-start}
+.side .side-vbar .vpill .vstat{margin-left:auto}
+.side .side-vbar .vbar-act{margin-left:0;flex-direction:column;align-items:stretch;gap:5px}
+.side .side-vbar .vbar-act select,.side .side-vbar .vbar-act button{width:100%}
+.side .side-read{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--line);padding:8px 14px;font-size:12.5px;color:var(--sub)}
+.side .side-read button{white-space:nowrap}
+.side .side-read label{white-space:nowrap;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
 .vstat{display:inline-block;font-size:11px;padding:1px 6px;border-radius:10px;font-weight:600;white-space:nowrap;border:1px solid transparent}
 .vs-active{background:#e0f2fe;color:#0369a1;border-color:#bae6fd}
 .vs-main{background:#dcfce7;color:#15803d;border-color:#bbf7d0}
@@ -498,7 +507,7 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v4.8';
+const APP_VERSION = 'v4.9';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -3290,6 +3299,18 @@ function renderSide() {
       h('button', {class: 'small', onclick: () => go('report')}, '列印全部'),
       h('button', {class: 'small', onclick: () => exportXls(p)}, '匯出 Excel'),
       h('button', {class: 'small' + (state.view === 'manage' ? ' primary' : ''), onclick: () => go('manage')}, '模組設定'))));
+  // v4.9：方案切換與閱讀選項整合到左側欄
+  if (!p.locked) {
+    const vb = renderVariantBar(p);
+    if (vb) { vb.classList.add('side-vbar'); side.append(vb); }
+  }
+  if (state.view === 'read') {
+    const allCb = h('input', {type: 'checkbox', checked: ui.readAll ? true : null});
+    allCb.addEventListener('change', () => { ui.readAll = allCb.checked; saveUi(); render(); });
+    side.append(h('div', {class: 'side-read'},
+      h('label', null, allCb, '顯示未填欄位'),
+      h('button', {class: 'small', title: '列印目前這個階段的內容', onclick: () => window.print()}, '列印本階段')));
+  }
   // 分類預設收合；目前所在的分類自動展開
   if (openGroupsPid !== p.id) { openGroups.clear(); openGroupsPid = p.id; }
   const groupsHere = GROUPS.filter(g => p.modules.some(k => MOD[k] && MOD[k].group === g));
@@ -5363,11 +5384,7 @@ function renderProject() {
   const data = p.m[key] || (p.m[key] = {});
   const idx = p.modules.indexOf(key);
   const ctx = {p, computed: [], refresh: () => ctx.computed.forEach(fn => fn()), rerender: () => { const y = window.scrollY; render(); window.scrollTo(0, y); }};
-  if (!p.locked) {
-    const vb = renderVariantBar(p);
-    if (vb) main.append(vb);
-    main.append(renderStageBar(p, key));
-  }
+  if (!p.locked) main.append(renderStageBar(p, key));
   main.append(h('div', {class: 'row', style: 'justify-content:space-between'},
       h('div', {class: 'muted', style: 'font-size:13px'}, p.name, '　／　', mod.group, `　（第 ${idx + 1} / ${p.modules.length} 個）`,
         h('span', {class: CORE_KEYS.has(key) ? 'badge-core' : 'badge-adv'}, CORE_KEYS.has(key) ? '核心' : '進階選配')),
@@ -5453,10 +5470,6 @@ function renderProject() {
 /* ---------- 模組設定 ---------- */
 function renderManage() {
   const p = cur();
-  if (!p.locked) {
-    const vb = renderVariantBar(p);
-    if (vb) main.append(vb);
-  }
   main.append(h('h1', null, '模組設定'), h('p', {class: 'desc'}, '勾選這個專案要使用的模板。取消勾選不會刪除已填資料，之後重新勾選即可看到。「核心」是 6 大階段產品設計主線，「進階」可視需求加開。'));
   if (p.locked) main.append(lockBar(p));
   const nameIn = h('input', {value: p.name});
@@ -5969,10 +5982,6 @@ function readStep(delta) {
 function renderRead() {
   const p = cur();
   main.className = 'reader';
-  if (!p.locked) {
-    const vb = renderVariantBar(p);
-    if (vb) { vb.style.maxWidth = '860px'; vb.style.margin = '0 auto 12px'; main.append(vb); }
-  }
   const key = p.modules.includes(state.mod) ? state.mod : (readPages(p)[0] || p.modules[0]);
   if (!key) { main.append(h('p', null, '此專案沒有啟用任何模組。')); return; }
   state.mod = key;
@@ -6002,65 +6011,9 @@ function renderRead() {
     scopeLabel = '全專案已填內容';
   }
 
-  const allCb = h('input', {type: 'checkbox', checked: ui.readAll ? true : null});
-  allCb.addEventListener('change', () => { ui.readAll = allCb.checked; saveUi(); render(); });
-  const rateSel = h('select', {style: 'width:auto;padding:3px 6px;font-size:12.5px'},
-    h('option', {value: '0.85'}, '慢速 0.85x'),
-    h('option', {value: '1'}, '正常 1.0x'),
-    h('option', {value: '1.2'}, '輕快 1.2x'));
-  rateSel.value = String(ui.ttsRate || '1');
-  rateSel.addEventListener('change', () => { ui.ttsRate = rateSel.value; saveUi(); });
-
-  const modeBtn = (m, lbl) => h('button', {
-    class: scope === m ? 'on' : '',
-    onclick: () => { ui.readScope = m; saveUi(); render(); }
-  }, lbl);
-
-  const stageBtns = STAGES.map(st => {
-    const stMods = p.modules.filter(k => MOD[k] && MOD[k].group === st.group);
-    if (!stMods.length) return null;
-    const fCnt = stMods.filter(k => hasContent(p.m[k])).length;
-    return h('button', {
-      class: 'rstage-btn' + (st.id === curStage.id && scope === 'stage' ? ' on' : ''),
-      onclick: () => {
-        ui.readScope = 'stage';
-        saveUi();
-        const firstFilled = stMods.find(k => hasContent(p.m[k])) || stMods[0];
-        go('read', p.id, firstFilled);
-      }
-    }, `${st.short}（${fCnt}/${stMods.length}）`);
-  }).filter(Boolean);
-
-  const ttsHost = h('div');
+  // v4.9：閱讀工具列（方案、列印、顯示未填、階段切換）整合到左側欄，主畫面只放內容
   const contentHost = h('div');
-  const drawTtsBar = () => {
-    ttsHost.innerHTML = '';
-    if (!readTtsState.active) return;
-    ttsHost.append(h('div', {class: 'tts-bar noprint'},
-      h('span', null, `🔊 正在朗讀第 ${Math.min(readTtsState.idx + 1, readTtsState.chunks.length)} / ${readTtsState.chunks.length} 段${readTtsState.paused ? '（已暫停）' : '…'}`),
-      h('div', {class: 'row'},
-        h('button', {class: 'small', onclick: togglePauseReadTts}, readTtsState.paused ? '▶ 繼續朗讀' : '⏸ 暫停'),
-        h('button', {class: 'small danger', onclick: stopReadTts}, '⏹ 停止朗讀'))));
-  };
-  readTtsState.onUpdate = drawTtsBar;
-
-  const barBox = h('div', {class: 'rbar-box noprint'},
-    h('div', {class: 'rbar-row'},
-      h('div', {class: 'tabs'},
-        modeBtn('stage', '整階段連讀')),
-      h('button', {class: 'small', title: '下載排版乾淨的 Word 檔，方便列印劃重點或貼進 OneNote', onclick: () => exportReadWord(p, visibleKeys, scopeLabel)}, '📄 下載 Word 閱讀稿'),
-      h('button', {class: 'small', onclick: () => window.print()}, '🖨️ 列印'),
-      h('button', {class: 'small', onclick: () => go('report')}, '整份報告')),
-    h('div', {class: 'rbar-row'},
-      h('label', {style: 'font-size:12.5px;color:var(--sub);display:inline-flex;align-items:center;gap:5px'}, allCb, '也顯示未填的頁與欄位（可直接填寫）'),
-      scope !== 'single' && visibleKeys.length > 1 ? h('div', {class: 'row'},
-        h('button', {class: 'small', onclick: () => { visibleKeys.forEach(k => delete foldMap[foldKey(k)]); saveUi(); render(); }}, '全部展開'),
-        h('button', {class: 'small', onclick: () => { visibleKeys.forEach(k => { foldMap[foldKey(k)] = true; }); saveUi(); render(); }}, '全部收合')) : null,
-      h('span', {class: 'muted', style: 'margin-left:auto;font-size:12.5px'},
-        scope === 'single' ? `第 ${i + 1} / ${order.length} 頁（可用鍵盤左右鍵翻頁）` : `目前連讀：${scopeLabel}（共 ${visibleKeys.length} 頁｜點文字就能直接修改，點到別處自動存檔）`)),
-    scope === 'stage' ? h('div', {class: 'rstage-row'}, stageBtns) : null);
-
-  main.append(barBox, ttsHost, contentHost);
+  main.append(contentHost);
 
   const digestEl = renderDigestCard(p);
   if (digestEl) contentHost.append(digestEl);
