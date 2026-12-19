@@ -3307,7 +3307,7 @@ function projPanel(p) {
     allCb.addEventListener('change', () => { ui.readAll = allCb.checked; saveUi(); render(); });
     tools.append(h('span', {class: 'pp-sep'}),
       h('label', {class: 'pp-check'}, allCb, '顯示未填欄位'),
-      h('button', {class: 'small keep', title: '列印目前畫面的內容', onclick: () => window.print()}, '列印本頁'));
+      h('button', {class: 'small keep', title: '列印目前這一頁', onclick: () => window.print()}, '列印本頁'));
   }
   panel.append(tools);
   if (!p.locked) {
@@ -6002,7 +6002,7 @@ function renderRead() {
   const key = p.modules.includes(state.mod) ? state.mod : (readPages(p)[0] || p.modules[0]);
   if (!key) { main.append(h('p', null, '此專案沒有啟用任何模組。')); return; }
   state.mod = key;
-  const scope = 'stage'; // v4.8：只保留整階段連讀（單頁細讀、全專案連讀、語音朗讀已移除）
+  const scope = 'single'; // v5.0：左側點哪一頁就只顯示那一頁（不再整階段連讀），頁尾有上一頁／下一頁
   const curMod = MOD[key] || MOD[p.modules[0]];
   const curStage = (curMod && STAGE_BY_GROUP[curMod.group]) || STAGES[0];
   const foldMap = ui.readFold || (ui.readFold = {});
@@ -6077,7 +6077,7 @@ function renderReport() {
   filled.forEach(k => main.append(paperFor(p, k, {no: String(p.modules.indexOf(k) + 1).padStart(2, '0')})));
 }
 document.addEventListener('keydown', e => {
-  if (state.view !== 'read' || (ui.readScope || 'stage') !== 'single' || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (state.view !== 'read' || e.altKey || e.ctrlKey || e.metaKey) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return;
   if (e.key === 'ArrowRight') { readStep(1); e.preventDefault(); }
   if (e.key === 'ArrowLeft') { readStep(-1); e.preventDefault(); }
