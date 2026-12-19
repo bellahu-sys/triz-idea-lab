@@ -234,9 +234,6 @@ main.reader .proj-panel{max-width:860px;margin:0 auto 16px;box-sizing:border-box
 .proj-panel .pp-name b.editable{cursor:pointer;border-radius:4px;padding:1px 3px;margin:-1px -3px}
 .proj-panel .pp-name b.editable:hover{background:var(--accent-soft);color:var(--accent)}
 .proj-panel .pp-name .cat-pill{margin-left:0}
-.proj-panel .pp-seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
-.proj-panel .pp-seg button{border:none;border-radius:0;padding:4px 16px;font-size:13px}
-.proj-panel .pp-seg button.on{background:var(--accent);color:#fff}
 .proj-panel .pp-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
 .proj-panel .pp-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .proj-panel .pp-sep{width:1px;height:20px;background:var(--line);margin:0 4px}
@@ -530,7 +527,7 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v5.4';
+const APP_VERSION = 'v5.5';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -791,7 +788,7 @@ function openRootPool(p) {
   const root = rootOf(p);
   if (!root) return;
   if (!root.locked) ensureMod(root, 'pool');
-  go('project', root.id, 'pool');
+  go('read', root.id, 'pool');
 }
 function createQuickRootProj(name, tplKey) {
   const tpl = TEMPLATES[tplKey] ? tplKey : 'product6';
@@ -3311,9 +3308,8 @@ function projPanel(p) {
       !p.locked ? h('button', {class: 'small keep', title: '修改專案名稱', onclick: () => renameProjectDlg(p)}, '改名') : null,
       !p.locked ? catBadge(p, true) : null),
     h('div', {class: 'pp-right'}));
-  const seg = h('div', {class: 'pp-seg'},
-      h('button', {class: 'keep' + (state.view === 'project' ? ' on' : ''), onclick: () => go('project', p.id, state.mod)}, '編輯'),
-      h('button', {class: 'keep' + (state.view === 'read' ? ' on' : ''), onclick: () => go('read', p.id, state.mod)}, '閱讀'));
+  // v5.5：拿掉編輯／閱讀切換；只有進到完整編輯頁（九宮格、新增列等）時才顯示「完成，回到閱讀」
+  const seg = state.view === 'read' ? null : h('button', {class: 'primary keep', onclick: () => go('read', p.id, state.mod)}, '完成，回到閱讀');
   const tools = h('div', {class: 'pp-tools'},
     h('button', {class: 'small primary keep', title: '打包目前這個產品設計專案的進度給 Claude / Gemini / Meta；若要改系統功能請點右上角「AI 交接」', onclick: () => openAiHandoffDlg(p, state.mod)}, '專案設計接力包'),
     h('button', {class: 'small keep', onclick: () => go('report')}, '列印全部'),
@@ -3327,7 +3323,7 @@ function projPanel(p) {
       h('label', {class: 'pp-check'}, allCb, '顯示未填欄位'),
       h('button', {class: 'small keep', title: '列印目前這一頁', onclick: () => window.print()}, '列印本頁'));
   }
-  head.querySelector('.pp-right').append(tools, seg);
+  head.querySelector('.pp-right').append(tools); if (seg) head.querySelector('.pp-right').append(seg);
   panel.append(head);
   const vb = p.locked ? null : renderVariantBar(p);
   if (vb) {
@@ -3347,7 +3343,7 @@ function renderSide() {
     side.classList.remove('open');
     return;
   }
-  const mode = ['read', 'report'].includes(state.view) ? 'read' : 'project';
+  const mode = 'read'; // v5.5：左側目錄一律開閱讀模式（可直接編輯）
   // v5.0：專案資訊、方案、閱讀選項移到主畫面上方 projPanel()，左側欄只放模組目錄
   // 分類預設收合；目前所在的分類自動展開
   if (openGroupsPid !== p.id) { openGroups.clear(); openGroupsPid = p.id; }
@@ -3410,7 +3406,7 @@ function openProject(id) {
   const p = getProj(id); if (!p) return;
   const last = (ui.lastMod || {})[id];
   const filled = p.modules.some(k => hasContent(p.m[k]));
-  go(ui.readMode === 'read' && filled ? 'read' : 'project', id, p.modules.includes(last) ? last : p.modules[0]);
+  go('read', id, p.modules.includes(last) ? last : p.modules[0]); // v5.5：統一在閱讀模式編輯
 }
 
 /* ---------- 首頁（Word 表格式專案目錄） ---------- */
@@ -5425,7 +5421,7 @@ function renderProject() {
   main.append(h('div', {class: 'row', style: 'justify-content:space-between'},
       h('div', {class: 'muted', style: 'font-size:13px'}, p.name, '　／　', mod.group, `　（第 ${idx + 1} / ${p.modules.length} 個）`,
         h('span', {class: CORE_KEYS.has(key) ? 'badge-core' : 'badge-adv'}, CORE_KEYS.has(key) ? '核心' : '進階選配')),
-      h('button', {class: 'small noprint', onclick: () => go('read', p.id, key)}, '用閱讀模式看這一頁')),
+      h('button', {class: 'small primary noprint', onclick: () => go('read', p.id, key)}, '完成，回到閱讀')),
     h('h1', null, mod.title), h('p', {class: 'desc'}, mod.desc));
   if (data._note) main.append(h('p', {class: 'hint'}, '註：' + data._note));
   if (p.locked) main.append(lockBar(p));
@@ -5617,6 +5613,12 @@ function readHint(f, obj) {
 /* ---- 閱讀模式直接編輯（v4.8）：點文字就地修改，離開後自動存檔 ---- */
 const READ_EDIT_TYPES = ['textarea', 'text', 'select', 'number', 'url'];
 const canReadEdit = (f, ed) => !!ed && !ed.p.locked && (!f.type || READ_EDIT_TYPES.includes(f.type));
+function modNeedsFullEdit(mod) {
+  // 只有九宮格、圖表等自訂區塊，或勾選框等特殊欄位，才需要到完整編輯頁
+  return (mod.sections || []).some(sec => sec.type === 'custom' || ((sec.type === 'fields' || sec.type === 'cards') && (sec.fields || []).some(f => f.type && !READ_EDIT_TYPES.includes(f.type))));
+}
+const READ_NEW = new Set(); // 閱讀模式剛新增、還沒填的列／卡片（本次開啟期間顯示）
+const readRerender = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
 function readEditable(el, f, obj, data, ed) {
   if (!canReadEdit(f, ed)) return el;
   el.classList.add('redit');
@@ -5661,9 +5663,9 @@ function readEditable(el, f, obj, data, ed) {
   });
   return el;
 }
-function readFields(fields, obj, ed, data) {
+function readFields(fields, obj, ed, data, force) {
   const box = h('div', {class: 'rfields'});
-  const showEmpty = !!ed && !!ui.readAll;
+  const showEmpty = !!ed && (!!ui.readAll || !!force);
   fields.forEach(f => {
     const v = obj[f.k];
     const empty = !filledV(v) || (f.type === 'color' && v === '#ffffff');
@@ -5677,20 +5679,39 @@ function readFields(fields, obj, ed, data) {
   return box.children.length ? box : null;
 }
 function readTable(sec, data, ed) {
-  const rows = (data[sec.k] || []).filter(r => sec.cols.some(c => c.type !== 'auto' && filledV(r[c.k])));
-  if (!rows.length) return null;
+  const all = data[sec.k] || [];
   const val = (c, r) => c.type === 'auto' ? c.fn(r, data) : r[c.k];
-  const cols = sec.cols.filter(c => rows.some(r => filledV(val(c, r))));
-  return h('div', {class: 'tbl-wrap'}, h('table', {class: 'rt'},
-    h('tr', null, h('th', null, '#'), cols.map(c => h('th', null, c.label))),
-    rows.map((r, i) => h('tr', null, h('td', {class: 'num'}, String(i + 1)), cols.map(c => c.type === 'auto' ? h('td', null, rVal(val(c, r), c.type)) : readEditable(h('td', null, rVal(val(c, r), c.type)), c, r, data, ed))))));
+  const hasVal = r => sec.cols.some(c => c.type !== 'auto' && filledV(r[c.k]));
+  const rows = all.filter(r => hasVal(r) || (ed && (ui.readAll || READ_NEW.has(r._id))));
+  if (!rows.length && !ed) return null;
+  const showAllCols = ed && (ui.readAll || rows.some(r => READ_NEW.has(r._id)) || !rows.length);
+  const cols = showAllCols ? sec.cols.filter(c => c.type !== 'auto' || rows.length) : sec.cols.filter(c => rows.some(r => filledV(val(c, r))));
+  const colEd = c => (sec.rename && sec.rename.k === c.k) ? null : ed;
+  const add = ed ? h('button', {class: 'small noprint', style: 'margin-top:8px', onclick: () => {
+    const r = R({}); (data[sec.k] || (data[sec.k] = [])).push(r); READ_NEW.add(r._id); touch(ed.p.id); readRerender();
+  }}, '＋ 新增一列') : null;
+  const tbl = rows.length ? h('div', {class: 'tbl-wrap'}, h('table', {class: 'rt'},
+    h('tr', null, h('th', null, '#'), cols.map(c => h('th', null, c.label)), ed ? h('th', {class: 'noprint'}) : null),
+    rows.map((r, i) => h('tr', null, h('td', {class: 'num'}, String(i + 1)),
+      cols.map(c => c.type === 'auto' ? h('td', null, rVal(val(c, r), c.type)) : readEditable(h('td', null, filledV(r[c.k]) ? rVal(val(c, r), c.type) : (ed ? h('span', {class: 'rph'}, '（點此填寫）') : '')), c, r, data, colEd(c))),
+      ed ? h('td', {class: 'noprint rops'}, h('button', {class: 'small danger', title: '刪除這一列', onclick: () => { if (confirm('刪除這一列？')) { all.splice(all.indexOf(r), 1); touch(ed.p.id); readRerender(); } }}, '刪')) : null)))) : null;
+  return h('div', null, tbl, add);
 }
 function readCards(sec, data, ed) {
-  const items = (data[sec.k] || []).filter(c => sec.fields.some(f => filledV(c[f.k])));
-  if (!items.length) return null;
-  return h('div', null, items.map((c, i) => h('div', {class: 'rcard'},
-    h('h3', null, c[sec.titleKey] || `${sec.label} ${i + 1}`),
-    readFields(sec.fields.filter(f => f.k !== sec.titleKey), c, ed, data))));
+  const all = data[sec.k] || [];
+  const items = all.filter(c => sec.fields.some(f => filledV(c[f.k])) || (ed && READ_NEW.has(c._id)));
+  if (!items.length && !ed) return null;
+  const tf = sec.fields.find(f => f.k === sec.titleKey);
+  return h('div', null, items.map((c, i) => {
+    const isNew = ed && READ_NEW.has(c._id);
+    const title = tf && ed ? readEditable(h('span', null, filledV(c[sec.titleKey]) ? c[sec.titleKey] : h('span', {class: 'rph'}, `（點此填寫${tf.label}）`)), tf, c, data, ed) : (c[sec.titleKey] || `${sec.label} ${i + 1}`);
+    return h('div', {class: 'rcard'},
+      h('h3', {style: 'display:flex;justify-content:space-between;gap:8px'}, h('span', null, title),
+        ed ? h('button', {class: 'small danger noprint', onclick: () => { if (confirm('刪除這一筆？')) { all.splice(all.indexOf(c), 1); touch(ed.p.id); readRerender(); } }}, '刪除') : null),
+      readFields(sec.fields.filter(f => f.k !== sec.titleKey), c, ed, data, isNew));
+  }), ed ? h('button', {class: 'small noprint', onclick: () => {
+    const c = R({}); (data[sec.k] || (data[sec.k] = [])).push(c); READ_NEW.add(c._id); touch(ed.p.id); readRerender();
+  }}, '＋ 新增一筆' + (sec.label ? '：' + sec.label : '')) : null);
 }
 function rowsTable(rows, head, dropEmpty) {
   let body = head ? rows.slice(1) : rows;
@@ -5705,7 +5726,7 @@ function readMandala(cells) {
 }
 function readSection(sec, data, p, modKey, ed) {
   let content = null;
-  if (sec.type === 'fields') content = readFields(sec.fields, data, ed, data);
+  if (sec.type === 'fields') content = readFields(sec.fields, data, ed, data, !!ed && !sec.fields.some(f => filledV(data[f.k]))); // 整段都沒填時直接顯示可填寫欄位
   else if (sec.type === 'table') content = readTable(sec, data, ed);
   else if (sec.type === 'cards') content = readCards(sec, data, ed);
   else if (sec.type === 'custom') {
@@ -5984,8 +6005,8 @@ function paperFor(p, k, opts) {
   if (opts.onToggleFold) {
     headBtns.push(h('button', {class: 'small noprint', onclick: opts.onToggleFold}, folded ? '展開這頁內容' : '收合'));
   }
-  if (!p.locked && !opts.forExport) {
-    headBtns.push(h('button', {class: 'small noprint', onclick: () => go('project', p.id, k)}, '編輯此頁'));
+  if (!p.locked && !opts.forExport && (!opts.editable || modNeedsFullEdit(mod))) {
+    headBtns.push(h('button', {class: 'small noprint', title: '這一頁有九宮格、圖表、查表工具等，需要到完整編輯頁操作', onclick: () => go('project', p.id, k)}, '編輯此頁（九宮格、圖表等）'));
   }
   paper.append(
     h('div', {class: 'phead-row'},
@@ -5999,7 +6020,12 @@ function paperFor(p, k, opts) {
   if (data._note) paper.append(h('div', {class: 'rnote'}, '註：' + data._note));
   const ed = opts.editable && !p.locked && !opts.forExport ? {p, k} : null;
   if (ed && !p.m[k]) p.m[k] = data;
-  const secs = mod.sections.map(sec => readSection(sec, data, p, opts.forExport ? null : k, ed)).filter(Boolean);
+  let secs = mod.sections.map(sec => readSection(sec, data, p, opts.forExport ? null : k, ed)).filter(Boolean);
+  if (!secs.length && ed) { // 空白頁：直接顯示可填寫的欄位
+    const keep = ui.readAll; ui.readAll = true;
+    secs = mod.sections.map(sec => readSection(sec, data, p, k, ed)).filter(Boolean);
+    ui.readAll = keep;
+  }
   if (secs.length) paper.append(...secs);
   else paper.append(h('div', {class: 'rempty'}, h('p', null, '這一頁還沒有填寫。'),
     p.locked ? null : h('button', {class: 'primary noprint', onclick: () => go('project', p.id, k)}, '去填寫')));
