@@ -58,7 +58,7 @@
 - 專案專屬點子池與多方案版本（v3.5）：`function renderVariantBar(`（頂部母專案＋多方案切換列）、`function spawnVariantDlg(`（從點子池套用模版開新方案）、`function movePoolItems(` / `function movePoolItemDlg(`（點子歸戶搬移）、`function renderPool()`（依專案分組之「點子歸戶總管」）
 - 多 AI 接力引擎：`const AI_ROLES =`、`function openAiHandoffDlg(`（單一專案設計接力 4 分頁：討論接力／`buildAiFillPrompt` 跨 AI 自動填表指令／`extractJsonBlockFromAi`＋`buildAiFillPlan`＋`applyAiFillPlan` 預覽與安全寫入／記錄結論）、`function quickCaptureDlg(`＋`function buildCrossDomainPrompt(`（v3.9 跨領域靈感轉譯器：一鍵產生指令＋貼上預覽寫入靈感素材／思路紀錄／點子池）、`function renameProjectDlg(`（側邊欄專案快速改名）、`function openSystemAiHubDlg(`（全域系統改版＋跨專案交接中心）
 - 6 階段流程條與目錄：`function renderHome()`（Word 樹狀階層目錄：項次｜獨立分類欄｜專案名稱＋縮排子方案＋主題分類篩選列）、`function importOneNoteBundle()`、`function importBhBundle()`、`function renderStageBar(`、`function openStageToolsDlg(`
-- 深度思考閱讀模式（v4.0；v4.8 起只留整階段連讀，可直接編輯）：`function renderRead()`（v4.9 起無上方工具列；方案切換與閱讀選項在左側欄 `renderSide`）、`function readEditable(`（閱讀時點文字就地編輯）、`function renderDigestCard(`（30 秒重點總覽卡）、`function quickThinkNoteDlg(`（邊讀邊記想法存入思路紀錄／點子池）、`function startReadTts(`（中文語音朗讀）、`function exportReadWord(`（好讀排版 Word 閱讀稿）
+- 深度思考閱讀模式（v4.0；v4.8 起可直接編輯；v5.0 起一次只顯示一頁）：`function renderRead()`（v5.0 起專案資訊、方案切換與閱讀選項在主畫面上方 `projPanel`，左側欄 `renderSide` 只放模組目錄；閱讀時左側點哪一頁就只顯示那一頁）、`function readEditable(`（閱讀時點文字就地編輯）、`function renderDigestCard(`（30 秒重點總覽卡）、`function quickThinkNoteDlg(`（邊讀邊記想法存入思路紀錄／點子池）、`function startReadTts(`（中文語音朗讀）、`function exportReadWord(`（好讀排版 Word 閱讀稿）
 - 參考資料庫各分頁：`renderKb()`、`kbEffects()`、`kbPrinciples40()`、`kbKids50()`、`kbOneNoteTools()`、`kbBhTools()`；BH 鎖定範本於 `seedRefs()` 併同 `BH_REF_BUILDERS` 種入
 
 ---

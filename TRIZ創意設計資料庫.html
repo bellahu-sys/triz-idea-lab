@@ -217,6 +217,25 @@ table.wtoc td.pops{white-space:nowrap;width:1%;text-align:center}
 details.inbox > summary{cursor:pointer;font-size:18px;font-weight:700;margin:24px 0 8px}
 /* ---- 閱讀模式：深度思考閱讀（v4.0） ---- */
 main.reader{max-width:none;background:#e9edef;min-height:calc(100vh - 52px)}
+.proj-panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:0 0 14px}
+main.reader .proj-panel{max-width:860px;margin:0 auto 16px;box-sizing:border-box}
+.proj-panel .pp-top{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-bottom:6px}
+.proj-panel .pp-back{color:var(--sub);cursor:pointer}
+.proj-panel .pp-back:hover{color:var(--accent)}
+.proj-panel .pp-parent{color:var(--accent);font-weight:600}
+.proj-panel .pp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.proj-panel .pp-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.proj-panel .pp-name b{font-size:18px;line-height:1.35;word-break:break-word}
+.proj-panel .pp-name b.editable{cursor:pointer;border-radius:4px;padding:1px 3px;margin:-1px -3px}
+.proj-panel .pp-name b.editable:hover{background:var(--accent-soft);color:var(--accent)}
+.proj-panel .pp-name .cat-pill{margin-left:0}
+.proj-panel .pp-seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
+.proj-panel .pp-seg button{border:none;border-radius:0;padding:5px 22px;font-size:13px}
+.proj-panel .pp-seg button.on{background:var(--accent);color:#fff}
+.proj-panel .pp-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
+.proj-panel .pp-sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.proj-panel .pp-check{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--sub);cursor:pointer;white-space:nowrap}
+.proj-panel .vbar{border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0 0;margin:10px 0 0;background:transparent}
 .rbar{max-width:860px;margin:0 auto 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .rbar .sp{margin-left:auto;font-size:13px;color:var(--sub)}
 .rbar-box{max-width:860px;margin:0 auto 12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
@@ -361,15 +380,6 @@ dialog.wide-dlg{width:min(760px,95vw)}
 .vpill .vname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vbar-act{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .vbar-act select{width:auto;padding:3px 8px;font-size:12px;height:28px}
-.side .side-vbar{flex-direction:column;align-items:stretch;gap:5px;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 14px 12px;margin:0;background:transparent}
-.side .side-vbar .vbar-lbl{margin:0}
-.side .side-vbar .vpill{max-width:none;justify-content:flex-start}
-.side .side-vbar .vpill .vstat{margin-left:auto}
-.side .side-vbar .vbar-act{margin-left:0;flex-direction:column;align-items:stretch;gap:5px}
-.side .side-vbar .vbar-act select,.side .side-vbar .vbar-act button{width:100%}
-.side .side-read{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--line);padding:8px 14px;font-size:12.5px;color:var(--sub)}
-.side .side-read button{white-space:nowrap}
-.side .side-read label{white-space:nowrap;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
 .vstat{display:inline-block;font-size:11px;padding:1px 6px;border-radius:10px;font-weight:600;white-space:nowrap;border:1px solid transparent}
 .vs-active{background:#e0f2fe;color:#0369a1;border-color:#bae6fd}
 .vs-main{background:#dcfce7;color:#15803d;border-color:#bbf7d0}
@@ -507,7 +517,7 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v4.9';
+const APP_VERSION = 'v5.0';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -3265,10 +3275,46 @@ function render() {
   const bIn = document.getElementById('btnInbox');
   if (bIn) { bIn.textContent = db.inbox.length ? `收件匣（${db.inbox.length}）` : '收件匣'; bIn.classList.toggle('on', state.view === 'inbox'); }
   main.innerHTML = '';
+  main.className = '';
+  if (P_VIEWS.includes(state.view) && state.view !== 'report' && p && !p.deleted) main.append(projPanel(p));
   ({home: renderHome, inbox: renderInbox, project: renderProject, read: renderRead, report: renderReport, manage: renderManage, lib: renderLib, kb: renderKb, refs: renderRefs, pool: renderPool, settings: renderSettings}[state.view] || renderHome)();
 }
 function hasContent(data) {
   return Object.entries(data || {}).some(([k, v]) => !k.startsWith('_') && (Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : String(v || '').trim())));
+}
+function projPanel(p) {
+  const par = isVariant(p) ? rootOf(p) : null;
+  const panel = h('div', {class: 'proj-panel noprint'});
+  panel.append(h('div', {class: 'pp-top'},
+    h('a', {class: 'pp-back', onclick: () => go('home')}, '← 回到專案總覽'),
+    par ? h('a', {class: 'pp-back pp-parent', onclick: () => openRootPool(p)}, `↑ 母專案：${compactText(par.name, 16)}（點子池）`) : null));
+  panel.append(h('div', {class: 'pp-head'},
+    h('div', {class: 'pp-name'},
+      h('b', p.locked ? null : {class: 'editable', title: '點此直接修改專案名稱', onclick: () => renameProjectDlg(p)}, p.name),
+      par ? verBadge(p.verStatus, true) : null,
+      !p.locked ? h('button', {class: 'small keep', title: '修改專案名稱', onclick: () => renameProjectDlg(p)}, '改名') : null,
+      !p.locked ? catBadge(p, true) : null),
+    h('div', {class: 'pp-seg'},
+      h('button', {class: 'keep' + (state.view === 'project' ? ' on' : ''), onclick: () => go('project', p.id, state.mod)}, '編輯'),
+      h('button', {class: 'keep' + (state.view === 'read' ? ' on' : ''), onclick: () => go('read', p.id, state.mod)}, '閱讀'))));
+  const tools = h('div', {class: 'pp-tools'},
+    h('button', {class: 'small primary keep', title: '打包目前這個產品設計專案的進度給 Claude / Gemini / Meta；若要改系統功能請點右上角「AI 交接」', onclick: () => openAiHandoffDlg(p, state.mod)}, '專案設計接力包'),
+    h('button', {class: 'small keep', onclick: () => go('report')}, '列印全部'),
+    h('button', {class: 'small keep', onclick: () => exportXls(p)}, '匯出 Excel'),
+    h('button', {class: 'small keep' + (state.view === 'manage' ? ' primary' : ''), onclick: () => go('manage')}, '模組設定'));
+  if (state.view === 'read') {
+    const allCb = h('input', {type: 'checkbox', checked: ui.readAll ? true : null});
+    allCb.addEventListener('change', () => { ui.readAll = allCb.checked; saveUi(); render(); });
+    tools.append(h('span', {class: 'pp-sep'}),
+      h('label', {class: 'pp-check'}, allCb, '顯示未填欄位'),
+      h('button', {class: 'small keep', title: '列印目前這一頁', onclick: () => window.print()}, '列印本頁'));
+  }
+  panel.append(tools);
+  if (!p.locked) {
+    const vb = renderVariantBar(p);
+    if (vb) panel.append(vb);
+  }
+  return panel;
 }
 function renderSide() {
   side.innerHTML = '';
@@ -3281,36 +3327,7 @@ function renderSide() {
     return;
   }
   const mode = ['read', 'report'].includes(state.view) ? 'read' : 'project';
-  const par = isVariant(p) ? rootOf(p) : null;
-  side.append(h('div', {class: 'proj'},
-    h('a', {class: 'back', onclick: () => go('home')}, '← 回到專案總覽'),
-    par ? h('a', {class: 'back', style: 'color:var(--accent);font-weight:600', onclick: () => openRootPool(p)}, `↑ 母專案：${compactText(par.name, 16)}（點子池）`) : null,
-    h('div', {class: 'proj-head'},
-      h('b', p.locked ? null : {class: 'editable', title: '點此直接修改專案名稱', onclick: () => renameProjectDlg(p)},
-        p.name, par ? ' ' : null, par ? verBadge(p.verStatus, true) : null),
-      !p.locked ? h('button', {class: 'small btn-rename', title: '修改專案名稱', onclick: () => renameProjectDlg(p)}, '✏️ 改名') : null),
-    !p.locked ? h('div', {class: 'cat-side-row'}, catBadge(p, true)) : null,
-    h('div', {class: 'seg'},
-      h('button', {class: state.view === 'project' ? 'on' : '', onclick: () => go('project', p.id, state.mod)}, '編輯'),
-      h('button', {class: state.view === 'read' ? 'on' : '', onclick: () => go('read', p.id, state.mod)}, '閱讀')),
-    h('div', {class: 'row', style: 'margin-bottom:6px'},
-      h('button', {class: 'small primary', style: 'width:100%', title: '打包目前這個產品設計專案的進度給 Claude / Gemini / Meta；若要改系統功能請點右上角「🤖 AI 交接」', onclick: () => openAiHandoffDlg(p, state.mod)}, '🤖 專案設計接力包')),
-    h('div', {class: 'row'},
-      h('button', {class: 'small', onclick: () => go('report')}, '列印全部'),
-      h('button', {class: 'small', onclick: () => exportXls(p)}, '匯出 Excel'),
-      h('button', {class: 'small' + (state.view === 'manage' ? ' primary' : ''), onclick: () => go('manage')}, '模組設定'))));
-  // v4.9：方案切換與閱讀選項整合到左側欄
-  if (!p.locked) {
-    const vb = renderVariantBar(p);
-    if (vb) { vb.classList.add('side-vbar'); side.append(vb); }
-  }
-  if (state.view === 'read') {
-    const allCb = h('input', {type: 'checkbox', checked: ui.readAll ? true : null});
-    allCb.addEventListener('change', () => { ui.readAll = allCb.checked; saveUi(); render(); });
-    side.append(h('div', {class: 'side-read'},
-      h('label', null, allCb, '顯示未填欄位'),
-      h('button', {class: 'small', title: '列印目前這個階段的內容', onclick: () => window.print()}, '列印本階段')));
-  }
+  // v5.0：專案資訊、方案、閱讀選項移到主畫面上方 projPanel()，左側欄只放模組目錄
   // 分類預設收合；目前所在的分類自動展開
   if (openGroupsPid !== p.id) { openGroups.clear(); openGroupsPid = p.id; }
   const groupsHere = GROUPS.filter(g => p.modules.some(k => MOD[k] && MOD[k].group === g));
@@ -3351,7 +3368,7 @@ function lockBar(p) {
 function applyLock() {
   main.classList.add('locked');
   main.querySelectorAll('input, textarea, select, button').forEach(el => {
-    if (el.classList.contains('keep') || el.closest('.noprint.row')) return;
+    if (el.classList.contains('keep') || el.closest('.noprint.row') || el.closest('.proj-panel')) return;
     if (el.tagName === 'TEXTAREA') { el.readOnly = true; requestAnimationFrame(() => { if (el.value) { el.style.height = 'auto'; el.style.height = (el.scrollHeight + 4) + 'px'; } }); }
     else if (el.tagName === 'INPUT' && !['color', 'checkbox', 'radio'].includes(el.type)) el.readOnly = true;
     else el.disabled = true;
@@ -5985,7 +6002,7 @@ function renderRead() {
   const key = p.modules.includes(state.mod) ? state.mod : (readPages(p)[0] || p.modules[0]);
   if (!key) { main.append(h('p', null, '此專案沒有啟用任何模組。')); return; }
   state.mod = key;
-  const scope = 'stage'; // v4.8：只保留整階段連讀（單頁細讀、全專案連讀、語音朗讀已移除）
+  const scope = 'single'; // v5.0：左側點哪一頁就只顯示那一頁（不再整階段連讀），頁尾有上一頁／下一頁
   const curMod = MOD[key] || MOD[p.modules[0]];
   const curStage = (curMod && STAGE_BY_GROUP[curMod.group]) || STAGES[0];
   const foldMap = ui.readFold || (ui.readFold = {});
@@ -6001,7 +6018,8 @@ function renderRead() {
     visibleKeys = [key];
     scopeLabel = curMod ? curMod.title : '單頁';
   } else if (scope === 'stage') {
-    const stAll = p.modules.filter(k => MOD[k] && MOD[k].group === curStage.group);
+    // v5.0：點子池獨立一頁，不和同階段其他頁合併連讀
+    const stAll = key === 'pool' ? ['pool'] : p.modules.filter(k => MOD[k] && MOD[k].group === curStage.group && k !== 'pool');
     const stFilled = stAll.filter(k => hasContent(p.m[k]));
     visibleKeys = ui.readAll ? stAll : (stFilled.length ? stFilled : [key]);
     scopeLabel = curStage.short || curStage.group;
@@ -6015,7 +6033,7 @@ function renderRead() {
   const contentHost = h('div');
   main.append(contentHost);
 
-  const digestEl = renderDigestCard(p);
+  const digestEl = key === 'pool' ? null : renderDigestCard(p);
   if (digestEl) contentHost.append(digestEl);
 
   visibleKeys.forEach(mk => {
@@ -6059,7 +6077,7 @@ function renderReport() {
   filled.forEach(k => main.append(paperFor(p, k, {no: String(p.modules.indexOf(k) + 1).padStart(2, '0')})));
 }
 document.addEventListener('keydown', e => {
-  if (state.view !== 'read' || (ui.readScope || 'stage') !== 'single' || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (state.view !== 'read' || e.altKey || e.ctrlKey || e.metaKey) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return;
   if (e.key === 'ArrowRight') { readStep(1); e.preventDefault(); }
   if (e.key === 'ArrowLeft') { readStep(-1); e.preventDefault(); }
