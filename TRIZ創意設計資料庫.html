@@ -45,6 +45,8 @@ nav.side .grp{font-size:12px;color:var(--sub);padding:10px 14px 4px;letter-spaci
 nav.side .item{display:block;padding:6px 14px 6px 18px;color:var(--ink);text-decoration:none;
   border-left:3px solid transparent;cursor:pointer;font-size:13.5px}
 nav.side .item:hover{background:var(--bg)}
+nav.side .item.pool-top{font-size:15px;font-weight:700;padding:9px 14px 9px 14px;margin:2px 0 4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+nav.side .item.pool-top .dot{font-weight:400}
 nav.side .item.on{border-left-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
 nav.side .phase{font-size:12px;font-weight:600;color:var(--sub);letter-spacing:.03em;padding:14px 14px 0;border-top:1px solid var(--line);margin-top:6px}
 nav.side .proj + .phase{border-top:none;margin-top:0;padding-top:4px}
@@ -524,7 +526,7 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v5.1';
+const APP_VERSION = 'v5.2';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -3346,9 +3348,20 @@ function renderSide() {
   side.append(h('div', {class: 'tools'},
     h('a', {onclick: () => { groupsHere.forEach(g => openGroups.add(g)); renderSide(); }}, '全部展開'),
     h('a', {onclick: () => { openGroups.clear(); renderSide(); }}, '全部收合')));
+  // v5.2：點子池置頂（點子可以發展成新方案，再把整個流程跑一遍）
+  const root = rootOf(p) || p;
+  const hasPool = root.modules.includes('pool');
+  if (hasPool || !p.locked) {
+    const poolCnt = ((root.m.pool || {}).items || []).length;
+    const onPool = state.mod === 'pool' && root.id === p.id && state.view !== 'manage';
+    side.append(h('a', {class: 'item pool-top' + (onPool ? ' on' : ''), title: '本專案專屬點子池：任一則點子都可以「套用模版開新方案」，把整個流程再跑一遍',
+      onclick: () => { if (root.id === p.id && hasPool) go(mode, p.id, 'pool'); else openRootPool(p); }},
+      '點子池（本專案專屬）', h('span', {class: 'dot'}, `${poolCnt} 則`)));
+  }
   let lastPhase = '';
   groupsHere.forEach(g => {
-    const items = p.modules.filter(k => MOD[k] && MOD[k].group === g);
+    const items = p.modules.filter(k => MOD[k] && MOD[k].group === g && k !== 'pool');
+    if (!items.length) return;
     if (GROUP_PHASE[g] !== lastPhase) { lastPhase = GROUP_PHASE[g]; side.append(h('div', {class: 'phase'}, PHASE_LABEL[lastPhase])); }
     const filled = items.filter(k => hasContent(p.m[k])).length;
     const isOpen = openGroups.has(g) || (g === curGroup && !openGroups.has('!' + g));
