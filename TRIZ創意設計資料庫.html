@@ -532,7 +532,7 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v5.6';
+const APP_VERSION = 'v5.7';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -800,7 +800,7 @@ function createQuickRootProj(name, tplKey) {
   const kind = (TEMPLATES[tpl] && TEMPLATES[tpl].kind) || 'design';
   const mods = tpl === 'paperOrig' ? PAPER_ORIG_KEYS.slice() : ALL_KEYS.filter(k => TEMPLATES[tpl].keys.includes(k));
   const np = {id: rid(), name: name.trim(), template: tpl, kind, modules: mods, m: {}, createdAt: now(), updatedAt: now(),
-    _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true};
+    _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true, _v23: true};
   db.projects.push(np); touch(np.id);
   return np;
 }
@@ -936,7 +936,7 @@ function spawnVariantDlg(srcProj, opts) {
       id: rid(), name: vName, template: tpl, kind: 'design',
       parentId: root.id, sourcePoolId: pickedItem ? pickedItem._id : '', verStatus: stSel.value,
       modules: mods, m: {}, createdAt: now(), updatedAt: now(),
-      _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true
+      _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true, _v23: true
     };
     copyKeys.forEach(k => { np.m[k] = JSON.parse(JSON.stringify(root.m[k])); });
     const ideaText = (pickedItem && pickedItem.text) || (opts.cand && opts.cand.text) || opts.defaultName || vName;
@@ -1495,11 +1495,15 @@ const STAGES = [
   {id: 's6', no: 6, group: '⑥ 平面視覺與發表', short: '平面發表', phase: 'design',
    goal: '把定案產品轉化為專業視覺溝通：核心賣點、品牌平面／包裝／展板規範、AI 渲染素材與競賽簡報。',
    output: '品牌與平面視覺系統、海報／包裝／展板交件檔、結案建議',
-   core: ['appeal', 'graphic', 'express', 'conclusion'], adv: ['contest']},
+   core: ['appeal', 'graphic', 'express', 'conclusion'], adv: []},
   {id: 's7', no: 7, group: '⑦ 市場行銷', short: '市場行銷', phase: 'design',
    goal: '把產品推到對的人手上：選定目標市場與定位、規劃 4P 行銷組合與上市推廣，並用使用者回饋決定下一版。',
    output: '定位一句話、定價與通路、上市推廣時程、回饋紀錄與改版重點',
    core: ['stp', 'mix4p', 'launch', 'feedback'], adv: []},
+  {id: 's8', no: 8, group: '⑧ 參賽作品', short: '參賽作品', phase: 'design',
+   goal: '把作品帶去比賽：整理作品資料與檔案，記錄每一次參賽的組別、繳交、結果與評審意見，並依評審回饋修正作品。',
+   output: '作品基本資料與檔案清單、參賽紀錄與得獎結果、評審意見與修正方向',
+   core: ['works'], adv: ['contest']},
   {id: 'common', no: 0, group: '★ 思路與素材', short: '思路素材', phase: 'common',
    goal: '跨階段隨時記錄靈感、外部連結與 Claude／Gemini／Meta 的 AI 協作決策紀錄。',
    output: '可回溯的思考脈絡、靈感牆與 AI 協作日誌',
@@ -1509,7 +1513,7 @@ const GROUPS = STAGES.map(s => s.group);
 const GROUP_PHASE = Object.fromEntries(STAGES.map(s => [s.group, s.phase]));
 const STAGE_BY_GROUP = Object.fromEntries(STAGES.map(s => [s.group, s]));
 const CORE_KEYS = new Set(STAGES.flatMap(s => s.core));
-const PHASE_LABEL = {idea: '前段探索（①～② 找問題、定題目）', design: '產品設計主線（③～⑦ TRIZ 解題 → 模型 → 平面 → 行銷）', common: '全程共用（記錄與 AI 協作）'};
+const PHASE_LABEL = {idea: '前段探索（①～② 找問題、定題目）', design: '產品設計主線（③～⑧ TRIZ 解題 → 模型 → 平面 → 行銷 → 參賽）', common: '全程共用（記錄與 AI 協作）'};
 
 function gridSection(o) {
   // o: {title, hint, rowsKey, colsKey, cellsKey, rowLabel, colLabel, mode:'toggle'|'number'|'score', weightKey}
@@ -2146,7 +2150,7 @@ const MODULES = [
         {k: 'ver', label: '版本'}, {k: 'tool', label: '使用的工具'}, {k: 'prompt', label: '提示詞或做法', type: 'textarea'},
         {k: 'url', label: '連結', type: 'url'}, {k: 'comment', label: '評語', type: 'textarea'},
         {k: 'used', label: '採用', type: 'select', options: ['採用', '待定', '不採用']}, {k: 'date', label: '日期'}]}]},
-  {key: 'contest', group: '⑥ 平面視覺與發表', title: '競賽準備',
+  {key: 'contest', group: '⑧ 參賽作品', title: '競賽準備',
    desc: '準備參加比賽：記下簡章重點、依評分項目自評、準備構想書與繳交文件、排時程。可以直接套用範本庫裡的比賽簡章（例如萃思盃兒童創意競賽），再依今年的新簡章修改日期。',
    sections: [
      {type: 'custom', label: '套用比賽範本',
@@ -2242,6 +2246,28 @@ const MODULES = [
      {type: 'fields', label: 'C. 下一版改什麼', fields: [
        {k: 'next', label: '下一版改進重點', type: 'textarea', wide: true},
        {k: 'toPool', label: '值得再發想的問題（可抄到點子池）', type: 'textarea', wide: true}]}]},
+  {key: 'works', group: '⑧ 參賽作品', title: '參賽作品',
+   desc: '這個作品拿去參加過（或準備參加）哪些比賽：作品基本資料、要交的檔案放在哪裡、每一次參賽的組別與結果，以及評審意見帶來的修正。比賽簡章與評分自評請用「競賽準備」。',
+   sections: [
+     {type: 'fields', label: 'A. 作品基本資料', fields: [
+       {k: 'wname', label: '參賽作品名稱', wide: true},
+       {k: 'oneLine', label: '作品一句話說明', type: 'textarea', wide: true},
+       {k: 'team', label: '作者／團隊成員', type: 'textarea'}, {k: 'advisor', label: '指導老師', type: 'textarea'},
+       {k: 'features', label: '作品特色與創新點', type: 'textarea', rows: 4, wide: true},
+       {k: 'principles', label: '運用的發明原理或創意問句', type: 'textarea', wide: true}]},
+     {type: 'table', k: 'entries', label: 'B. 參賽紀錄', hint: '一次比賽一列；同一個作品可以參加很多比賽。',
+      cols: [{k: 'contest', label: '比賽名稱'}, {k: 'year', label: '年度／屆別'}, {k: 'division', label: '組別'},
+        {k: 'deadline', label: '報名／繳件日期'}, {k: 'status', label: '狀態', type: 'select', options: ['準備中', '已報名', '已繳件', '入圍', '得獎', '未得獎', '放棄']},
+        {k: 'result', label: '結果／獎項'}, {k: 'note', label: '備註', type: 'textarea'}]},
+     {type: 'table', k: 'files', label: 'C. 作品檔案與連結', hint: '構想書、海報、簡報、影片、照片、模型照等放在哪裡（雲端連結或檔名）。',
+      cols: [{k: 'file', label: '檔案'}, {k: 'kind', label: '類型', type: 'select', options: ['構想書', '海報／展板', '簡報', '影片', '照片', '模型', '其他']},
+        {k: 'link', label: '連結或存放位置'}, {k: 'ver', label: '版本／日期'}, {k: 'note', label: '說明', type: 'textarea'}]},
+     {type: 'table', k: 'reviews', label: 'D. 評審意見與修正', cols: [
+       {k: 'contest', label: '哪一場比賽'}, {k: 'comment', label: '評審意見', type: 'textarea'},
+       {k: 'fix', label: '要怎麼修正', type: 'textarea'}, {k: 'done', label: '狀態', type: 'select', options: ['', '待修正', '已修正', '不採用']}]},
+     {type: 'fields', label: 'E. 心得與下一步', fields: [
+       {k: 'reflect', label: '參賽心得', type: 'textarea', rows: 4, wide: true},
+       {k: 'nextContest', label: '下一個可以參加的比賽', type: 'textarea', wide: true}]}]},
   {key: 'insight', group: '★ 思路與素材', title: '思路紀錄',
    desc: '把思考過程留下來：在什麼情況下、用了哪個思考方法、問了什麼問題、發現什麼、因此改變了什麼決定，以及還可以延伸到哪裡。每個專案都有；所有專案的紀錄可以在「工具庫 → 思考方法庫」依方法彙整查看。',
    sections: [{type: 'cards', k: 'items', label: '思路', titleKey: 'title', fields: [
@@ -2905,26 +2931,27 @@ const STAGE_ORDERED_KEYS = [
   'opp', 'isq', 'competitor', 'isq2', 'standard', 'patent', 'blueprint', 'datamap', 'privacy',
   'fa', 'cca', 'keyprob', 'cem', 'sufield', 'tc', 'pc', 'solutions', 'ideal',
   'concept', 'build', 'spec', 'color', 'proto', 'bom',
-  'appeal', 'graphic', 'express', 'contest', 'conclusion',
+  'appeal', 'graphic', 'express', 'conclusion',
   'stp', 'mix4p', 'launch', 'feedback',
+  'works', 'contest',
   'insight', 'media', 'refnote'
 ];
 const ALL_KEYS = STAGE_ORDERED_KEYS.filter(k => MOD[k]).concat(MODULES.map(m => m.key).filter(k => !STAGE_ORDERED_KEYS.includes(k)));
 const PAPER_ORIG_KEYS = ['opp', 'empathy', 'grid', 'isq', 'swot', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'concept', 'color', 'bom', 'spec', 'appeal', 'ideal', 'conclusion', 'media'];
 const PRODUCT_CORE_KEYS = STAGES.flatMap(s => s.core);
-const DESIGN_CORE_KEYS = STAGES.filter(s => ['s3', 's4', 's5', 's6', 's7', 'common'].includes(s.id)).flatMap(s => s.core);
-const DESIGN_KEYS = ['opp', 'isq', 'competitor', 'standard', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal', 'concept', 'build', 'spec', 'color', 'proto', 'bom', 'appeal', 'graphic', 'express', 'contest', 'conclusion', 'stp', 'mix4p', 'launch', 'feedback', 'insight', 'media'];
+const DESIGN_CORE_KEYS = STAGES.filter(s => ['s3', 's4', 's5', 's6', 's7', 's8', 'common'].includes(s.id)).flatMap(s => s.core);
+const DESIGN_KEYS = ['opp', 'isq', 'competitor', 'standard', 'patent', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal', 'concept', 'build', 'spec', 'color', 'proto', 'bom', 'appeal', 'graphic', 'express', 'contest', 'conclusion', 'stp', 'mix4p', 'launch', 'feedback', 'works', 'insight', 'media'];
 const TEMPLATES = {
   /* 設計專案：產品設計主線（從問題或選定主題一路做到模型與平面設計） */
-  product6: {kind: 'design', name: '★ 產品設計全流程（①問題 → ②選題 → ③定義 → ④TRIZ → ⑤模型 → ⑥平面 → ⑦行銷・核心主線）', keys: PRODUCT_CORE_KEYS},
-  trizDesign: {kind: 'design', name: '設計專案・核心主線（選定主題後：③定義 → ④TRIZ → ⑤模型 → ⑥平面 → ⑦行銷）', keys: DESIGN_CORE_KEYS},
+  product6: {kind: 'design', name: '★ 產品設計全流程（①問題 → ②選題 → ③定義 → ④TRIZ → ⑤模型 → ⑥平面 → ⑦行銷 → ⑧參賽・核心主線）', keys: PRODUCT_CORE_KEYS},
+  trizDesign: {kind: 'design', name: '設計專案・核心主線（選定主題後：③定義 → ④TRIZ → ⑤模型 → ⑥平面 → ⑦行銷 → ⑧參賽）', keys: DESIGN_CORE_KEYS},
   trizDesignFull: {kind: 'design', name: '設計專案・完整進階（含專利、法規、CEM、BOM、競賽）', keys: DESIGN_KEYS},
   triz: {kind: 'design', name: 'TRIZ 系統解題專攻（照教材：ISQ → 功能 → 因果 → 矛盾 → 理想性）', keys: ['isq', 'isq2', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal', 'insight']},
-  design: {kind: 'design', name: '模型與平面產出專攻（造型、構造、模型驗證、平面包裝、AI 素材）', keys: ['concept', 'solutions', 'build', 'spec', 'color', 'proto', 'bom', 'appeal', 'graphic', 'express', 'contest', 'insight', 'media']},
+  design: {kind: 'design', name: '模型與平面產出專攻（造型、構造、模型驗證、平面包裝、AI 素材）', keys: ['concept', 'solutions', 'build', 'spec', 'color', 'proto', 'bom', 'appeal', 'graphic', 'express', 'contest', 'works', 'insight', 'media']},
   service: {kind: 'design', name: '服務／流程創新（含服務藍圖、資料與隱私）', keys: ['why', 'chain', 'opp', 'empathy', 'isq2', 'nine', 'blueprint', 'fa', 'cca', 'keyprob', 'cem', 'tc', 'pc', 'solutions', 'ideal', 'datamap', 'privacy', 'conclusion', 'insight', 'media']},
   isqT: {kind: 'design', name: 'ISQ 創新情境問卷（作業／練習用）', keys: ['isq2', 'nine', 'insight', 'media']},
   market: {kind: 'design', name: '市場與專利調查', keys: ['opp', 'swot', 'scan', 'cluster', 'competitor', 'standard', 'ipc', 'tem', 'patent', 'stp', 'mix4p', 'insight', 'media']},
-  kidsContest: {kind: 'design', name: '兒童創意競賽（精簡：問題 → 發明原則 → 作品 → 比賽）', keys: ['opp', 'why', 'chain', 'pc', 'solutions', 'ideal', 'spec', 'color', 'appeal', 'express', 'contest', 'insight', 'media']},
+  kidsContest: {kind: 'design', name: '兒童創意競賽（精簡：問題 → 發明原則 → 作品 → 比賽）', keys: ['opp', 'why', 'chain', 'pc', 'solutions', 'ideal', 'spec', 'color', 'appeal', 'express', 'contest', 'works', 'insight', 'media']},
   full: {kind: 'design', name: '全部模組大全套（48 個模組一次展開）', keys: ALL_KEYS},
   paperOrig: {kind: 'design', name: '論文原版架構（第一版，100% 保留原順序對照）', keys: PAPER_ORIG_KEYS},
   /* 發想專案：題材層級的探索，產生並篩選點子 */
@@ -3321,6 +3348,13 @@ function migrate() {
       p._v22 = true;
       if (projKind(p) === 'design' && p.modules.some(k => MOD[k] && MOD[k].group === '⑥ 平面視覺與發表')) {
         p.modules = ALL_KEYS.filter(k => ['stp', 'mix4p', 'launch', 'feedback'].includes(k) || p.modules.includes(k));
+        touch(p.id);
+      }
+    }
+    if (!p._v23 && !p.locked) { // v5.7：設計專案加入 ⑧ 參賽作品
+      p._v23 = true;
+      if (projKind(p) === 'design' && p.modules.some(k => MOD[k] && ['⑥ 平面視覺與發表', '⑦ 市場行銷'].includes(MOD[k].group))) {
+        p.modules = ALL_KEYS.filter(k => k === 'works' || p.modules.includes(k));
         touch(p.id);
       }
     }
@@ -3826,7 +3860,7 @@ function importOneNoteBundle() {
     if (exists) { skipped++; return; }
     const cp = JSON.parse(JSON.stringify(src));
     cp.createdAt = cp.updatedAt = now();
-    Object.assign(cp, {_v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true});
+    Object.assign(cp, {_v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true, _v23: true});
     db.projects.push(cp);
     touch(cp.id);
     added++;
@@ -3852,7 +3886,7 @@ function importBhBundle() {
     if (db.projects.some(x => !x.deleted && (x.id === src.id || x.name === src.name))) return;
     const cp = JSON.parse(JSON.stringify(src));
     cp.createdAt = cp.updatedAt = now();
-    Object.assign(cp, {_v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true});
+    Object.assign(cp, {_v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true, _v23: true});
     db.projects.push(cp); touch(cp.id); added++;
   });
   if (added) {
@@ -4097,7 +4131,7 @@ function newProjectDlg(kind, defaultTpl, presetCat) {
     const tpl = tplBox.querySelector('input:checked').value;
     const mods = tpl === 'paperOrig' ? PAPER_ORIG_KEYS.slice() : ALL_KEYS.filter(k => TEMPLATES[tpl].keys.includes(k));
     const chosenCat = catSel.value === '__custom__' ? catCustom.value.trim() : catSel.value;
-    const p = {id: rid(), name: name.value.trim(), template: tpl, kind, modules: mods, m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true};
+    const p = {id: rid(), name: name.value.trim(), template: tpl, kind, modules: mods, m: {}, createdAt: now(), updatedAt: now(), _v9: true, _v10: true, _v11: true, _v12: true, _v13: true, _v14: true, _v15: true, _v16: true, _v17: true, _v18: true, _v19: true, _v20: true, _v21: true, _v22: true, _v23: true};
     if (chosenCat) p.category = chosenCat;
     db.projects.push(p); touch(p.id); openProject(p.id);
   }, '建立');
