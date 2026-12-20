@@ -39,8 +39,9 @@
 - **③ 主題定義與盤點**（`s3`）：`opp`★、`isq`★、`competitor`★ ｜ 進階：`isq2`, `standard`, `patent`, `blueprint`, `datamap`, `privacy`
 - **④ TRIZ 分析與解題**（`s4`）：`fa`★、`cca`★、`keyprob`★、`tc`★、`pc`★、`solutions`★、`ideal`★（已前移至此收斂！） ｜ 進階：`cem`, `sufield`（v3.6 質場分析與 76 標準解）
 - **⑤ 結構造型與模型**（`s5`）：`concept`★、`build`★、`spec`★、`color`★、`proto`★（v3.0 新增） ｜ 進階：`bom`
-- **⑥ 平面視覺與發表**（`s6`）：`appeal`★、`graphic`★（v3.0 新增）、`express`★、`conclusion`★ ｜ 進階：`contest`
+- **⑥ 平面視覺與發表**（`s6`）：`appeal`★、`graphic`★（v3.0 新增）、`express`★、`conclusion`★
 - **⑦ 市場行銷**（`s7`，v5.6 新增）：`stp`★（目標市場與定位）、`mix4p`★（行銷組合 4P）、`launch`★（上市推廣計畫）、`feedback`★（使用者回饋與改版）
+- **⑧ 參賽作品**（`s8`，v5.7 新增）：`works`★（參賽作品：作品資料、參賽紀錄、檔案、評審意見） ｜ 進階：`contest`（競賽準備，v5.7 從 ⑥ 移來，key 不變）
 - **★ 思路與素材**（`common`）：`insight`★、`media`★ ｜ 進階：`refnote`（v3.6 講義原文照錄）
 
 （標註 `★` 為 `CORE_KEYS` 核心主線模組；其餘為進階選配，可在各階段一鍵增減。）
@@ -55,7 +56,7 @@
 - 跨模組帶入按鈕：`const PULLS =`
 - 48 個模組 Schema：`const MODULES =`
 - 專案範本組合：`const TEMPLATES =`
-- 舊專案升級遷移：`function migrate()`（目前最新旗標 `_v21`，自動關聯舊 `designId` 為子方案）
+- 舊專案升級遷移：`function migrate()`（目前最新旗標 `_v23`，自動關聯舊 `designId` 為子方案）
 - 專案專屬點子池與多方案版本（v3.5）：`function renderVariantBar(`（頂部母專案＋多方案切換列）、`function spawnVariantDlg(`（從點子池套用模版開新方案）、`function movePoolItems(` / `function movePoolItemDlg(`（點子歸戶搬移）、`function renderPool()`（依專案分組之「點子歸戶總管」）
 - 多 AI 接力引擎：`const AI_ROLES =`、`function openAiHandoffDlg(`（單一專案設計接力 4 分頁：討論接力／`buildAiFillPrompt` 跨 AI 自動填表指令／`extractJsonBlockFromAi`＋`buildAiFillPlan`＋`applyAiFillPlan` 預覽與安全寫入／記錄結論）、`function quickCaptureDlg(`＋`function buildCrossDomainPrompt(`（v3.9 跨領域靈感轉譯器：一鍵產生指令＋貼上預覽寫入靈感素材／思路紀錄／點子池）、`function renameProjectDlg(`（側邊欄專案快速改名）、`function openSystemAiHubDlg(`（全域系統改版＋跨專案交接中心）
 - 6 階段流程條與目錄：`function renderHome()`（Word 樹狀階層目錄：項次｜獨立分類欄｜專案名稱＋縮排子方案＋主題分類篩選列）、`function importOneNoteBundle()`、`function importBhBundle()`、`function renderStageBar(`、`function openStageToolsDlg(`
