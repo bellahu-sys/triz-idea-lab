@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TRIZ 創意設計資料庫</title>
+<script>/* 手機精簡檢視：手機打開完整版時改到唯讀的手機頁；在「設定與備份」關閉後，手機就能直接用完整版。切到「電腦版網站」也不會轉 */
+(function () {
+  var d = navigator.userAgentData, c = null;
+  if (!(d && typeof d.mobile === 'boolean' ? d.mobile : /Android.*Mobile|iPhone|iPod/i.test(navigator.userAgent))) return;
+  try { c = JSON.parse(localStorage.getItem('triz_m_phone')); } catch (e) {}
+  if (!c || c.on !== false) location.replace('手機速記.html');
+})();</script>
 <style>
 :root{
   --bg:#f6f7f8; --panel:#fff; --ink:#1f2933; --sub:#5f6b76; --line:#dde2e6;
@@ -532,7 +539,7 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v5.8';
+const APP_VERSION = 'v5.9';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -3560,7 +3567,7 @@ function loadDB() {
   if (!db.settings.sbUrl && !db.settings.disabled) db.settings.sbUrl = DEFAULT_SB_URL;
   if (!db.settings.sbKey && !db.settings.disabled && /^(sb_|eyJ)/.test(DEFAULT_SB_KEY)) db.settings.sbKey = DEFAULT_SB_KEY;
   db.inbox = db.inbox || [];
-  db.projects = db.projects.filter(p => p.id !== '__mobile__');
+  db.projects = db.projects.filter(p => p.id !== '__mobile__' && p.id !== '__phone__');
   if (!db.projects.length && !db.seeded && !sbReady()) { db.projects.push(buildExample()); db.seeded = true; saveLocal(); }
   seedRefs();
 }
@@ -3598,7 +3605,7 @@ function rowFor(id) {
   return {id: p.id, name: p.name, data: p, updated_at: new Date(p.updatedAt).toISOString(), deleted: !!p.deleted};
 }
 async function pushRows(ids) {
-  const rows = ids.filter(i => i !== MOBILE_ROW).map(rowFor).filter(Boolean);
+  const rows = ids.filter(i => i !== MOBILE_ROW && i !== PHONE_ROW).map(rowFor).filter(Boolean);
   if (!rows.length) return;
   await sbFetch('triz_projects?on_conflict=id', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify(rows)});
 }
@@ -3617,6 +3624,7 @@ async function pullRemote(silent) {
     let changed = 0, mobileRow = null;
     (rows || []).forEach(r => {
       if (r.id === MOBILE_ROW) { mobileRow = r.data; return; }
+      if (r.id === PHONE_ROW) return;
       if (r.id === '__inbox__') {
         if (r.data && Array.isArray(r.data.mobileSeen)) db.mobileSeen = [...new Set([...(db.mobileSeen || []), ...r.data.mobileSeen])];
         if ((r.data.updatedAt || 0) > (db.inboxUpdatedAt || 0)) { db.inbox = r.data.inbox || []; db.inboxUpdatedAt = r.data.updatedAt; changed++; }
@@ -3633,7 +3641,7 @@ async function pullRemote(silent) {
       if (!local) { db.projects.push(remote); changed++; }
       else if ((remote.updatedAt || 0) > (local.updatedAt || 0)) { Object.assign(local, remote); changed++; }
     });
-    db.projects = db.projects.filter(p => p.id !== MOBILE_ROW);
+    db.projects = db.projects.filter(p => p.id !== MOBILE_ROW && p.id !== PHONE_ROW);
     const nMobile = mergeMobileCaptures(mobileRow);
     if (nMobile) changed++;
     const remoteIds = new Set((rows || []).map(r => r.id));
@@ -4709,6 +4717,7 @@ function applyCapture(it, projId, kind, cap) {
 }
 // 手機速記.html 把紀錄寫在雲端 __mobile__ 這一列（只增不改）；完整版開啟時把還沒放過的紀錄放進指定位置
 const MOBILE_ROW = '__mobile__';
+const PHONE_ROW = '__phone__'; // 手機顯示設定（renderPhoneSettings 寫、手機速記.html 讀），不是專案
 function mergeMobileCaptures(row) {
   const caps = (row && Array.isArray(row.captures)) ? row.captures : [];
   db.mobileSeen = db.mobileSeen || [];
@@ -7613,6 +7622,40 @@ function renderLib() {
 }
 
 /* ---------- 設定 ---------- */
+/* 手機精簡檢視設定：存在雲端 __phone__ 這一列，data.phone = {on, capture, hideProjects, hideGroups} */
+function renderPhoneSettings() {
+  const body = h('div', null, h('p', {class: 'hint'}, '讀取中…'));
+  main.append(h('div', {class: 'sec', id: 'phoneSet'}, h('h3', null, '手機顯示設定'),
+    h('p', {class: 'hint'}, '在電腦上勾選手機要看到什麼，手機重新打開就會更新。電腦的畫面不受影響。'), body));
+  if (!sbReady()) { body.innerHTML = ''; body.append(h('p', {class: 'hint'}, '要先連上雲端才能設定。')); return; }
+  sbFetch('triz_projects?select=data&id=eq.' + PHONE_ROW).then(rows => {
+    const c = Object.assign({on: true, capture: false, hideProjects: [], hideGroups: []}, ((rows || [])[0] || {data: {}}).data.phone || {});
+    const box = (label, checked, value) => { const i = h('input', {type: 'checkbox', checked: checked ? true : null}); i.dataset.v = value || ''; return [i, h('label', {style: 'display:block;margin:6px 0'}, i, ' ' + label)]; };
+    const [on, onL] = box('手機只能檢視（取消勾選，手機就能使用完整版）', c.on);
+    const [cap, capL] = box('手機仍可記點子和想法', c.capture);
+    const ids = new Set(liveProjects().map(p => p.id));
+    const projs = liveProjects().filter(p => !p.locked && !(p.parentId && ids.has(p.parentId))).map(p => box(p.name || '（未命名）', !c.hideProjects.includes(p.id), p.id));
+    const groups = [...new Set([...STAGES.map(s => s.group), ...MODULES.map(m => m.group)])].filter(Boolean).map(g => box(g, !c.hideGroups.includes(g), g));
+    const off = list => list.map(x => x[0]).filter(i => !i.checked).map(i => i.dataset.v);
+    const all = (list, v) => h('button', {class: 'small', onclick: () => list.forEach(x => { x[0].checked = v; })}, v ? '全選' : '全不選');
+    const grid = list => h('div', {style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 16px'}, list.map(x => x[1]));
+    const msg = h('span', {class: 'hint'});
+    const save = h('button', {class: 'primary', onclick: async () => {
+      save.disabled = true; msg.textContent = '儲存中…';
+      const t = now(), phone = {on: on.checked, capture: cap.checked, hideProjects: off(projs), hideGroups: off(groups)};
+      const data = {id: PHONE_ROW, name: '手機顯示設定（系統用，請勿刪除）', deleted: true, modules: [], m: {}, phone, updatedAt: t};
+      try {
+        await sbFetch('triz_projects?on_conflict=id', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify([{id: PHONE_ROW, name: data.name, data, updated_at: new Date(t).toISOString(), deleted: true}])});
+        msg.textContent = '已儲存。手機重新打開就會更新。';
+      } catch (e) { msg.textContent = '儲存失敗：' + e.message; }
+      save.disabled = false;
+    }}, '儲存手機設定');
+    body.innerHTML = '';
+    body.append(onL, capL, h('div', {class: 'row', style: 'margin-top:12px'}, h('b', null, '要顯示的專案'), all(projs, true), all(projs, false)), grid(projs),
+      h('div', {class: 'row', style: 'margin-top:12px'}, h('b', null, '專案裡要顯示的階段'), all(groups, true), all(groups, false)), grid(groups),
+      h('p', {class: 'hint'}, '之後新增的專案會自動顯示在手機上。'), h('div', {class: 'row'}, save, msg));
+  }).catch(e => { body.innerHTML = ''; body.append(h('p', {class: 'hint'}, '讀取失敗：' + e.message)); });
+}
 function renderSettings() {
   const s = db.settings;
   main.append(h('h1', null, '設定與備份'));
@@ -7639,6 +7682,7 @@ alter table triz_projects enable row level security;
 create policy "triz_all" on triz_projects
   for all using (true) with check (true);`),
     h('p', {class: 'hint'}, '這個政策讓持有 anon key 的人都能讀寫，請勿把含金鑰的檔案公開分享。')));
+  renderPhoneSettings();
   const file = h('input', {type: 'file', accept: '.json', style: 'display:none'});
   file.addEventListener('change', async () => {
     const f = file.files[0]; if (!f) return;
