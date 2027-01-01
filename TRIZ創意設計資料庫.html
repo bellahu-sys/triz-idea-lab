@@ -491,6 +491,14 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
   table.htoc td.nm .s{display:none}
 }
 @media print{.hcat-layout{display:block}.htoc-wrap{border:none}table.htoc td.nm .s{white-space:normal}}
+.cloudbar,.matbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin-bottom:12px}
+.cloudbar{border-color:var(--warn)}
+.matdlg{width:min(820px,calc(100vw - 32px));max-height:calc(100vh - 48px);border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px}
+.mathead{display:flex;align-items:center;justify-content:space-between}.mathead h3{margin:0}
+.matto,.mattools{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;align-items:end}.matto label{flex:1 1 220px;font-size:13px;color:var(--sub)}.matto select{display:block;width:100%}.mattools input{flex:1 1 200px;width:auto}
+.matmsg{min-height:1.6em;margin:8px 0}
+.matcard{display:flex;gap:12px;border-top:1px solid var(--line);padding:12px 0}.matcard img,.matno{flex:0 0 128px;width:128px;height:80px;object-fit:cover;border-radius:6px;background:var(--bg)}.matno{display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px}
+.matbody{min-width:0;overflow-wrap:anywhere}.matbody p{margin:2px 0 6px;white-space:pre-wrap;font-size:14px;max-height:6.2em;overflow:auto}
 @media (max-width:960px){.stage-bar,.flow-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:560px){.stage-bar,.flow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{
@@ -536,11 +544,14 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
 <script src="內建範本資料.js"></script>
 <script src="OneNote整合資料.js"></script>
 <script src="BH思維整合資料.js"></script>
+<script src="lib-supabase.js"></script>
+<script src="cloud-login.js"></script>
+<script src="materials-pick.js"></script>
 <script>
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v5.10';
+const APP_VERSION = 'v5.11';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -3594,12 +3605,21 @@ const liveProjects = () => db.projects.filter(p => !p.deleted);
 const sbReady = () => !!(db.settings.sbUrl && db.settings.sbKey);
 async function sbFetch(path, opts = {}) {
   const s = db.settings;
+  const auth = await Cloud.headers(s.sbUrl, s.sbKey); // 沒登入會丟出 code = 'login'
   const r = await fetch(s.sbUrl.replace(/\/+$/, '') + '/rest/v1/' + path, Object.assign({}, opts, {
-    headers: Object.assign({apikey: s.sbKey, 'Content-Type': 'application/json'}, /^eyJ/.test(s.sbKey) ? {Authorization: 'Bearer ' + s.sbKey} : {}, opts.headers || {})}));
+    headers: Object.assign({'Content-Type': 'application/json'}, auth, opts.headers || {})}));
   if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 200));
   const txt = await r.text();
   return txt ? JSON.parse(txt) : null;
 }
+/* v5.11：雲端要登入。沒登入時資料只存在這台電腦，登入後會自動補上傳 */
+let needLogin = false;
+function setNeedLogin(v) { needLogin = v; document.querySelectorAll('.cloudbar').forEach(b => { b.style.display = v ? '' : 'none'; }); }
+async function cloudLogin() {
+  if (!await Cloud.ask(db.settings.sbUrl, db.settings.sbKey, '登入 TRIZ 雲端', '用你在 TRIZ 的 Supabase 建立的帳號和密碼。在這台電腦登入一次就會記住。')) return;
+  setNeedLogin(false); await firstPull();
+}
+const cloudBar = () => h('div', {class: 'cloudbar noprint', style: needLogin ? '' : 'display:none'}, h('span', null, '還沒登入雲端，現在的修改只存在這台電腦。'), h('button', {class: 'small primary', onclick: cloudLogin}, '登入雲端'));
 function rowFor(id) {
   if (id === '__inbox__') return {id, name: '收件匣', data: {inbox: db.inbox, matrix: db.matrix || {}, thinkMethods: db.thinkMethods || [], qbooks: db.qbooks || {}, pins: db.pins || [], kb: db.kb || {}, devLog: db.devLog || [], mobileSeen: db.mobileSeen || [], updatedAt: db.inboxUpdatedAt || 0}, updated_at: new Date(db.inboxUpdatedAt || now()).toISOString(), deleted: false};
   const p = getProj(id); if (!p) return null;
@@ -3615,7 +3635,7 @@ async function pushDirty() {
   const ids = [...dirty]; dirty.clear();
   setSync('雲端同步中…');
   try { await pushRows(ids); setSync('已同步雲端 ' + new Date().toLocaleTimeString('zh-TW', {hour12: false})); }
-  catch (e) { ids.forEach(i => dirty.add(i)); setSync('雲端同步失敗（已存本機）', true); console.warn(e); }
+  catch (e) { ids.forEach(i => dirty.add(i)); if (e.code === 'login') { setNeedLogin(true); return setSync('尚未登入雲端（已存本機）', true); } setSync('雲端同步失敗（已存本機）', true); console.warn(e); }
 }
 async function pullRemote(silent) {
   if (!sbReady()) return;
@@ -3650,10 +3670,11 @@ async function pullRemote(silent) {
     if (!remoteIds.has('__inbox__') && db.inbox.length) dirty.add('__inbox__');
     saveLocal();
     await pushDirty();
+    setNeedLogin(false);
     setSync((nMobile ? `已放入手機記錄 ${nMobile} 則・` : '') + '已同步雲端 ' + new Date().toLocaleTimeString('zh-TW', {hour12: false}));
     if (changed && !silent) render();
     return changed;
-  } catch (e) { setSync('雲端連線失敗（使用本機資料）', true); console.warn(e); if (!silent) alert('雲端同步失敗：' + e.message); }
+  } catch (e) { if (e.code === 'login') { setNeedLogin(true); return setSync('尚未登入雲端（使用本機資料）', true); } setSync('雲端連線失敗（使用本機資料）', true); console.warn(e); if (!silent) alert('雲端同步失敗：' + e.message); }
 }
 
 /* ================= 匯出：Excel（SpreadsheetML） ================= */
@@ -3860,6 +3881,8 @@ function render() {
   main.className = '';
   let ppEl = null;
   if (P_VIEWS.includes(state.view) && state.view !== 'report' && p && !p.deleted) main.append(ppEl = projPanel(p));
+  main.append(cloudBar());
+  if (state.view === 'home' || (['project', 'read'].includes(state.view) && !p.locked)) main.append(MatPick.bar());
   document.documentElement.style.setProperty('--pp-h', '0px');
   if (ppEl) requestAnimationFrame(() => {
     const hdr = document.querySelector('header.top'); if (hdr) document.documentElement.style.setProperty('--hdr-h', hdr.offsetHeight + 'px'); if (getComputedStyle(ppEl).position === 'sticky') document.documentElement.style.setProperty('--pp-h', ppEl.offsetHeight + 'px'); });
@@ -4696,7 +4719,7 @@ function applyCapture(it, projId, kind, cap) {
   const day = new Date(it.at || now()).toLocaleDateString('zh-TW');
   if (p && !p.deleted && !p.locked && kind === 'pool') {
     const dst = rootOf(p) || p;
-    poolAdd(dst, [PI(it.text || it.url, '點子', cap ? '手機速記' : '記錄靈感', [it.note, it.url].filter(Boolean).join('\n'))]);
+    poolAdd(dst, [PI(it.text || it.url, '點子', it.from || (cap ? '手機速記' : '記錄靈感'), [it.note, it.url].filter(Boolean).join('\n'))]);
     touch(dst.id);
   } else if (p && !p.deleted && !p.locked && kind === 'insight') {
     if (!p.modules.includes('insight')) p.modules = ALL_KEYS.filter(k => k === 'insight' || p.modules.includes(k));
@@ -7663,6 +7686,13 @@ function renderSettings() {
   const url = h('input', {value: s.sbUrl, placeholder: 'https://xxxx.supabase.co'});
   const key = h('input', {value: s.sbKey, placeholder: 'anon key 或 sb_publishable_ 開頭的金鑰'});
   const auto = h('input', {type: 'checkbox', checked: s.autoSync ? true : null});
+  const acct = h('span', null, '確認中…'), lock = h('p', {class: 'hint'}, '');
+  if (!sbReady()) acct.textContent = '雲端已停用';
+  else {
+    Cloud.signedIn(s.sbUrl, s.sbKey).then(ok => { acct.innerHTML = ''; acct.append(ok ? '已登入　' : '尚未登入　', h('button', {class: 'small', onclick: async () => { if (ok) { await pushDirty(); await Cloud.signOut(s.sbUrl, s.sbKey); setNeedLogin(true); render(); } else cloudLogin(); }}, ok ? '登出' : '登入雲端'),
+      MatPick.connected() ? h('button', {class: 'small', style: 'margin-left:8px', onclick: async () => { await MatPick.signOut(); render(); }}, '登出素材收藏') : ''); }).catch(() => { acct.textContent = '連不上雲端'; });
+    Cloud.locked(s.sbUrl, s.sbKey).then(v => { lock.textContent = v === null ? '' : v ? '資料庫保護：已上鎖，只有登入才能讀寫。' : '資料庫保護：還沒上鎖，不用登入也讀得到。請到 Supabase 執行「雲端上鎖.sql」。'; if (v === false) lock.style.color = 'var(--bad)'; });
+  }
   main.append(h('div', {class: 'sec'}, h('h3', null, 'Supabase 雲端同步'),
     h('p', {class: 'hint'}, '填好後每次修改約 2 秒內自動備份到雲端，手機與電腦開同一個檔案即可共用資料。開啟頁面時會先下載雲端較新的資料。'),
     h('div', {class: 'fields'}, h('label', {class: 'f'}, h('span', null, 'Project URL'), url), h('label', {class: 'f'}, h('span', null, 'anon key／Publishable key'), key)),
@@ -7671,7 +7701,8 @@ function renderSettings() {
       h('button', {class: 'primary', onclick: async () => { s.sbUrl = url.value.trim(); s.sbKey = key.value.trim(); s.autoSync = auto.checked; s.disabled = false; saveLocal(); db.projects.forEach(p => dirty.add(p.id)); dirty.add('__inbox__'); const n = await pullRemote(true); if (n !== undefined) alert('同步完成' + (n ? `，從雲端更新 ${n} 筆` : '')); render(); }}, '儲存並立即同步'),
       h('button', {onclick: () => { s.sbUrl = ''; s.sbKey = ''; s.disabled = true; saveLocal(); render(); }}, '停用雲端'),
       h('button', {onclick: () => { s.sbUrl = DEFAULT_SB_URL; s.sbKey = /^(sb_|eyJ)/.test(DEFAULT_SB_KEY) ? DEFAULT_SB_KEY : s.sbKey; s.disabled = false; saveLocal(); render(); pullRemote(); }}, '還原內建連線')),
-    h('p', {class: 'hint', style: 'margin-top:12px'}, '第一次使用請在 Supabase 的 SQL Editor 執行：'),
+    h('div', {class: 'row', style: 'margin-top:12px'}, h('b', null, '雲端登入'), acct), lock,
+    h('p', {class: 'hint'}, '換新的 Supabase 專案時，先建立 triz_projects 資料表，再執行程式庫裡的「雲端上鎖.sql」：'),
     h('pre', {class: 'sql'}, `create table if not exists triz_projects (
   id text primary key,
   name text,
@@ -7679,10 +7710,7 @@ function renderSettings() {
   updated_at timestamptz default now(),
   deleted boolean default false
 );
-alter table triz_projects enable row level security;
-create policy "triz_all" on triz_projects
-  for all using (true) with check (true);`),
-    h('p', {class: 'hint'}, '這個政策讓持有 anon key 的人都能讀寫，請勿把含金鑰的檔案公開分享。')));
+alter table triz_projects enable row level security;`)));
   renderPhoneSettings();
   const file = h('input', {type: 'file', accept: '.json', style: 'display:none'});
   file.addEventListener('change', async () => {
@@ -7725,11 +7753,13 @@ render = function () { main.className = ''; _render(); };
 loadDB();
 if (!parseHash()) { if (!VIEWS.includes(state.view)) state.view = 'home'; history.replaceState(null, '', hashOf()); }
 render();
-if (sbReady()) pullRemote(true).then(n => {
+const firstPull = () => pullRemote(true).then(n => {
+  if (needLogin) return; // 還沒看過雲端，不要先放範例專案
   if (!db.projects.length && !db.seeded) { db.projects.push(buildExample()); db.seeded = true; touch(db.projects[0].id); }
   if (n !== undefined) { seedRefs(); pushDirty(); }
   db.seeded = true; saveLocal(); render();
 });
+if (sbReady()) firstPull();
 // 回到這個分頁時重新抓雲端（手機速記的新紀錄會自動放入）；一分鐘最多一次，正在輸入時不重畫
 let lastFocusPull = Date.now();
 document.addEventListener('visibilitychange', () => {

@@ -31,6 +31,8 @@
 | `BH思維整合資料.js` | BH 思維待整合 PDF（208 頁）整理：點子庫匯入（45 則）、13 份鎖定範本（`ref-bh-*`，含七十七發明原則）、參考資料庫「BH 思維工具」17 張卡、思考方法 6 個 | 新增 BH 範本才動 | `window.BH_IMPORT_BUNDLE`, `window.createBhRefs(ctx)`, `window.KB_BH_TOOLS`, `window.BH_THINK_METHODS` |
 | `手機速記.html`＋`manifest.webmanifest`＋`sw.js` | 手機版（v4.4）：記錄點子／素材、Android 分享進來、唯讀閱讀專案。只寫雲端 `__mobile__` 列（captures 只增不改），主檔 `pullRemote`→`mergeMobileCaptures`→`applyCapture` 放入並記 `db.mobileSeen`；閱讀時從主檔字串讀 `const MODULES = [`、`const STAGES = [`（請保持這兩個開頭與結尾 `\n];` 的寫法） | 改手機功能才動 | 獨立頁面 |
 | 手機顯示設定（在主檔 `function renderPhoneSettings(`） | 存雲端 `__phone__` 列的 `data.phone`（on、capture、hideProjects、hideGroups），由 `手機速記.html` 讀取；手機打開主檔會轉到 `手機速記.html`。`__phone__` 不是專案，讀寫專案時要略過 | 改手機功能才動 | 無 |
+| `cloud-login.js`、`lib-supabase.js`、`雲端上鎖.sql` | 雲端登入（v5.11）：完整版和手機速記共用 `Cloud`；`sbFetch`／`sb` 都要帶登入憑證，沒登入丟出 `code: 'login'`。登入狀態用 Supabase 預設名稱存在瀏覽器，同網域的資料庫可共用，不可改名。SQL 只放行 `app_admins` 名單，不可再寫「全部開放」或開放給 `anon`；填好 email 的內容不可存回來 | 改登入才動 | `window.Cloud`、`window.supabase` |
+| `materials-pick.js` | 待用素材（v5.11）：讀「素材收藏」（design-db 的 Supabase）裡用途含 TRIZ 的素材，「加入」時先在素材的 `used` 記錄用在哪個專案，再用 `applyCapture` 放進專案。素材格式看 design-db 的 `materials.js` `clean()` | 改待用素材才動 | `window.MatPick` |
 
 ---
 

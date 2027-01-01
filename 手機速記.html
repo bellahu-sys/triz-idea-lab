@@ -82,6 +82,8 @@ details.mod>summary .t{font-weight:600;flex:1}
   <button data-v="list">專案</button>
   <button data-v="box">我的紀錄</button>
 </nav>
+<script src="lib-supabase.js"></script>
+<script src="cloud-login.js"></script>
 <script>
 "use strict";
 /* 手機速記：隨手記點子、分享影片連結、閱讀專案（唯讀）
@@ -142,8 +144,9 @@ function linkify(text) {
 
 /* ---------- 雲端 ---------- */
 async function sb(path, opts = {}) {
+  const auth = await Cloud.headers(SB_URL, SB_KEY); // 沒登入會丟出 code = 'login'
   const r = await fetch(SB_URL + '/rest/v1/' + path, Object.assign({cache: 'no-store'}, opts, {
-    headers: Object.assign({apikey: SB_KEY, 'Content-Type': 'application/json'}, opts.headers || {})}));
+    headers: Object.assign({'Content-Type': 'application/json'}, auth, opts.headers || {})}));
   if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 160));
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
@@ -163,7 +166,11 @@ function applyPhone() {
   document.querySelector('nav.tabs [data-v=cap]').style.display = canCapture() ? '' : 'none';
   document.getElementById('brand').textContent = phone.on ? 'TRIZ 手機檢視' : 'TRIZ 手機速記';
 }
-let online = null;
+let online = null, asked = false;
+// 手機要登入一次才能讀雲端；之前記下、還沒上傳的內容會留著，登入後自動上傳
+async function login() {
+  if (await Cloud.ask(SB_URL, SB_KEY, '登入 TRIZ', '用你的 TRIZ 帳號和密碼。在這支手機登入一次就會記住。') && await refreshAll()) route();
+}
 async function refreshAll() {
   setSync('同步中…');
   try {
@@ -186,6 +193,7 @@ async function refreshAll() {
     return true;
   } catch (e) {
     online = false; console.warn(e);
+    if (e.code === 'login') { setSync(''); document.getElementById('sync').append(h('button', {class: 'small', onclick: login}, '登入')); if (!asked) { asked = true; login(); } return false; }
     setSync(cache.at ? '離線：顯示 ' + fmt(cache.at) + ' 的資料' : '連不上雲端', true);
     return false;
   }
