@@ -30,6 +30,7 @@
 | `OneNote整合資料.js` | OneNote 設計／配色／版型／CIS／AI 工具包（19 筆）＋一鍵匯入 2 主力專案／34 則點子 | 新增 OneNote 索引才動 | `window.KB_ONENOTE_TOOLS`, `window.ONENOTE_IMPORT_BUNDLE` |
 | `BH思維整合資料.js` | BH 思維待整合 PDF（208 頁）整理：點子庫匯入（45 則）、13 份鎖定範本（`ref-bh-*`，含七十七發明原則）、參考資料庫「BH 思維工具」17 張卡、思考方法 6 個 | 新增 BH 範本才動 | `window.BH_IMPORT_BUNDLE`, `window.createBhRefs(ctx)`, `window.KB_BH_TOOLS`, `window.BH_THINK_METHODS` |
 | `手機速記.html`＋`manifest.webmanifest`＋`sw.js` | 手機版（v4.4）：記錄點子／素材、Android 分享進來、唯讀閱讀專案。只寫雲端 `__mobile__` 列（captures 只增不改），主檔 `pullRemote`→`mergeMobileCaptures`→`applyCapture` 放入並記 `db.mobileSeen`；閱讀時從主檔字串讀 `const MODULES = [`、`const STAGES = [`（請保持這兩個開頭與結尾 `\n];` 的寫法） | 改手機功能才動 | 獨立頁面 |
+| 手機顯示設定（在主檔 `function renderPhoneSettings(`） | 存雲端 `__phone__` 列的 `data.phone`（on、capture、hideProjects、hideGroups），由 `手機速記.html` 讀取；手機打開主檔會轉到 `手機速記.html`。`__phone__` 不是專案，讀寫專案時要略過 | 改手機功能才動 | 無 |
 
 ---
 
