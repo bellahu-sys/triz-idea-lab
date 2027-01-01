@@ -532,7 +532,7 @@ table.htoc tr.hempty td{color:var(--sub);font-size:13px;padding:12px}
 "use strict";
 /* ================= 基本工具 ================= */
 const DB_KEY = 'triz_db_v1';
-const APP_VERSION = 'v5.7';
+const APP_VERSION = 'v5.8';
 /* ===== 內建雲端連線（開啟即自動同步）===== */
 const DEFAULT_SB_URL = 'https://kvhluxmhhucnzobsamrx.supabase.co';
 const DEFAULT_SB_KEY = 'sb_publishable_MV7a_XGYGuU06ooBybnhwQ__u9_uWRz';
@@ -1235,6 +1235,459 @@ function deckBundle(b, p) {
   const nlm = `請根據來源資料「${f.name}簡報大綱」做一份簡報，用台灣繁體中文。\n請完全照來源裡的頁面順序，每一頁的標題與重點都用來源的內容；標「待補」的頁面保留標題並寫「（待補）」，不要自己編造數字或功能。\n聽眾：${t.audience}；頁數：${t.pages}。\n風格：${t.style}${sc ? '\n評審評分項目：' + sc + '，每一項都要講到。' : ''}`;
   return {outline, claude, canva, nlmSource: f.name + '簡報大綱\n\n' + outline, nlm};
 }
+/* ===== HTML 簡報（v5.8，含換頁動畫、風格、錯字修正）：把簡報大綱直接做成可放映的單一網頁檔 =====
+   deckHtml() 產生完整 HTML；DECK_CSS 是版型；deckPlayer() 會以 toString() 寫進產出的檔案，在簡報裡執行，不可引用本檔的其他函式。 */
+const DECK_CSS = `
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+:root{--bg:#fff;--ink:#1f2a37;--ti:#12305a;--sub:#5b6875;--cv:#12305a;--cvi:#fff;--cvs:#dbe5f1;--d:1}
+body{background:#1b2430;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC","Heiti TC",sans-serif;overflow:hidden;color:#1f2a37}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;perspective:2600px;background:var(--bg)}
+.s{position:absolute;inset:0;background:var(--bg);color:var(--ink);padding:96px 120px 120px;display:none;flex-direction:column}
+.s.on{display:flex}
+.s h2{font-size:68px;line-height:1.3;color:var(--ti);font-weight:700;padding-bottom:28px;margin-bottom:52px;text-wrap:balance;background:linear-gradient(var(--ac),var(--ac)) 0 100%/100% 6px no-repeat}
+.bd{flex:1;min-height:0;display:flex;gap:72px}
+.tx{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:.75em;font-size:46px;line-height:1.5}
+.tx.one{font-size:64px;line-height:1.5}
+.tx.two{display:grid;grid-template-columns:1fr 1fr;align-content:center;column-gap:72px;font-size:42px}
+.pt{display:flex;gap:28px;overflow-wrap:anywhere}
+.pt>div{flex:1;min-width:0}
+.pt b{display:block;color:var(--ti);font-weight:700}
+.pt .n{flex:none;width:1.7em;height:1.7em;border-radius:50%;background:var(--ti);color:var(--bg);font-weight:700;position:relative;display:flex;align-items:center;justify-content:center;font-size:.85em}
+.im{flex:0 0 42%;display:flex;flex-direction:column;gap:24px;min-height:0}
+.slot{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;position:relative}
+.slot img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.slot .ask{display:none;font-size:32px;line-height:1.6;color:var(--sub)}
+.ft{position:absolute;left:120px;right:120px;bottom:44px;display:flex;justify-content:space-between;font-size:24px;color:var(--sub)}
+.cv{background:var(--cv);color:var(--cvi);justify-content:center;padding:120px 160px}
+.cv .bd{flex:0 1 auto;max-height:800px;align-items:center}
+.cv .tx{gap:36px;font-size:52px;color:var(--cvs);position:relative;z-index:1}
+.cv .big{font-size:2.3em;line-height:1.25;font-weight:700;color:var(--cvi);text-wrap:balance;overflow-wrap:anywhere}
+.cv .ln{width:160px;height:12px;background:var(--ac)}
+.cv .ft,.cv .slot .ask{color:var(--cvs)}
+.cv.noimg .gear+.bd .tx{max-width:960px;flex:none;width:960px}
+.gear{position:absolute;right:-120px;top:50%;width:900px;height:900px;margin-top:-450px;overflow:visible}
+.gear path{fill:none;stroke:var(--cvs);stroke-width:5;stroke-linejoin:round;opacity:.75}
+.gear .g2 path{stroke:var(--ac);opacity:1}
+body.edit .gear{display:none}
+/* 風格 */
+body.th-night{--bg:#0b1020;--ink:#dfe7f5;--ti:#fff;--sub:#9fb0cc;--cv:#0b1020;--cvi:#fff;--cvs:#c9d6ee}
+.th-night .s{background:radial-gradient(900px 620px at 12% 8%,#1d6f78aa,transparent 70%),radial-gradient(1000px 700px at 88% 96%,#4b3fa0aa,transparent 70%),#0b1020;background-size:150% 150%;background-position:0 0,100% 100%,0 0}
+body.th-blue{--bg:#0f3d68;--ink:#eaf3fb;--ti:#fff;--sub:#b5cfe6;--cv:#0f3d68;--cvi:#fff;--cvs:#d3e5f4}
+.th-blue .s{background:linear-gradient(#ffffff1f 2px,transparent 2px) 0 0/240px 240px,linear-gradient(90deg,#ffffff1f 2px,transparent 2px) 0 0/240px 240px,linear-gradient(#ffffff0f 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,#ffffff0f 1px,transparent 1px) 0 0/48px 48px,#0f3d68}
+body.th-chalk{--bg:#234238;--ink:#f4f1e6;--ti:#ffe48a;--sub:#bcd0c5;--cv:#234238;--cvi:#ffe48a;--cvs:#f4f1e6}
+.th-chalk .s{font-family:"DFKai-SB","BiauKai","Kaiti TC","標楷體","Noto Sans TC",serif;box-shadow:inset 0 0 0 22px #8a6238}
+body.th-pop{--bg:#ffe9a8;--ink:#1c1c1c;--ti:#1c1c1c;--sub:#5c4a12;--cv:#1f7a8c;--cvi:#fff;--cvs:#fff}
+.th-pop .s{background-image:radial-gradient(#0000001a 7px,transparent 8px);background-size:44px 44px}
+.th-pop .pt{background:#fff;border:5px solid #1c1c1c;border-radius:30px;padding:24px 34px;box-shadow:10px 10px 0 #1c1c1c}
+.todo .tx{opacity:.75}
+body.play .noimg .im{display:none}
+body.edit .tx.two{display:flex;font-size:30px}
+body.edit .slot{border:4px dashed #93a1b0;border-radius:12px;cursor:pointer}
+body.edit .slot:not(.has) .ask{display:block}
+body.edit [contenteditable]{outline:3px dashed #93a1b0;outline-offset:8px}
+body.elder .s h2{font-size:120px;margin-bottom:40px;padding-bottom:20px}
+body.elder .tx,body.elder .tx.one{font-size:88px;line-height:1.45}
+body.elder .cv .big{font-size:1.6em}
+body.kids .tx{font-size:52px}
+#bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:#fff;border-radius:10px;padding:8px 10px;font-size:15px;box-shadow:0 4px 18px rgba(0,0,0,.35);transition:opacity .25s;width:max-content;max-width:96vw}
+#bar button{font:inherit;min-height:36px;padding:4px 12px;border:1px solid #b8c2cc;border-radius:7px;background:#fff;color:#1f2a37;cursor:pointer}
+#bar button:hover{background:#eef3f8}
+#bar button:focus-visible{outline:3px solid #2f6fbd}
+#bar .pg{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+#bar .nt{color:#8a5a00}
+body.idle #bar{opacity:0;pointer-events:none}
+body.idle{cursor:none}
+/* 動畫：只在放映、且動畫開啟（mv）時執行 */
+.s.out{display:flex;pointer-events:none}
+.ch{display:inline-block}
+.pt.wait{visibility:hidden}
+.mv .s.on .ch{animation:ch .55s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(.25s + var(--i)*.035s)}
+.mv .s.on h2{animation:rule .8s .15s ease-out both}
+.mv .s.on .ln{transform-origin:0 50%;animation:growx .7s .5s ease-out both}
+.mv .s.on .pt,.mv .s.on .cv .tx>div{animation:rise .6s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(.45s + var(--i,0)*.16s)}
+.mv.step .s.on .pt{animation-delay:.05s}
+.mv .s.on .pt b{background:linear-gradient(var(--ac),var(--ac)) 0 100%/0 5px no-repeat;width:fit-content;animation:mark .7s ease-out forwards;animation-delay:calc(.9s + var(--i,0)*.16s)}
+.mv.step .s.on .pt b{animation-delay:.45s}
+.mv .s.on .n{animation:pop .5s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(.5s + var(--i,0)*.16s)}
+.mv.step .s.on .n{animation-delay:.1s}
+.stp .pt{position:relative}
+.stp .pt:not(:first-child)::before{content:"";position:absolute;left:.68em;bottom:100%;height:.75em;width:5px;background:var(--ac);transform-origin:50% 0}
+.mv .s.on .stp .pt:not(:first-child)::before{animation:growy .4s ease-out both;animation-delay:calc(.45s + var(--i,0)*.16s)}
+.mv .s.on .slot img{animation:photo 1.1s .3s cubic-bezier(.2,.8,.3,1) both,breathe 14s 1.4s ease-in-out infinite alternate}
+.mv .gear path{stroke-dasharray:1;stroke-dashoffset:0}
+.mv .s.on .gear path{animation:draw 2.2s .2s ease-out both}
+.mv .gear g.r{animation:spin 48s linear infinite}
+.mv .gear .g2 g.r{animation:spinr 30s linear infinite}
+.mv.th-night .s{animation:drift 22s ease-in-out infinite alternate}
+.mv.th-pop .s.on:not(.in){animation:dots 9s linear infinite}
+.mv.mo-push .s.in{animation:pushin .7s cubic-bezier(.6,0,.2,1) both}
+.mv.mo-push .s.out{animation:pushout .7s cubic-bezier(.6,0,.2,1) both}
+.mv.mo-zoom .s.in{animation:zoomin .75s cubic-bezier(.3,0,.2,1) both}
+.mv.mo-zoom .s.out{animation:zoomout .75s cubic-bezier(.3,0,.2,1) both;z-index:2}
+.mv.mo-flip .s{backface-visibility:hidden}
+.mv.mo-flip .s.in{animation:flipin .9s cubic-bezier(.5,0,.2,1) both}
+.mv.mo-flip .s.out{animation:flipout .9s cubic-bezier(.5,0,.2,1) both}
+.mv.mo-wipe .s.in{animation:wipein .8s cubic-bezier(.6,0,.2,1) both;z-index:2}
+.mv.mo-wipe .s.out{animation:none}
+.mv.mo-fade .s.in{animation:fadein .8s both;z-index:2}
+.mv.mo-fade .s.out{animation:none}
+@keyframes ch{from{opacity:0;transform:translateY(.7em) rotate(8deg)}}
+@keyframes rule{from{background-size:0 6px}}
+@keyframes growx{from{transform:scaleX(0)}}
+@keyframes growy{from{transform:scaleY(0)}}
+@keyframes rise{from{opacity:0;transform:translateX(-70px)}}
+@keyframes mark{to{background-size:100% 5px}}
+@keyframes pop{from{transform:scale(0) rotate(-90deg)}}
+@keyframes photo{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0)}}
+@keyframes breathe{to{transform:scale(1.05)}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinr{to{transform:rotate(-360deg)}}
+@keyframes drift{to{background-position:55% 35%,45% 65%,0 0}}
+@keyframes dots{to{background-position:44px 44px}}
+@keyframes pushin{from{transform:translateX(calc(var(--d)*100%))}}
+@keyframes pushout{to{transform:translateX(calc(var(--d)*-100%))}}
+@keyframes zoomin{from{transform:scale(calc(1 - var(--d)*.35));opacity:0}}
+@keyframes zoomout{to{transform:scale(calc(1 + var(--d)*.6));opacity:0}}
+@keyframes flipin{from{transform:rotateY(calc(var(--d)*180deg))}to{transform:rotateY(0)}}
+@keyframes flipout{from{transform:rotateY(0)}to{transform:rotateY(calc(var(--d)*-180deg))}}
+@keyframes wipein{from{clip-path:circle(0 at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}
+@keyframes fadein{from{opacity:0}}
+/* 編輯面板 */
+#side{display:none;position:fixed;right:0;top:0;bottom:0;width:360px;overflow:auto;background:#fff;color:#1f2a37;padding:18px;font-size:15px;line-height:1.6;z-index:5}
+body.edit #side{display:block}
+@media (min-width:801px){body.edit #bar{left:calc(50% - 180px);max-width:calc(100vw - 390px)}}
+@media (max-width:800px){body.edit #side{top:45%;width:100%}body.edit #bar{bottom:56%}}
+#side h3{font-size:17px;margin:20px 0 8px;color:#12305a}#side h3:first-child{margin-top:0}
+#side p{color:#51606f;font-size:14px;margin:4px 0 8px}
+#side label{display:block;margin:6px 0}
+#side input[type=text],#side select,#side textarea{font:inherit;width:100%;padding:7px 9px;border:1px solid #93a1b0;border-radius:7px;background:#fff;color:inherit}
+#side button{font:inherit;min-height:36px;padding:4px 12px;border:1px solid #b8c2cc;border-radius:7px;background:#fff;color:#1f2a37;cursor:pointer;margin:6px 6px 0 0}
+#side button.go{background:#12305a;border-color:#12305a;color:#fff}
+#side .it{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #e1e6eb}
+#side .it del{color:#a3261c}#side .it ins{color:#14663a;text-decoration:none;font-weight:700}
+#msg{min-height:1.6em;color:#14663a;font-weight:700}
+@page{size:1920px 1080px;margin:0}
+@media print{html,body{height:auto;overflow:visible;background:#fff}#bar,#side{display:none!important}.pt.wait{visibility:visible}#stage{position:static;overflow:visible;transform:none!important;height:auto}
+.s{display:flex;position:relative;inset:auto;width:1920px;height:1080px;break-after:page;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.s:last-child{break-after:auto}
+body.play .s.todo{display:none}}
+`;
+function deckPlayer() {
+  const $ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const B = document.body, stage = document.getElementById('stage'), all = $('.s');
+  let at = 0, idle, dirty = false;
+  const editing = () => B.classList.contains('edit');
+  const list = () => { const l = editing() ? all : all.filter(s => !s.classList.contains('todo')); return l.length ? l : all; };
+  const moving = () => B.classList.contains('mv') && !editing();
+  const scale = () => {
+    const w = innerWidth - (editing() && innerWidth > 800 ? 360 : 0), k = Math.min(w / 1920, innerHeight / 1080);
+    stage.style.transform = 'translate(' + (w - 1920 * k) / 2 + 'px,' + (innerHeight - 1080 * k) / 2 + 'px) scale(' + k + ')';
+  };
+  // 標題逐字進場：暫時拆成單字，動畫播完就還原
+  const join = () => $('[data-sp]').forEach(e => { e.textContent = e.dataset.sp; delete e.dataset.sp; });
+  const split = s => {
+    const e = s.querySelector('h2,.big'); if (!e || e.children.length) return;
+    const t = e.textContent; e.dataset.sp = t; e.textContent = '';
+    (t.match(/[（「『]*(?:[A-Za-z0-9.%-]+|\s|[^])[，。、；：！？）」』]*/g) || []).forEach((c, i) => {
+      if (/^\s+$/.test(c)) { e.append(c); return; }
+      const x = document.createElement('span'); x.className = 'ch'; x.style.setProperty('--i', Math.min(i, 30)); x.textContent = c; e.append(x);
+    });
+  };
+  let tj, to;
+  const clean = () => { clearTimeout(tj); clearTimeout(to); join(); all.forEach(s => s.classList.remove('in', 'out')); };
+  // 字太多時自動縮小，直到放得下
+  const fit = s => {
+    const t = s.querySelector('.tx'); if (!t) return;
+    t.style.fontSize = '';
+    let z = parseFloat(getComputedStyle(t).fontSize);
+    const room = s.classList.contains('cv') ? 800 : s.querySelector('.bd').offsetHeight;
+    const over = () => { const c = t.children; return Math.max(...Array.from(c, x => x.offsetTop + x.offsetHeight)) - c[0].offsetTop > room; };
+    while (z > 22 && over()) { z -= 2; t.style.fontSize = z + 'px'; }
+  };
+  const waits = () => $('.s.on .pt.wait');
+  const show = i => {
+    const l = list(), old = all.find(s => s.classList.contains('on')), was = l.indexOf(old);
+    at = Math.max(0, Math.min(l.length - 1, i));
+    const s = l[at], turn = s !== old;
+    if (turn || editing()) clean();
+    all.forEach(x => x.classList.toggle('on', x === s));
+    fit(s);
+    if (turn) {
+      const fwd = was < 0 || at > was;
+      $('.pt.wait').forEach(x => x.classList.remove('wait'));
+      if (!editing() && fwd && B.classList.contains('step')) $('.pt', s).forEach(x => x.classList.add('wait'));
+      if (moving()) {
+        B.style.setProperty('--d', fwd ? 1 : -1);
+        split(s); tj = setTimeout(join, 2400);
+        if (old && !B.classList.contains('mo-none')) { old.classList.add('out'); s.classList.add('in'); to = setTimeout(() => all.forEach(x => x.classList.remove('in', 'out')), 950); }
+      }
+    }
+    document.getElementById('pg').textContent = (at + 1) + ' / ' + l.length;
+    const n = all.filter(s => s.classList.contains('todo')).length;
+    document.getElementById('nt').textContent = n ? (editing() ? '有 ' + n + ' 頁待補' : '已略過 ' + n + ' 頁待補') : '';
+  };
+  const wake = () => { B.classList.remove('idle'); clearTimeout(idle); if (!editing()) idle = setTimeout(() => B.classList.add('idle'), 2500); };
+  const next = () => { const w = waits(); if (w.length && !editing()) w[0].classList.remove('wait'); else show(at + 1); };
+  const setEdit = on => {
+    const s = list()[at]; clean(); $('.pt.wait').forEach(x => x.classList.remove('wait'));
+    B.classList.toggle('edit', on); B.classList.toggle('play', !on);
+    $('[data-e]').forEach(e => on ? e.setAttribute('contenteditable', 'true') : e.removeAttribute('contenteditable'));
+    document.getElementById('ed').textContent = on ? '完成編輯' : '編輯';
+    const j = list().indexOf(s); show(j < 0 ? at : j); scale(); wake();
+  };
+  const mark = s => s.classList.toggle('noimg', !s.querySelector('.slot.has'));
+  const putImg = (slot, src) => {
+    const im = new Image(); im.alt = ''; im.src = src;
+    $('img', slot).forEach(x => x.remove()); slot.prepend(im); slot.classList.add('has'); $('.tx.two', slot.closest('.s')).forEach(x => x.classList.remove('two')); mark(slot.closest('.s')); show(at);
+  };
+  const pick = slot => {
+    const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+    f.onchange = () => {
+      const file = f.files[0]; if (!file) return;
+      const u = URL.createObjectURL(file), im = new Image();
+      im.onerror = () => { URL.revokeObjectURL(u); alert('這個圖片檔打不開，請改用 JPG 或 PNG。'); };
+      im.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+        putImg(slot, file.type === 'image/png' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .86)); dirty = true;
+      };
+      im.src = u;
+    };
+    f.click();
+  };
+  const save = () => {
+    const was = editing(); setEdit(false);
+    const d = document.documentElement.cloneNode(true);
+    d.querySelector('body').classList.remove('idle');
+    $('.s', d).forEach((s, i) => s.classList.toggle('on', i === 0));
+    $('#res,#aires,#msg', d).forEach(x => x.textContent = '');
+    $('.s .tx[style]', d).forEach(x => x.removeAttribute('style'));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n' + d.outerHTML], {type: 'text/html;charset=utf-8'}));
+    a.download = B.dataset.file; a.click(); dirty = false;
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    if (was) setEdit(true);
+  };
+  /* ---- 改字工具 ---- */
+  const G = id => document.getElementById(id), say = t => G('msg').textContent = t;
+  const undo = [];
+  const keep = () => { undo.push($('[data-e]').map(e => e.innerHTML)); if (undo.length > 30) undo.shift(); };
+  const nodes = () => { const o = []; all.forEach((s, p) => $('[data-e]', s).forEach(e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); while (w.nextNode()) o.push({n: w.currentNode, p: p + 1}); })); return o; };
+  const swap = (a, b) => { let c = 0; if (a && a !== b) nodes().forEach(({n}) => { const k = n.data.split(a).length - 1; if (k) { c += k; n.data = n.data.split(a).join(b); } }); return c; };
+  const after = () => { dirty = true; all.forEach(s => { if (s.classList.contains('todo') && !/（待補/.test(s.textContent)) s.classList.remove('todo'); }); show(at); };
+  // 常見錯字、大陸用語 → 台灣用語、簡體字。只放不容易誤判的詞；套用前都會列出來給使用者看
+  const TYPO = '在接再厲 再接再厲,因該是 應該是,因該要 應該要,因該會 應該會,必需要 必須要,己經 已經,自已 自己,幅射 輻射,按裝 安裝,一昧 一味,迫不急待 迫不及待,不徑而走 不脛而走,穿流不息 川流不息,震憾 震撼,籍由 藉由,籍著 藉著,慨念 概念,設記 設計,岐視 歧視,趺倒 跌倒,臠縮 攣縮,卧床 臥床,彚整 彙整,步代 步伐,材筫 材質,複健 復健,部份 部分,渡假 度假,以後在說 以後再說,視頻 影片,軟件 軟體,硬件 硬體,屏幕 螢幕,鼠標 滑鼠,打印 列印,網絡 網路,激光 雷射'.split(',').map(x => x.split(' '));
+  const SIMP = '们們这這为為个個国國时時会會来來对對发發说說学學动動产產业業长長问問题題设設计計专專利利样樣机機电電过過还還进進应應实實现現关關开開见見观觀让讓认認识識语語读讀请請谁誰课課调調资資质質费費购購车車转轉轻輕较較边邊达達运運远遠连連选選适適钢鋼铁鐵错錯键鍵镜鏡门門间間闻聞阳陽阴陰险險难難预預领領频頻颜顏风風饭飯馆館马馬验驗鱼魚鸟鳥龙龍齐齊龄齡务務劳勞势勢区區医醫卖賣压壓厅廳参參双雙变變员員听聽图圖圆圓场場坏壞块塊报報护護担擔拥擁损損换換据據数數断斷无無旧舊显顯术術权權条條构構标標树樹检檢欢歡毕畢气氣汉漢没沒泪淚济濟测測温溫湿濕满滿灭滅灯燈点點热熱爱愛独獨环環疗療盖蓋盘盤确確础礎离離种種积積称稱稳穩窝窩竞競笔筆简簡类類粮糧紧緊红紅约約级級纸紙线線组組细細织織经經结結给給绝絕统統继繼续續维維综綜缓緩编編缩縮网網节節药藥虑慮补補装裝规規视視觉覺试試该該详詳负負责責贵貴赛賽跃躍软軟户戶针針钉釘钮鈕铝鋁银銀销銷锁鎖锅鍋仪儀传傳优優伤傷侧側励勵财財货貨贴貼绳繩缠纏轮輪辆輛辅輔输輸迟遲逻邏释釋隐隱静靜顶頂项項顺順顾顧额額饮飲骤驟弹彈压壓滤濾滚滾涂塗稳穩护護'.match(/../g).reduce((o, p) => (o[p[0]] = p[1], o), {});
+  const H = '\\u3400-\\u9fff', FULL = {',': '，', ';': '；', ':': '：', '?': '？', '!': '！'};
+  const scan = () => {
+    const f = [], add = (p, a, b, why) => { if (a !== b && !f.some(x => x.a === a)) f.push({p, a, b, why}); };
+    nodes().forEach(({n, p}) => {
+      const t = n.data;
+      TYPO.forEach(([a, b]) => { if (t.includes(a)) add(p, a, b, '用字'); });
+      const sm = (t.match(/[\u3400-\u9fff]+/g) || []).filter(w => Array.from(w).some(c => SIMP[c] && SIMP[c] !== c));
+      sm.forEach(w => add(p, w, TYPO.reduce((x, [a, b]) => x.split(a).join(b), Array.from(w).map(c => SIMP[c] || c).join('')), '簡體字'));
+      (t.match(new RegExp('[' + H + '][,;:?!](?=[' + H + '])', 'g')) || []).forEach(m => add(p, m, m[0] + FULL[m[1]], '標點'));
+      (t.match(/([，。、；：])\1+/g) || []).forEach(m => add(p, m, m[0], '標點重複'));
+    });
+    return f;
+  };
+  const listFix = (box, f, none) => {
+    box.textContent = '';
+    if (!f.length) { box.textContent = none; return; }
+    f.forEach(x => {
+      const l = document.createElement('label'), c = document.createElement('input'), t = document.createElement('div');
+      l.className = 'it'; c.type = 'checkbox'; c.checked = true; x.c = c;
+      const d = document.createElement('del'), i = document.createElement('ins'); d.textContent = x.a; i.textContent = x.b || '（刪除）';
+      t.append('第 ' + x.p + ' 頁' + (x.why ? '（' + x.why + '）' : '') + '：', d, ' → ', i); l.append(c, t); box.append(l);
+    });
+    const b = document.createElement('button'); b.className = 'go'; b.textContent = '修正打勾的項目';
+    b.onclick = () => { keep(); let n = 0; f.filter(x => x.c.checked).sort((x, y) => y.a.length - x.a.length).forEach(x => n += swap(x.a, x.b)); after(); box.textContent = ''; say('已修正 ' + n + ' 處'); };
+    box.append(b);
+  };
+  G('chk').onclick = () => { say(''); listFix(G('res'), scan(), '沒有找到常見錯字。語意或專有名詞的錯誤，請用下面的 AI 校對。'); };
+  G('rep').onclick = () => { const a = G('ra').value; if (!a) return say('請先填要找的字'); keep(); const n = swap(a, G('rb').value); if (n) after(); else undo.pop(); say(n ? '已取代 ' + n + ' 處' : '找不到「' + a + '」'); };
+  G('un').onclick = () => { const u = undo.pop(); if (!u) return say('沒有可以復原的修改'); $('[data-e]').forEach((e, i) => e.innerHTML = u[i]); after(); say('已復原'); };
+  G('cp').onclick = () => {
+    const t = '請校對下面這份台灣繁體中文簡報，找出錯字、漏字、用詞不通順與標點錯誤。不要改意思，不要改數字、人名與專有名詞。\n只回覆需要修改的地方，每行一筆，格式固定為：\n原文 => 改正後\n「原文」請照抄簡報裡連續的 4 到 20 個字。沒有錯誤就回覆「沒有錯誤」。\n\n'
+      + all.map((s, i) => '【第 ' + (i + 1) + ' 頁】\n' + $('[data-e]', s).map(e => Array.from(e.childNodes).map(n => n.textContent).join('\n')).join('\n')).join('\n\n');
+    const old = () => { const a = document.createElement('textarea'); a.value = t; B.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); say(ok ? '已複製，請貼給 AI' : '無法自動複製'); };
+    if (navigator.clipboard && isSecureContext) navigator.clipboard.writeText(t).then(() => say('已複製，請貼給 AI'), old); else old();
+  };
+  G('ap').onclick = () => {
+    const ns = nodes(), f = []; let miss = 0;
+    G('ai').value.split(/\r?\n/).forEach(l => {
+      const m = l.replace(/^\s*(?:[-*•]|\d+[.、)])\s*/, '').match(/^(.+?)\s*(?:=>|＝>|→|⇒)\s*(.*)$/); if (!m) return;
+      const q = x => x.trim().replace(/^[「『`"]+|[」』`"]+$/g, ''), a = q(m[1]), b = q(m[2]), h = ns.find(x => x.n.data.includes(a));
+      if (!a || a === b) return; if (h) f.push({p: h.p, a, b}); else miss++;
+    });
+    listFix(G('aires'), f, miss ? '貼上的內容和簡報文字對不起來，請確認是這份簡報的校對結果。' : '沒有可套用的修改。');
+    say(miss && f.length ? '有 ' + miss + ' 筆對不到原文，已略過' : '');
+  };
+  /* ---- 風格與動畫 ---- */
+  const setCls = (pre, v) => { Array.from(B.classList).filter(c => c.startsWith(pre)).forEach(c => B.classList.remove(c)); B.classList.add(pre + v); dirty = true; show(at); };
+  const has = pre => (Array.from(B.classList).find(c => c.startsWith(pre)) || '').slice(pre.length);
+  G('th').value = has('th-'); G('mo').value = has('mo-'); G('st').checked = B.classList.contains('step');
+  G('th').onchange = e => setCls('th-', e.target.value);
+  G('mo').onchange = e => setCls('mo-', e.target.value);
+  G('st').onchange = e => { B.classList.toggle('step', e.target.checked); dirty = true; };
+  const mvOn = on => { clean(); B.classList.toggle('mv', on); G('mv').textContent = '動畫：' + (on ? '開' : '關'); };
+  // 電腦若設定「減少動畫」，先關閉，使用者可自己按開
+  mvOn(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+  const act = {prev: () => show(at - 1), next, full, mv: () => mvOn(!B.classList.contains('mv')), ed: () => setEdit(!editing()), save, pdf: () => print()};
+  Object.keys(act).forEach(k => document.getElementById(k).onclick = e => { e.stopPropagation(); act[k](); e.currentTarget.blur(); });
+  addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.target.isContentEditable) { if (e.key === 'Escape') e.target.blur(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(at - 1); }
+    else if (e.key === 'Home') show(0); else if (e.key === 'End') show(1e9);
+    else if (e.key === 'f' || e.key === 'F') full();
+  });
+  let sw = false;
+  stage.addEventListener('click', e => {
+    if (sw) { sw = false; return; }
+    const slot = e.target.closest('.slot');
+    if (editing()) { if (slot) pick(slot); return; }
+    if (e.clientX < innerWidth * .3) show(at - 1); else next();
+  });
+  let x0 = null;
+  addEventListener('touchstart', e => { sw = false; x0 = e.touches.length === 1 ? e.touches[0].clientX : null; wake(); }, {passive: true});
+  addEventListener('touchend', e => { if (x0 == null || editing()) return; const d = e.changedTouches[0].clientX - x0; if (Math.abs(d) > 50) { sw = true; if (d < 0) next(); else show(at - 1); setTimeout(() => sw = false, 400); } });
+  addEventListener('mousemove', wake);
+  addEventListener('resize', scale);
+  // 改過字的待補頁，就不再當作待補
+  stage.addEventListener('input', e => { dirty = true; const s = e.target.closest('.s'); if (s.classList.contains('todo') && !/（待補/.test(s.textContent)) s.classList.remove('todo'); fit(s); });
+  // 貼上時只留純文字
+  stage.addEventListener('paste', e => { if (!e.target.closest('[data-e]')) return; e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\s*\n\s*/g, ' ')); });
+  addEventListener('beforeprint', () => { clean(); all.forEach(s => { s.style.display = 'flex'; fit(s); s.style.display = ''; }); });
+  addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  $('.slot img').forEach(im => {
+    const bad = () => { const sl = im.closest('.slot'); im.remove(); sl.classList.remove('has'); mark(sl.closest('.s')); show(at); };
+    if (im.complete && !im.naturalWidth) bad(); else im.onerror = bad;
+  });
+  const first = all.find(s => s.classList.contains('on')); if (first) first.classList.remove('on');
+  scale(); show(0); wake();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => show(at));
+}
+// 從素材文字找出可直接顯示的圖片網址；Dropbox、Google 雲端硬碟的分享連結會轉成圖片網址
+function deckImgUrl(s) {
+  s = String(s || '').trim();
+  const data = s.match(/data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+/);
+  if (data) return data[0];
+  const m = s.match(/https?:\/\/[^\s"'<>，。；、）]+/);
+  if (!m) return '';
+  const u = m[0];
+  if (/^https?:\/\/(www\.)?dropbox\.com\//.test(u)) return /\.(png|jpe?g|webp|gif)(\?|$)/i.test(u) ? u.replace(/([?&])(dl|raw)=\d/g, '$1').replace(/[?&]+$/, '') + (/\?[^?]*[^?&]/.test(u.replace(/([?&])(dl|raw)=\d/g, '$1')) ? '&' : '?') + 'raw=1' : '';
+  const g = u.match(/^https?:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([\w-]+)/);
+  if (g) return 'https://drive.google.com/thumbnail?id=' + g[1] + '&sz=w1600';
+  return /\.(png|jpe?g|webp|gif|svg)(\?|#|$)/i.test(u) ? u : '';
+}
+const deckFileName = (b, p) => (String(b.name || '').trim() || (p && p.name) || '專案').replace(/[\\/:*?"<>|]/g, '') + '_簡報.html';
+// 封面的兩個咬合齒輪（自行繪製）：a 16 齒、b 10 齒，轉速比 10:16
+function deckGears() {
+  const gear = (n, off) => {
+    const R = n * 15, pts = [];
+    for (let i = 0; i < n; i++) [[-.3, R - 17], [-.16, R + 14], [.16, R + 14], [.3, R - 17]].forEach(([k, rr]) => {
+      const a = (i + k) * 2 * Math.PI / n + off; pts.push((rr * Math.cos(a)).toFixed(1) + ' ' + (rr * Math.sin(a)).toFixed(1));
+    });
+    const c = q => `<path pathLength="1" d="M${q} 0A${q} ${q} 0 1 1 ${-q} 0A${q} ${q} 0 1 1 ${q} 0"/>`;
+    return `<g class="r"><path pathLength="1" d="M${pts.join('L')}Z"/>${c(Math.round(R * .62))}${c(34)}</g>`;
+  };
+  return `<svg class="gear" viewBox="-300 -450 900 900" aria-hidden="true"><g transform="rotate(-38)"><g>${gear(16, 0)}</g><g class="g2" transform="translate(394 0)">${gear(10, Math.PI / 10)}</g></g></svg>`;
+}
+const DECK_THEMES = {clean: '簡潔白底（系列版型）', night: '夜空流光', blue: '工程藍圖', chalk: '黑板課堂', pop: '漫畫闖關'};
+const DECK_MOTIONS = {push: '推移', zoom: '鏡頭縮放', flip: '立體翻頁', wipe: '圓形展開', fade: '柔和淡入', none: '不換場，只有文字動畫'};
+const deckTheme = b => DECK_THEMES[b.deckTheme] ? b.deckTheme : b.deckType === 'kids' ? 'pop' : 'clean';
+const deckMotion = b => DECK_MOTIONS[b.deckMotion] ? b.deckMotion : b.deckType === 'elder' ? 'fade' : b.deckType === 'kids' ? 'wipe' : 'push';
+function deckHtml(b, p) {
+  const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const type = DECK_TYPES[b.deckType] ? b.deckType : 'contest';
+  const f = deckFacts(b, p), pages = deckOutline(b, p);
+  const hex = String(pm(p, 'graphic').palette || '').match(/#[0-9a-fA-F]{6}\b/);
+  const ac = hex ? hex[0] : '#e07a1f';
+  const gears = ['elder', 'kids'].includes(type) ? '' : deckGears();
+  const STEPS = ['cause', 'tCause', 'sFlow', 'tHow'];
+  const slot = (u, hint) => `<div class="slot${u ? ' has' : ''}">${u ? `<img src="${esc(u)}" alt="">` : ''}<div class="ask">點這裡放圖片<br>${esc(hint)}</div></div>`;
+  const html = pages.map((pg, i) => {
+    const todo = pg.points.length === 1 && pg.points[0].startsWith('（待補');
+    const imgs = pg.imgs.map(deckImgUrl).filter(Boolean).slice(0, 2);
+    const im = pg.img ? `<div class="im">${(imgs.length ? imgs : ['']).map(u => slot(u, pg.img)).join('')}</div>` : '';
+    const ft = `<div class="ft"><span>TRIZ 創意設計資料庫｜${esc(f.name)}</span><span>${i + 1}</span></div>`;
+    const cls = (todo ? ' todo' : '') + (imgs.length ? '' : ' noimg');
+    if (['cover', 'thanks', 'tCover', 'tThanks'].includes(pg.k)) {
+      const big = pg.k === 'cover' ? pg.points[0] : pg.title;
+      const sub = pg.k === 'cover' ? pg.points.slice(1) : pg.points;
+      return `<section class="s cv${cls}">${imgs.length ? '' : gears}<div class="bd"><div class="tx"><div class="big" data-e>${esc(big)}</div><div class="ln"></div>${sub.map(x => `<div data-e>${esc(x)}</div>`).join('')}</div>${im}</div>${ft}</section>`;
+    }
+    const step = STEPS.includes(pg.k) && pg.points.length > 1;
+    const pts = pg.points.map((x0, j) => {
+      const x = x0.replace(/(不足之處是|能解決|缺點|發現|下一版) (?=[\u3400-\u9fff])/g, '$1：');
+      const pat = x.match(/^專利：([^：]+)：([\s\S]+)$/);
+      const m = pat ? [x, '專利｜' + pat[1], pat[2]] : todo || x === f.name ? null : x.match(/^([^：；，。（]{1,16})：([\s\S]+)$/);
+      return `<div class="pt" style="--i:${j}">${step ? `<span class="n">${j + 1}</span>` : ''}<div data-e>${m ? `<b>${esc(m[1])}</b>${esc(m[2])}` : esc(x)}</div></div>`;
+    }).join('');
+    return `<section class="s${cls}"><h2 data-e>${esc(pg.title)}</h2><div class="bd"><div class="tx${pg.points.length === 1 ? ' one' : pg.k === 'compare' && pg.points.length > 4 && !imgs.length ? ' two' : ''}${step ? ' stp' : ''}">${pts}</div>${im}</div>${ft}</section>`;
+  }).join('\n');
+  const opts = o => Object.entries(o).map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
+  const btn = (id, t, tip) => `<button id="${id}" title="${tip}">${t}</button>`;
+  return `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(f.name)}｜簡報</title>
+<style>:root{--ac:${ac}}${DECK_CSS}</style>
+</head>
+<body class="play ${type} th-${deckTheme(b)} mo-${deckMotion(b)}${b.deckStep ? ' step' : ''}" data-file="${esc(deckFileName(b, p))}">
+<div id="stage">
+${html}
+</div>
+<div id="bar">${btn('prev', '上一頁', '鍵盤左鍵')}<span class="pg" id="pg"></span>${btn('next', '下一頁', '鍵盤右鍵或空白鍵')}${btn('full', '全螢幕', '鍵盤 F')}${btn('mv', '動畫：開', '開啟或關閉動畫')}${btn('ed', '編輯', '改字、放圖片、檢查錯字、換風格')}${btn('save', '另存檔案', '把改過的字和圖片存成新檔')}${btn('pdf', '列印／PDF', '印表機選「另存為 PDF」')}<span class="nt" id="nt"></span></div>
+<div id="side">
+<h3>外觀與動畫</h3>
+<label>風格<select id="th">${opts(DECK_THEMES)}</select></label>
+<label>換頁動畫<select id="mo">${opts(DECK_MOTIONS)}</select></label>
+<label><input type="checkbox" id="st"> 重點逐條出現（按一下出一條）</label>
+<h3>檢查錯字</h3>
+<p>找出常見錯字、簡體字、大陸用語和標點，確認後一次修正。</p>
+<button id="chk" class="go">自動檢查</button><button id="un">復原</button>
+<div id="msg" role="status"></div><div id="res"></div>
+<h3>整份取代</h3>
+<input type="text" id="ra" placeholder="要找的字" aria-label="要找的字"><label><input type="text" id="rb" placeholder="換成" aria-label="換成"></label>
+<button id="rep">全部取代</button>
+<h3>AI 校對</h3>
+<p>先複製指令貼給 Claude 或其他 AI，再把它的回覆整段貼回來。</p>
+<button id="cp">複製校對指令</button>
+<label><textarea id="ai" rows="4" placeholder="把 AI 的回覆貼在這裡" aria-label="AI 的回覆"></textarea></label>
+<button id="ap">讀取修改</button><div id="aires"></div>
+</div>
+<script>(${deckPlayer.toString()})();<\/script>
+</body>
+</html>`.replace(/\r?\n/g, '\r\n');
+}
+function deckOpen(b, p) {
+  const url = URL.createObjectURL(new Blob([deckHtml(b, p)], {type: 'text/html;charset=utf-8'}));
+  const w = window.open(url, '_blank');
+  if (!w) alert('瀏覽器擋住了新分頁，請允許彈出視窗，或改按「下載 HTML 簡報」。');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+// edit：可修改設定時傳入儲存函式；閱讀頁不傳，只顯示按鈕
+const deckHtmlCard = (b, p, edit) => {
+  const pick = (k, o, v) => { const s = h('select', {style: 'width:auto', onchange: () => { b[k] = s.value; edit(); }}, Object.entries(o).map(([x, t]) => h('option', {value: x}, t))); s.value = v; return s; };
+  const step = h('input', {type: 'checkbox', style: 'width:auto', onchange: () => { b.deckStep = step.checked; edit && edit(); }}); step.checked = !!b.deckStep;
+  return h('div', {class: 'card noprint'},
+    h('div', {class: 'card-h'}, h('b', null, 'HTML 動態簡報（用瀏覽器直接放映）'), h('span', null,
+      h('button', {class: 'small keep primary', style: 'margin-right:6px', onclick: () => deckOpen(b, p)}, '開啟放映'),
+      h('button', {class: 'small keep', onclick: () => download(deckFileName(b, p), deckHtml(b, p), 'text/html;charset=utf-8')}, '下載 HTML 簡報'))),
+    edit ? h('div', {class: 'row', style: 'margin:6px 0'}, h('label', null, '風格 ', pick('deckTheme', DECK_THEMES, deckTheme(b))), h('label', null, '換頁動畫 ', pick('deckMotion', DECK_MOTIONS, deckMotion(b))), h('label', null, step, ' 重點逐條出現')) : null,
+    h('p', {class: 'hint', style: 'margin:6px 0 0'}, '依簡報用途與大綱直接做成會動的投影片。左右鍵翻頁、F 全螢幕；按「編輯」可改字、放照片、換風格、自動檢查錯字，改完按「另存檔案」。還沒填的頁面放映時會略過。在簡報裡改的內容只存在那個檔案，不會寫回資料庫。'));
+};
 function copyText(t) {
   const done = () => setSync('已複製到剪貼簿');
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => fallback());
@@ -2114,9 +2567,9 @@ const MODULES = [
       },
       read: (data, p) => hasContent(data) ? h('div', null, promptsFor(data, p).map(([t, x]) => h('div', {class: 'rcard'}, h('h3', null, t), h('div', {class: 'rf'}, h('div', {class: 'v', style: 'font-size:14px'}, x))))) : null,
       rows: data => [['AI 提示詞'], ...promptsFor(data, cur() || {m: {}}).map(([t, x]) => [t, x])]},
-     {type: 'custom', label: 'C. 簡報大綱與提示詞（Claude／Canva／NotebookLM）',
+     {type: 'custom', label: 'C. HTML 簡報、簡報大綱與提示詞（Claude／Canva／NotebookLM）',
       render(data, el, ctx) {
-        el.append(h('h3', null, 'C. 簡報大綱與提示詞（Claude／Canva／NotebookLM）'),
+        el.append(h('h3', null, 'C. HTML 簡報、簡報大綱與提示詞（Claude／Canva／NotebookLM）'),
           h('p', {class: 'hint'}, '選簡報用途後，會依那一種骨架，從各模組抓內容排成每一頁（問題本質、問題源頭地圖、九宮格、選題、矛盾、觸發解、競品、專利、原型、思路紀錄、結論、服務流程等）。還沒填的頁面會寫「待補」並告訴你去哪個模組填。Claude：在「匯出簡報大綱」按「複製」貼到對話，或按「下載 .md」上傳。Canva：在 Canva 首頁的 AI 輸入框選「簡報」貼上。NotebookLM：先按「新增來源」→「複製的文字」貼上來源資料，再到 Studio 選「簡報」，在自訂說明貼上簡報指令。'));
         const sel = h('select', {onchange: () => { data.deckType = sel.value; touch(); ctx.refresh(); }},
           Object.entries(DECK_TYPES).map(([k, t]) => h('option', {value: k}, t.label)));
@@ -2130,6 +2583,7 @@ const MODULES = [
         const box = h('div'); el.append(box);
         ctx.computed.push(() => {
           box.innerHTML = '';
+          box.append(deckHtmlCard(data, ctx.p || {m: {}}, touch));
           const d = deckBundle(data, ctx.p || {m: {}});
           const fname = (String(data.name || '').trim() || (ctx.p && ctx.p.name) || '專案').replace(/[\\/:*?"<>|]/g, '') + '_簡報大綱.md';
           const card = (title, text, n, extra) => {
@@ -2142,7 +2596,7 @@ const MODULES = [
           card('NotebookLM ② 簡報指令（貼到 Studio 簡報的自訂說明或對話框）', d.nlm, 5);
         });
       },
-      read: (data, p) => hasContent(data) ? h('div', {class: 'rcard'}, h('h3', null, '簡報大綱'), h('div', {class: 'rf'}, h('div', {class: 'v', style: 'font-size:14px;white-space:pre-wrap'}, deckBundle(data, p).outline))) : null,
+      read: (data, p) => hasContent(data) ? h('div', {class: 'rcard'}, h('h3', null, '簡報大綱'), deckHtmlCard(data, p), h('div', {class: 'rf'}, h('div', {class: 'v', style: 'font-size:14px;white-space:pre-wrap'}, deckBundle(data, p).outline))) : null,
       rows: data => { const d = deckBundle(data, cur() || {m: {}}); return [['簡報大綱與提示詞'], ['簡報大綱', d.outline], ['Canva', d.canva], ['NotebookLM 來源資料', d.nlmSource], ['NotebookLM 簡報指令', d.nlm]]; }},
      {type: 'table', k: 'assets', label: 'D. 素材紀錄',
       hint: '每做一個版本記一筆。結果放雲端硬碟或相簿後，把連結貼在「連結」。提醒：還沒申請專利或比賽還沒結束前，先不要把效果圖、影片公開貼到網路；照片裡有長輩或孩子，要先取得本人或家長同意。',
